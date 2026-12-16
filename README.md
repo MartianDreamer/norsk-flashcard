@@ -19,7 +19,7 @@ In Google Sheets, download the complete spreadsheet as a Microsoft Excel (.xlsx)
 
 Export compressed JSON Lines (.jsonl.gz) backups regularly from Settings. Import accepts these backups, older JSON backups, and XLSX workbooks. Browser storage can be cleared or evicted, and does not sync across devices. Import a backup on another browser or device to transfer data. Existing Sheets data is not automatically copied.
 
-OpenAI auto-fill sends the entered word and a session-only OpenAI API key directly to OpenAI. An OpenAI API account and billing are required, and a ChatGPT subscription does not include API access. The key is stored in sessionStorage and is excluded from exports. The key is accessible to scripts and browser extensions during the session. Use a restricted key with spending limits and avoid shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
+Gemini auto-fill sends the entered word and a session-only API key directly to Google. The key is stored in sessionStorage and is excluded from exports. Restrict the key and avoid using it on shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
 
 ## Publish to GitHub Pages
 

@@ -7,6 +7,7 @@ let preferredVoice = null;
 let currentHtmlAudio = null;
 let activeSpeakerEl = null;
 let speakRequestId = 0;
+let speechEndPoll = null;
 
 /* Web Audio context lifecycle (iOS Safari recreates it after interruptions) */
 class WebAudio {
@@ -180,6 +181,8 @@ const initVoice = () => {
 
 const stopPlaybackOnly = () => {
   speakRequestId++;
+  clearInterval(speechEndPoll);
+  speechEndPoll = null;
   setSpeakerState('idle');
   if (currentHtmlAudio) {
     try {
@@ -214,14 +217,19 @@ const speakWithGoogleTranslate = (text, reqId) => {
   audio.onplaying = () => {
     if (currentHtmlAudio === audio) setSpeakerState('speaking');
   };
-  audio.onended = () => {
+  const finish = () => {
     if (currentHtmlAudio !== audio) return;
     currentHtmlAudio = null;
     setSpeakerState('idle');
   };
+  audio.onended = finish;
+  audio.onpause = finish;
+  audio.ontimeupdate = () => {
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration) finish();
+  };
   audio.onerror = () => {
     if (currentHtmlAudio !== audio) return;
-    audio.onended();
+    finish();
     setSyncBadge('error', 'Audio unavailable', currentTab);
   };
   audio.play().catch(() => audio.onerror());
@@ -267,14 +275,39 @@ const speakText = (rawText, speakerEl) => {
       u.onstart = () => {
         started = true;
         clearTimeout(watchdog);
-        if (!fellBack && reqId === speakRequestId) setSpeakerState('speaking');
+        if (!fellBack && reqId === speakRequestId) {
+          setSpeakerState('speaking');
+          // Some browser voices do not reliably dispatch the end event.
+          let idleChecks = 0;
+          speechEndPoll = setInterval(() => {
+            if (reqId !== speakRequestId || fellBack) {
+              clearInterval(speechEndPoll);
+              speechEndPoll = null;
+              return;
+            }
+            idleChecks = window.speechSynthesis.speaking ? 0 : idleChecks + 1;
+            if (idleChecks >= 2) {
+              clearInterval(speechEndPoll);
+              speechEndPoll = null;
+              setSpeakerState('idle');
+            }
+          }, 250);
+        }
       };
       u.onend = () => {
         clearTimeout(watchdog);
-        if (!fellBack && reqId === speakRequestId) setSpeakerState('idle');
+        if (!fellBack && reqId === speakRequestId) {
+          clearInterval(speechEndPoll);
+          speechEndPoll = null;
+          setSpeakerState('idle');
+        }
       };
       u.onerror = () => {
         clearTimeout(watchdog);
+        if (reqId === speakRequestId) {
+          clearInterval(speechEndPoll);
+          speechEndPoll = null;
+        }
         fallback();
       };
       window.speechSynthesis.speak(u);

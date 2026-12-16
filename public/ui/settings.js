@@ -64,7 +64,7 @@ const isValidAnimSpeed = (speed) => speed === 'fast' || speed === 'slow' || spee
 const normalizeAnimSpeed = (speed) => (isValidAnimSpeed(speed) ? speed : 'default');
 
 let currentAnimSpeed = 'default';
-let openaiKeyBusy = false;
+let geminiKeyBusy = false;
 let archiveBusy = false;
 /** sheetName -> 'restore' | 'delete' (pending inline confirmation) */
 const archiveConfirmState = new Map();
@@ -340,73 +340,73 @@ const onLimitChange = () => {
   loadDeck();
 };
 
-/* OpenAI API Key Management */
-const setOpenAIKeyStatusDot = (state, label) => {
-  const dot = document.getElementById('openai-key-status-dot');
+/* Gemini API Key Management */
+const setGeminiKeyStatusDot = (state, label) => {
+  const dot = document.getElementById('gemini-key-status-dot');
   if (!dot) return;
   dot.className = `api-status-dot ${state}`;
   dot.setAttribute('aria-label', label);
   dot.setAttribute('title', label);
 };
 
-const refreshOpenAIKeyStatus = () => {
-  setOpenAIKeyStatusDot('checking', 'Checking API key');
-  AppApi.getOpenAIApiKeyStatus()
+const refreshGeminiKeyStatus = () => {
+  setGeminiKeyStatusDot('checking', 'Checking API key');
+  AppApi.getGeminiApiKeyStatus()
     .then((status) => {
       if (status?.configured && status.valid) {
-        setOpenAIKeyStatusDot('valid', `Valid key (${status.masked})`);
+        setGeminiKeyStatusDot('valid', `Valid key (${status.masked})`);
       } else if (status?.configured) {
-        setOpenAIKeyStatusDot('invalid', `Invalid key (${status.masked})`);
+        setGeminiKeyStatusDot('invalid', `Invalid key (${status.masked})`);
       } else {
-        setOpenAIKeyStatusDot('none', 'No key configured');
+        setGeminiKeyStatusDot('none', 'No key configured');
       }
     })
-    .catch(() => setOpenAIKeyStatusDot('invalid', 'Unable to check key status'));
+    .catch(() => setGeminiKeyStatusDot('invalid', 'Unable to check key status'));
 };
 
-const handleRotateOpenAIKey = () => {
-  if (openaiKeyBusy) return;
-  const input = document.getElementById('openai-key-input');
-  const btn = document.getElementById('openai-key-btn');
-  const toast = document.getElementById('openai-key-toast');
+const handleRotateGeminiKey = () => {
+  if (geminiKeyBusy) return;
+  const input = document.getElementById('gemini-key-input');
+  const btn = document.getElementById('gemini-key-btn');
+  const toast = document.getElementById('gemini-key-toast');
   const newKey = input ? input.value.trim() : '';
 
   if (!newKey) {
-    showSettingsToast('openai-key-toast', 'Enter a OpenAI API key first.', true);
+    showSettingsToast('gemini-key-toast', 'Enter a Gemini API key first.', true);
     input?.focus();
     return;
   }
 
   toast?.classList.add('hidden');
-  openaiKeyBusy = true;
-  setOpenAIKeyStatusDot('checking', 'Validating API key');
+  geminiKeyBusy = true;
+  setGeminiKeyStatusDot('checking', 'Validating API key');
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Saving...';
   }
 
   setSyncBadge('syncing', 'Saving', 'settings');
-  AppApi.rotateOpenAIApiKey(newKey)
+  AppApi.rotateGeminiApiKey(newKey)
     .then((res) => {
-      openaiKeyBusy = false;
+      geminiKeyBusy = false;
       setSyncBadge('saved', 'Saved', 'settings');
       if (btn) {
         btn.disabled = false;
         btn.innerText = 'Submit';
       }
       if (input) input.value = '';
-      setOpenAIKeyStatusDot('valid', `Valid key${res?.masked ? ` (${res.masked})` : ''}`);
-      showSettingsToast('openai-key-toast', 'OpenAI API key saved.', false);
+      setGeminiKeyStatusDot('valid', `Valid key${res?.masked ? ` (${res.masked})` : ''}`);
+      showSettingsToast('gemini-key-toast', 'Gemini API key saved.', false);
     })
     .catch((err) => {
-      openaiKeyBusy = false;
+      geminiKeyBusy = false;
       setSyncBadge('error', 'Save error', 'settings');
       if (btn) {
         btn.disabled = false;
         btn.innerText = 'Submit';
       }
-      refreshOpenAIKeyStatus();
-      showSettingsToast('openai-key-toast', err?.message || 'Failed to save API key.', true);
+      refreshGeminiKeyStatus();
+      showSettingsToast('gemini-key-toast', err?.message || 'Failed to save API key.', true);
     });
 };
 
