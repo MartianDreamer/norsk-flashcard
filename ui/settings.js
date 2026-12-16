@@ -210,6 +210,7 @@ const applySettingsToUI = (settings) => {
   if (typeof settings.readMaxPhraseLen !== 'undefined') {
     setSegmentedValue('read-max-phrase-len', normalizeReadMaxPhraseLen(settings.readMaxPhraseLen));
   }
+  setSegmentedValue('read-hold-speed', settings.readHoldSpeed ?? 'normal');
   syncSwipeSoundRowState();
   updateDefaultRateUI();
   updateCardFrontUI();
@@ -256,7 +257,8 @@ const saveSettings = () => {
     cardFrontMode: getCardFrontMode(),
     norskFrontPercent: normalizeMixedNorskPercent(document.getElementById('norsk-front-percent')?.value),
     themeMode: normalizeThemeMode(document.getElementById('theme-mode')?.value || currentThemeMode),
-    readMaxPhraseLen: normalizeReadMaxPhraseLen(document.getElementById('read-max-phrase-len')?.value)
+    readMaxPhraseLen: normalizeReadMaxPhraseLen(document.getElementById('read-max-phrase-len')?.value),
+    readHoldSpeed: document.getElementById('read-hold-speed').value
   })
     .then(() => setSyncBadge('saved', 'Saved', 'settings'))
     .catch(() => setSyncBadge('error', 'Setting error', 'settings'));
@@ -280,6 +282,11 @@ const selectReadMaxPhraseLen = (val) => {
   if (typeof onReadMaxPhraseLenChanged === 'function') {
     onReadMaxPhraseLenChanged();
   }
+};
+
+const selectReadHoldSpeed = (speed) => {
+  setSegmentedValue('read-hold-speed', speed);
+  saveSettings();
 };
 
 const selectCardFrontMode = (mode) => {
