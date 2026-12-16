@@ -123,10 +123,10 @@ class CardSwipeGesture {
   static UNFOLD_FLICK_MIN_DIST = 52;
   static TINT_CLASSES = ['swipe-tint-1', 'swipe-tint-2', 'swipe-tint-3', 'swipe-tint-4'];
   static META = Object.freeze({
-    1: { label: '↓ Hard', tint: 'swipe-tint-1', stamp: 'stamp-1' },
-    2: { label: '← Normal', tint: 'swipe-tint-2', stamp: 'stamp-2' },
-    3: { label: '→ Easy', tint: 'swipe-tint-3', stamp: 'stamp-3' },
-    4: { label: '↑ Mastered', tint: 'swipe-tint-4', stamp: 'stamp-4' }
+    1: { label: '↓ Again', tint: 'swipe-tint-1', stamp: 'stamp-1' },
+    2: { label: '← Hard', tint: 'swipe-tint-2', stamp: 'stamp-2' },
+    3: { label: '→ Good', tint: 'swipe-tint-3', stamp: 'stamp-3' },
+    4: { label: '↑ Easy', tint: 'swipe-tint-4', stamp: 'stamp-4' }
   });
 
   #card;

@@ -15,7 +15,7 @@
       } catch (_) {}
     })();
   </script>
-  <script type="module" crossorigin src="/norsk-flashcard/assets/index-jl50Pocx.js"></script>
+  <script type="module" crossorigin src="/norsk-flashcard/assets/index-DfePI_Kv.js"></script>
   <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-CaWSH3RU.css">
 </head>
 <body>
@@ -618,7 +618,7 @@
             <div class="archive-controls">
               <button class="btn-archive" id="export-data" type="button">Export backup</button>
               <button class="btn-archive" id="import-data" type="button">Import file</button>
-              <input type="file" id="data-file" accept=".xlsx,.json" hidden>
+              <input type="file" id="data-file" accept=".xlsx,.json,.jsonl.gz" hidden>
             </div>
             <div id="data-toast" class="toast hidden" role="status"></div>
           </div>
@@ -688,7 +688,7 @@
                 </span>
                 <div class="setting-info">
                   <span class="setting-title">Swipe to rate</span>
-                  <span class="setting-desc">↑ Master · ↓ Hard · ← Normal · → Easy</span>
+                  <span class="setting-desc">↑ Easy · ↓ Again · ← Hard · → Good</span>
                 </div>
               </div>
             </div>
@@ -1162,30 +1162,30 @@
     </nav>
 
     <div id="rating-buttons" class="rating-grid hidden" role="group" aria-label="Rate your recall">
-      <button id="rate-btn-1" type="button" class="btn-rate r-1" onclick="rateCard(1)" aria-label="Hard (1)" title="Hard (1)">
+      <button id="rate-btn-1" type="button" class="btn-rate r-1" onclick="rateCard(1)" aria-label="Again (1)" title="Again (1)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
           <path d="M3 3v5h5"></path>
         </svg>
-        <span class="rate-label">Hard</span>
+        <span class="rate-label">Again</span>
       </button>
-      <button id="rate-btn-2" type="button" class="btn-rate r-2" onclick="rateCard(2)" aria-label="Normal (2)" title="Normal (2)">
+      <button id="rate-btn-2" type="button" class="btn-rate r-2" onclick="rateCard(2)" aria-label="Hard (2)" title="Hard (2)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
-        <span class="rate-label">Normal</span>
+        <span class="rate-label">Hard</span>
       </button>
-      <button id="rate-btn-3" type="button" class="btn-rate r-3" onclick="rateCard(3)" aria-label="Easy (3)" title="Easy (3)">
+      <button id="rate-btn-3" type="button" class="btn-rate r-3" onclick="rateCard(3)" aria-label="Good (3)" title="Good (3)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
         </svg>
-        <span class="rate-label">Easy</span>
+        <span class="rate-label">Good</span>
       </button>
-      <button id="rate-btn-4" type="button" class="btn-rate r-4" onclick="rateCard(4)" aria-label="Mastered (4)" title="Mastered (4)">
+      <button id="rate-btn-4" type="button" class="btn-rate r-4" onclick="rateCard(4)" aria-label="Easy (4)" title="Easy (4)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>
-        <span class="rate-label">Master</span>
+        <span class="rate-label">Easy</span>
       </button>
     </div>
   </div>
