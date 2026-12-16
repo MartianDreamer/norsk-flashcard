@@ -1,0 +1,141 @@
+  <!-- Study View -->
+  <div id="view-study" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <!-- Shimmer Skeleton Loader -->
+    <div id="loading" class="skeleton-view">
+      <div class="progress-track"><div class="progress-fill" style="width: 18%;"></div></div>
+      <div class="skeleton-header">
+        <div class="skeleton-box" style="width: 68px; height: 22px; border-radius: 999px;"></div>
+        <div class="skeleton-box" style="width: 38px; height: 16px;"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-box" style="width: 150px; height: 32px; border-radius: 12px;"></div>
+        <div class="skeleton-box" style="width: 190px; height: 22px; border-radius: 999px;"></div>
+      </div>
+    </div>
+
+    <!-- Active Study Deck -->
+    <div id="app" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="header">
+        <div class="header-badges">
+          <span id="card-type" class="badge badge-type">noun</span>
+          <span id="card-overdue" class="badge badge-overdue hidden">Overdue</span>
+        </div>
+        <div class="header-right">
+          <button id="hide-answer-btn" type="button" class="btn-hide-answer hidden" onclick="hideAnswer()" aria-label="Hide answer and show navigation" title="Hide answer (Esc)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Hide</span>
+          </button>
+          <div id="progress">1 / 10</div>
+        </div>
+      </div>
+
+      <div id="card-stage" class="card-stage">
+        <div class="card-stack-layer stack-back-2" aria-hidden="true"></div>
+        <div class="card-stack-layer stack-back-1" aria-hidden="true"></div>
+        <div id="swipe-stamp" class="swipe-stamp" aria-hidden="true"></div>
+        <div class="scroll-wrap scroll-rounded" style="--scroll-fade-bg: var(--scroll-fade-card);">
+          <div id="flashcard" class="card" onclick="revealAnswer()">
+            <div id="reveal-countdown-bar" class="reveal-countdown-bar hidden" aria-hidden="true">
+              <div id="reveal-countdown-fill" class="reveal-countdown-fill"></div>
+            </div>
+            <div id="reveal-countdown" class="reveal-countdown hidden" aria-live="off" aria-label="Auto-reveal countdown">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 14"></polyline>
+              </svg>
+              <span id="reveal-countdown-text">10s</span>
+            </div>
+            <div class="card-front">
+              <div id="english-word" class="prompt-word">city</div>
+              <div id="card-stats" class="sub-meta">Avg score: 0 · Last visit: Never</div>
+            </div>
+
+            <div id="reveal-hint" class="reveal-hint" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>Tap card to reveal</span>
+            </div>
+
+            <div id="answer-box" class="answer-section hidden">
+              <div id="hero-answer-btn" class="hero-answer" title="Tap to listen (R)" onclick="event.stopPropagation(); speakPrimaryWord();">
+                <div class="norsk-row">
+                  <div id="norsk-word" class="norsk-word">en by</div>
+                  <span id="primary-speak-pill" class="speak-pill" aria-hidden="true"></span>
+                </div>
+                <div id="ipa-text" class="ipa-pill hidden"></div>
+                <div id="cat-tag" class="cat-tag hidden"></div>
+              </div>
+
+              <div id="word-rate-bar" class="word-rate-bar" onclick="event.stopPropagation();">
+                <div class="word-rate-summary">
+                  <button type="button" id="word-rate-toggle" class="word-rate-toggle" onclick="toggleWordRateDrawer()" aria-expanded="false" aria-controls="word-rate-drawer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 14l4-4"></path>
+                      <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+                    </svg>
+                    <span class="word-rate-label">Speed</span>
+                    <span id="word-rate-badge" class="word-rate-badge">Default (1.00x)</span>
+                    <svg class="word-rate-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                  <button type="button" id="word-rate-reset" class="word-rate-reset hidden" title="Reset to default speed" onclick="resetWordRate()">Reset</button>
+                </div>
+
+                <div id="word-rate-drawer" class="word-rate-drawer hidden">
+                  <div class="word-rate-presets">
+                    <button type="button" class="rate-step-btn" onclick="stepWordRate(-0.05)" aria-label="Slower">−</button>
+                    <button type="button" class="rate-preset-btn" data-rate="0.75" onclick="setWordRatePreset(0.75)">0.75x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="0.85" onclick="setWordRatePreset(0.85)">0.85x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="1" onclick="setWordRatePreset(1)">1.0x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="1.25" onclick="setWordRatePreset(1.25)">1.25x</button>
+                    <button type="button" class="rate-step-btn" onclick="stepWordRate(0.05)" aria-label="Faster">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="details-list" class="forms-grid"></div>
+              <div id="example-list" style="width:100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ready to Start Gate (ensures iOS Safari audio unlocks on tap) -->
+    <div id="study-start" class="done-card start-card hidden" role="button" tabindex="0"
+         onclick="startStudySession()"
+         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); startStudySession(); }"
+         aria-label="Start study session">
+      <div class="start-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="8 5 20 12 8 19 8 5"></polygon>
+        </svg>
+      </div>
+      <div class="start-title">Tap to start</div>
+      <p id="study-start-msg" class="start-subtitle">Your cards are ready</p>
+    </div>
+
+    <!-- Session Complete -->
+    <div id="done" class="done-card hidden" role="button" tabindex="-1" aria-disabled="true"
+         onclick="handleDoneCardTap(event)"
+         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleDoneCardTap(event); }"
+         aria-label="Study next batch">
+      <div id="done-spinner" class="spinner-lg"></div>
+      <div id="done-check" class="done-icon hidden">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 800;">Session Complete</h3>
+      <p id="done-msg" style="margin: 0; font-size: 13px; color: #64748b; max-width: 260px; line-height: 1.45;">Saving final responses...</p>
+    </div>
+  </div>

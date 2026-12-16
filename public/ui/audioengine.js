@@ -1,0 +1,291 @@
+/* Shared speaker icons and state */
+const SPEAKER_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+const SMALL_SPEAKER_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+const EQUALIZER_HTML = '<span class="equalizer"><i></i><i></i><i></i></span>';
+
+let preferredVoice = null;
+let currentHtmlAudio = null;
+let activeSpeakerEl = null;
+let speakRequestId = 0;
+
+/* Web Audio context lifecycle (iOS Safari recreates it after interruptions) */
+class WebAudio {
+  #ctx = null;
+  #needsReunlock = false;
+
+  #createFresh() {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    if (this.#ctx && this.#ctx.state !== 'closed') {
+      try { this.#ctx.close(); } catch (_) {}
+    }
+    const ctx = new Ctor();
+    this.#ctx = ctx;
+    this.#needsReunlock = false;
+    ctx.onstatechange = () => {
+      if (this.#ctx !== ctx) return;
+      if (ctx.state === 'running') {
+        this.#needsReunlock = false;
+      } else if (ctx.state === 'interrupted') {
+        this.#needsReunlock = true;
+      }
+    };
+    return ctx;
+  }
+
+  /** Must be called from a user gesture; resumes and plays a silent buffer. */
+  unlock() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_) {}
+
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+
+    // Recreate synchronously inside a real user-activation gesture (touchend/pointerup/click).
+    if (!this.#ctx || this.#ctx.state === 'closed' || this.#ctx.state === 'interrupted' || this.#needsReunlock) {
+      this.#createFresh();
+    }
+
+    const ctx = this.#ctx;
+    if (!ctx) return null;
+
+    if (ctx.state === 'running') {
+      this.#needsReunlock = false;
+    } else {
+      try {
+        ctx.resume().then(() => {
+          if (this.#ctx === ctx && ctx.state === 'running') this.#needsReunlock = false;
+        }).catch(() => {
+          if (this.#ctx === ctx) this.#needsReunlock = true;
+        });
+      } catch (_) {}
+    }
+
+    try {
+      const silentBuffer = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silentBuffer;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+
+    return ctx;
+  }
+
+  ensureRunning(onReady) {
+    const ctx = this.unlock();
+    if (!ctx) return;
+
+    if (ctx.state === 'running') {
+      this.#needsReunlock = false;
+      onReady(ctx);
+      return;
+    }
+
+    try {
+      ctx.resume().then(() => {
+        if (this.#ctx === ctx && ctx.state === 'running') this.#needsReunlock = false;
+        onReady(ctx);
+      }).catch(() => {
+        if (this.#ctx === ctx) this.#needsReunlock = true;
+      });
+    } catch (_) {
+      if (this.#ctx === ctx) this.#needsReunlock = true;
+    }
+  }
+
+  markNeedsReunlock() {
+    this.#needsReunlock = true;
+  }
+
+  markIfNotRunning() {
+    if (this.#ctx && this.#ctx.state !== 'running') this.#needsReunlock = true;
+  }
+}
+
+const webAudio = new WebAudio();
+
+const normalizeTtsText = (rawText) => String(rawText || '').replace(/\s*\/\s*/g, ', ').trim();
+
+/* Speaker icon state */
+const getIdleSpeakerSvg = (el) =>
+  el?.classList.contains('tile-speak-icon') ? SMALL_SPEAKER_SVG : SPEAKER_SVG;
+
+const resetSpeakerEl = (el) => {
+  if (!el) return;
+  el.classList.remove('is-loading', 'is-speaking');
+  el.innerHTML = getIdleSpeakerSvg(el);
+};
+
+const setSpeakerState = (mode) => {
+  const el = activeSpeakerEl;
+  if (!el) return;
+  el.classList.remove('is-loading', 'is-speaking');
+  if (mode === 'loading') {
+    el.classList.add('is-loading');
+    el.innerHTML = getIdleSpeakerSvg(el);
+  } else if (mode === 'speaking') {
+    el.classList.add('is-speaking');
+    el.innerHTML = EQUALIZER_HTML;
+  } else {
+    el.innerHTML = getIdleSpeakerSvg(el);
+  }
+};
+
+/* Playback */
+const unlockWebAudio = () => webAudio.unlock();
+
+document.addEventListener('touchend', unlockWebAudio, { passive: true });
+document.addEventListener('pointerup', unlockWebAudio, { passive: true });
+document.addEventListener('click', unlockWebAudio);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    webAudio.markNeedsReunlock();
+    stopPlaybackOnly();
+  } else if (document.visibilityState === 'visible') {
+    webAudio.markNeedsReunlock();
+    pickNorwegianVoice();
+  }
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) webAudio.markNeedsReunlock();
+});
+window.addEventListener('focus', () => webAudio.markIfNotRunning());
+
+const pickNorwegianVoice = () => {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const langOf = (v) => v.lang.toLowerCase();
+    preferredVoice =
+      voices.find((v) => langOf(v) === 'nb-no') ||
+      voices.find((v) => langOf(v) === 'nn-no') ||
+      voices.find((v) => langOf(v).startsWith('no')) ||
+      null;
+  } catch (_) {
+    preferredVoice = null;
+  }
+};
+
+const initVoice = () => {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    pickNorwegianVoice();
+    window.speechSynthesis.onvoiceschanged = pickNorwegianVoice;
+  } catch (_) {}
+};
+
+const stopPlaybackOnly = () => {
+  setSpeakerState('idle');
+  if (currentHtmlAudio) {
+    try {
+      currentHtmlAudio.pause();
+      currentHtmlAudio.currentTime = 0;
+    } catch (_) {}
+    currentHtmlAudio = null;
+  }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+};
+
+const stopCurrentAudio = () => {
+  stopPlaybackOnly();
+  if (activeSpeakerEl) {
+    resetSpeakerEl(activeSpeakerEl);
+    activeSpeakerEl = null;
+  }
+};
+
+// Request only the phrase being played. A media element can play cross-origin
+// audio directly without a proxy or a JavaScript download of the audio bytes.
+const speakWithGoogleTranslate = (text, reqId) => {
+  if (reqId !== speakRequestId) return;
+  const url = new URL('https://translate.google.com/translate_tts');
+  url.search = new URLSearchParams({ ie: 'UTF-8', client: 'tw-ob', tl: 'nb', q: text });
+  const audio = new Audio(url.href);
+  currentHtmlAudio = audio;
+  audio.playbackRate = getEffectiveSpeechRate();
+  setSpeakerState('loading');
+  audio.onplaying = () => {
+    if (currentHtmlAudio === audio) setSpeakerState('speaking');
+  };
+  audio.onended = () => {
+    if (currentHtmlAudio !== audio) return;
+    currentHtmlAudio = null;
+    setSpeakerState('idle');
+  };
+  audio.onerror = () => {
+    if (currentHtmlAudio !== audio) return;
+    audio.onended();
+    setSyncBadge('error', 'Audio unavailable', currentTab);
+  };
+  audio.play().catch(() => audio.onerror());
+};
+
+const speakText = (rawText, speakerEl) => {
+  unlockWebAudio();
+  const text = normalizeTtsText(rawText);
+  if (!text) return;
+
+  const reqId = ++speakRequestId;
+  stopCurrentAudio();
+  activeSpeakerEl = speakerEl || null;
+
+  const useBrowserTts = isToggleOn('browser-tts');
+  if (useBrowserTts && 'speechSynthesis' in window) {
+    if (!preferredVoice) pickNorwegianVoice();
+    if (preferredVoice) {
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (_) {}
+
+      let started = false;
+      // If the browser voice never starts, fall back to the online clip.
+      const watchdog = setTimeout(() => {
+        if (!started && reqId === speakRequestId) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+          speakWithGoogleTranslate(text, reqId);
+        }
+      }, 850);
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = preferredVoice;
+      u.lang = preferredVoice.lang || 'nb-NO';
+      u.rate = getEffectiveSpeechRate();
+      u.onstart = () => {
+        started = true;
+        clearTimeout(watchdog);
+        if (reqId === speakRequestId) setSpeakerState('speaking');
+      };
+      u.onend = () => {
+        clearTimeout(watchdog);
+        if (reqId === speakRequestId) setSpeakerState('idle');
+      };
+      u.onerror = () => {
+        clearTimeout(watchdog);
+        if (reqId === speakRequestId) speakWithGoogleTranslate(text, reqId);
+      };
+      window.speechSynthesis.speak(u);
+      return;
+    }
+  }
+
+  speakWithGoogleTranslate(text, reqId);
+};
+
+const speakPrimaryWord = () => {
+  const card = deck[currentIndex];
+  if (!card) return;
+  pulseButton(document.getElementById('hero-answer-btn'));
+  speakText(card.norsk, document.getElementById('primary-speak-pill'));
+};
+
+const speakTile = (tileEl) => {
+  if (!tileEl) return;
+  const iconEl = tileEl.querySelector('.tile-speak-icon');
+  speakText(tileEl.getAttribute('data-text'), iconEl);
+};

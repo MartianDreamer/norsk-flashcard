@@ -1,0 +1,120 @@
+<script>
+  /**
+   * Backend API Adapter (Google Apps Script transport)
+   *
+   * All Google Apps Script frontend runtime dependencies (`google.script.run`
+   * and template-injected `window.__INITIAL_STATE__`) are isolated here.
+   * To migrate the frontend to another backend (e.g. REST/fetch), replace the
+   * method implementations in this file without touching any view/feature script.
+   */
+  const AppApi = (() => {
+    const normalizeError = (err) => {
+      if (err instanceof Error) return err;
+      if (err && typeof err.message === 'string') return err;
+      if (typeof err === 'string' && err) return new Error(err);
+      return err;
+    };
+
+    const callGas = (methodName, ...args) =>
+      new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google?.script?.run) {
+          reject(new Error(`Apps Script runtime unavailable for "${methodName}".`));
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(normalizeError(err)))
+          [methodName](...args);
+      });
+
+    return Object.freeze({
+      /* Bootstrap */
+      consumeInitialState() {
+        const initial = window.__INITIAL_STATE__ ?? null;
+        window.__INITIAL_STATE__ = null;
+        return initial;
+      },
+      getInitialState() {
+        return callGas('getInitialFlashcardState');
+      },
+
+      /* Study & Deck */
+      getFlashcardQueue(limit) {
+        return callGas('getFlashcardQueue', limit);
+      },
+      logFlashcardBatch(batch, prefetchLimit) {
+        return callGas('logFlashcardBatch', batch, prefetchLimit);
+      },
+      saveWordSpeechRate(sheet, row, rate) {
+        return callGas('saveWordSpeechRate', sheet, row, rate);
+      },
+
+      /* Audio / TTS */
+      getNorwegianAudioBase64(text) {
+        return callGas('getNorwegianAudioBase64', text);
+      },
+
+      /* Vocabulary / Words */
+      getVocabularyWordsPage(params) {
+        return callGas('getVocabularyWordsPage', params);
+      },
+      generateWordWithGemini(query) {
+        return callGas('generateWordWithGemini', query);
+      },
+      findSimilarVocabularyWords(category, values) {
+        return callGas('findSimilarVocabularyWords', category, values);
+      },
+      addNewVocabularyWord(category, values) {
+        return callGas('addNewVocabularyWord', category, values);
+      },
+
+      /* Settings & API Keys */
+      saveAppSettings(settings) {
+        return callGas('saveAppSettings', settings);
+      },
+      getGeminiApiKeyStatus() {
+        return callGas('getGeminiApiKeyStatus');
+      },
+      rotateGeminiApiKey(newKey) {
+        return callGas('rotateGeminiApiKey', newKey);
+      },
+
+      /* Progress & Archives */
+      getProgressSummary() {
+        return callGas('getProgressSummary');
+      },
+      archiveProgress(customLabel) {
+        return callGas('archiveProgress', customLabel);
+      },
+      restoreProgressArchive(sheetName, mode) {
+        return callGas('restoreProgressArchive', sheetName, mode);
+      },
+      deleteProgressArchive(sheetName) {
+        return callGas('deleteProgressArchive', sheetName);
+      },
+
+      /* Read & Saved Texts */
+      lookupParagraphWords(text, maxPhraseLen) {
+        return callGas('lookupParagraphWords', text, maxPhraseLen);
+      },
+      getReadWordChoicesForText(textHash) {
+        return callGas('getReadWordChoicesForText', textHash);
+      },
+      saveReadWordChoice(payload) {
+        return callGas('saveReadWordChoice', payload);
+      },
+      listSavedReadTexts() {
+        return callGas('listSavedReadTexts');
+      },
+      saveReadText(payload) {
+        return callGas('saveReadText', payload);
+      },
+      touchReadTextVisit(payload) {
+        return callGas('touchReadTextVisit', payload);
+      },
+      deleteReadText(id) {
+        return callGas('deleteReadText', id);
+      }
+    });
+  })();
+</script>

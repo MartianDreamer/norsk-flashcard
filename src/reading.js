@@ -1,0 +1,77 @@
+import { read, write } from './db.js';
+
+const count = n => Math.max(0, Math.floor(Number(n) || 0));
+
+export function defaultTitle(text) {
+  const words = text.trim().split(/\s+/);
+  return words.slice(0, 7).join(' ') + (words.length > 7 ? '…' : '');
+}
+
+export function listSavedTexts() {
+  return read(['texts'], async ({ texts }) => {
+    const items = await texts.getAll();
+    return items.sort((a, b) => b.lastVisitedAtMs - a.lastVisitedAtMs || b.createdAtMs - a.createdAtMs);
+  });
+}
+
+export async function saveText(payload) {
+  const text = String(payload.text ?? '').trim();
+  if (!text) throw new Error('Cannot save an empty text.');
+  return write(['texts'], async ({ texts }) => {
+    const existing = payload.id && await texts.get(payload.id);
+    const now = Date.now();
+    const item = {
+      id: existing?.id ?? 'rd_' + crypto.randomUUID(),
+      text,
+      title: String(payload.title ?? '').replace(/\s+/g, ' ').trim() || defaultTitle(text),
+      createdAtMs: existing?.createdAtMs ?? now,
+      lastVisitedAtMs: now,
+      matchedWords: count(payload.matchedWords),
+      uniqueWords: count(payload.uniqueWords)
+    };
+    await texts.put(item);
+    return { ok: true, item };
+  });
+}
+
+export function touchTextVisit({ id, matchedWords, uniqueWords }) {
+  return write(['texts'], async ({ texts }) => {
+    const item = id && await texts.get(id);
+    if (!item) return { ok: false };
+    item.lastVisitedAtMs = Date.now();
+    item.matchedWords = count(matchedWords ?? item.matchedWords);
+    item.uniqueWords = count(uniqueWords ?? item.uniqueWords);
+    await texts.put(item);
+    return { ok: true, id, lastVisitedAtMs: item.lastVisitedAtMs,
+      matchedWords: item.matchedWords, uniqueWords: item.uniqueWords };
+  });
+}
+
+export function deleteText(id) {
+  return write(['texts'], async ({ texts }) => {
+    if (!id || !await texts.getKey(id)) return { ok: false };
+    await texts.delete(id);
+    return { ok: true, id };
+  });
+}
+
+export function getWordChoicesForText(hash) {
+  return read(['choices'], async ({ choices }) => {
+    const prefix = String(hash) + ':';
+    const items = await choices.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+    return Object.fromEntries(items.map(item => [item.choiceKey, item.cardKey]));
+  });
+}
+
+export function saveWordChoice({ choiceKey, cardKey }) {
+  return write(['choices'], async ({ choices }) => {
+    if (!choiceKey || !cardKey) return { ok: false };
+    await choices.put({ choiceKey, cardKey, updatedAtMs: Date.now() });
+    const excess = await choices.count() - 5000;
+    if (excess > 0) {
+      const oldest = await choices.index('updated').getAllKeys(null, excess);
+      await Promise.all(oldest.map(key => choices.delete(key)));
+    }
+    return { ok: true };
+  });
+}
