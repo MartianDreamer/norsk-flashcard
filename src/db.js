@@ -1,4 +1,5 @@
 import { openDB } from 'idb';
+import { FsrsScheduler } from './scheduler.js';
 
 export const stores = ['words', 'settings', 'archives', 'texts', 'choices'];
 let connection;
@@ -6,8 +7,18 @@ let connection;
 function database() {
   if (!globalThis.indexedDB) throw new Error('Enable IndexedDB in your browser to use Norsk Flashkort.');
   if (!connection) {
-    connection = openDB('norsk-flashkort', 1, {
-      upgrade(db) {
+    connection = openDB('norsk-flashkort', 2, {
+      upgrade(db, oldVersion, _newVersion, tx) {
+        if (oldVersion === 1) {
+          const words = tx.objectStore('words');
+          words.openCursor().then(function reset(cursor) {
+            if (!cursor) return;
+            cursor.update({ ...cursor.value, state: FsrsScheduler.emptyState() });
+            cursor.continue().then(reset);
+          });
+          tx.objectStore('archives').clear();
+          return;
+        }
         // Keep the original category and row IDs so saved reading choices stay valid.
         db.createObjectStore('words', { keyPath: ['sheet', 'row'] });
         db.createObjectStore('settings');

@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "idb": "^8.0.0",
-    "read-excel-file": "^9.3.29"
+    "read-excel-file": "^9.3.29",
+    "ts-fsrs": "^6.0.1"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0",

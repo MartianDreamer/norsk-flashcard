@@ -1,5 +1,4 @@
 import { read, write } from './db.js';
-import { shuffle } from './config.js';
 import { asCard, getWord, wordId, wordKey } from './cards.js';
 import { SettingsStore } from './settings.js';
 import { FsrsScheduler } from './scheduler.js';
@@ -9,14 +8,15 @@ const studyStores = ['settings', 'words', 'archives'];
 function queue(words, limit) {
   const now = Date.now();
   const ordered = FsrsScheduler.order(words, Number(limit) || 10, now);
-  return shuffle(ordered.map(word => asCard(word, now)));
+  return ordered.map(word => asCard(word, now));
 }
 
 export function getQueue(limit) {
   return read(['words'], async ({ words }) => queue(await words.getAll(), limit));
 }
 
-export function logBatch(batch, prefetchLimit) {
+export async function logBatch(batch, prefetchLimit) {
+  await FsrsScheduler.prepare();
   return write(['words'], async ({ words }) => {
     const touched = new Map();
     const items = [...batch].sort((a, b) => a.dttmMs - b.dttmMs);

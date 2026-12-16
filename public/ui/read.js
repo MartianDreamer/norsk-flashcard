@@ -149,10 +149,10 @@ const setCachedReadLookup = (cacheKey, res) => {
 };
 
 const READ_RATING_LABELS = Object.freeze({
-  1: 'Hard',
-  2: 'Normal',
-  3: 'Easy',
-  4: 'Master'
+  1: 'Again',
+  2: 'Hard',
+  3: 'Good',
+  4: 'Easy'
 });
 
 const tokenizeParagraphToWords = (text) => {
