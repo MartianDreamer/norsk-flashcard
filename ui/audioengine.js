@@ -161,8 +161,8 @@ const pickNorwegianVoice = () => {
     const voices = window.speechSynthesis.getVoices() || [];
     const langOf = (v) => v.lang.toLowerCase();
     preferredVoice =
-      voices.find((v) => langOf(v) === 'nb-no') ||
-      voices.find((v) => langOf(v) === 'nn-no') ||
+      voices.find((v) => langOf(v) === 'nb' || langOf(v).startsWith('nb-')) ||
+      voices.find((v) => langOf(v) === 'nn' || langOf(v).startsWith('nn-')) ||
       voices.find((v) => langOf(v).startsWith('no')) ||
       null;
   } catch (_) {
@@ -179,6 +179,7 @@ const initVoice = () => {
 };
 
 const stopPlaybackOnly = () => {
+  speakRequestId++;
   setSpeakerState('idle');
   if (currentHtmlAudio) {
     try {
@@ -205,7 +206,7 @@ const stopCurrentAudio = () => {
 const speakWithGoogleTranslate = (text, reqId) => {
   if (reqId !== speakRequestId) return;
   const url = new URL('https://translate.google.com/translate_tts');
-  url.search = new URLSearchParams({ ie: 'UTF-8', client: 'tw-ob', tl: 'nb', q: text });
+  url.search = new URLSearchParams({ ie: 'UTF-8', client: 'tw-ob', tl: 'no', q: text });
   const audio = new Audio(url.href);
   currentHtmlAudio = audio;
   audio.playbackRate = getEffectiveSpeechRate();
@@ -231,8 +232,8 @@ const speakText = (rawText, speakerEl) => {
   const text = normalizeTtsText(rawText);
   if (!text) return;
 
-  const reqId = ++speakRequestId;
   stopCurrentAudio();
+  const reqId = speakRequestId;
   activeSpeakerEl = speakerEl || null;
 
   const useBrowserTts = isToggleOn('browser-tts');
@@ -244,11 +245,18 @@ const speakText = (rawText, speakerEl) => {
       } catch (_) {}
 
       let started = false;
+      let fellBack = false;
+      const fallback = () => {
+        if (fellBack || reqId !== speakRequestId) return;
+        fellBack = true;
+        clearTimeout(watchdog);
+        speakWithGoogleTranslate(text, reqId);
+      };
       // If the browser voice never starts, fall back to the online clip.
       const watchdog = setTimeout(() => {
         if (!started && reqId === speakRequestId) {
+          fallback();
           try { window.speechSynthesis.cancel(); } catch (_) {}
-          speakWithGoogleTranslate(text, reqId);
         }
       }, 850);
 
@@ -259,15 +267,15 @@ const speakText = (rawText, speakerEl) => {
       u.onstart = () => {
         started = true;
         clearTimeout(watchdog);
-        if (reqId === speakRequestId) setSpeakerState('speaking');
+        if (!fellBack && reqId === speakRequestId) setSpeakerState('speaking');
       };
       u.onend = () => {
         clearTimeout(watchdog);
-        if (reqId === speakRequestId) setSpeakerState('idle');
+        if (!fellBack && reqId === speakRequestId) setSpeakerState('idle');
       };
       u.onerror = () => {
         clearTimeout(watchdog);
-        if (reqId === speakRequestId) speakWithGoogleTranslate(text, reqId);
+        fallback();
       };
       window.speechSynthesis.speak(u);
       return;
