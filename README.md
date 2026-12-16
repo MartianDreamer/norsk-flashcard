@@ -19,7 +19,7 @@ In Google Sheets, download the complete spreadsheet as a Microsoft Excel (.xlsx)
 
 Export compressed JSON Lines (.jsonl.gz) backups regularly from Settings. Import accepts these backups, older JSON backups, and XLSX workbooks. Browser storage can be cleared or evicted, and does not sync across devices. Import a backup on another browser or device to transfer data. Existing Sheets data is not automatically copied.
 
-Gemini auto-fill sends the entered word and a session-only API key directly to Google. The key is stored in sessionStorage and is excluded from exports. Restrict the key and avoid using it on shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
+Gemini auto-fill sends the entered word and API key directly to Google. The key is saved in local browser storage and is excluded from exports. Enter it in the Home Screen app if you use Norsk Flashkort there. Restrict the key and avoid using it on shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
 
 ## Publish to GitHub Pages
 

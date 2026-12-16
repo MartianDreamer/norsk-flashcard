@@ -1,6 +1,21 @@
 const keyName = 'norsk_flashkort_gemini_key';
 const modelsUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+function saveApiKey(key) {
+  localStorage.setItem(keyName, key);
+  sessionStorage.removeItem(keyName);
+}
+
+function readApiKey() {
+  const savedKey = localStorage.getItem(keyName);
+  if (savedKey) return savedKey;
+
+  // Keep keys from sessions that were still open when the app updated.
+  const sessionKey = sessionStorage.getItem(keyName);
+  if (sessionKey) saveApiKey(sessionKey);
+  return sessionKey;
+}
+
 export class GeminiClient {
   static async check(apiKey) {
     if (!apiKey) return { configured: false, valid: false, masked: '' };
@@ -12,14 +27,14 @@ export class GeminiClient {
   }
 
   static async getApiKeyStatus() {
-    return GeminiClient.check(sessionStorage.getItem(keyName));
+    return GeminiClient.check(readApiKey());
   }
 
   static async rotateApiKey(newKey) {
     const key = newKey.trim();
     const status = await GeminiClient.check(key);
     if (!status.valid) throw new Error('Could not validate this Gemini API key.');
-    sessionStorage.setItem(keyName, key);
+    saveApiKey(key);
     return status;
   }
 
@@ -45,7 +60,7 @@ export class GeminiClient {
     const query = String(inputText ?? '').trim();
     if (!query) throw new Error('Enter a Norwegian or English word/phrase first.');
 
-    const apiKey = sessionStorage.getItem(keyName);
+    const apiKey = readApiKey();
     if (!apiKey) {
       throw new Error('Enter your Gemini API key in Settings to use auto-fill.');
     }
