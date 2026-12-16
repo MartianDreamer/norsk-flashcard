@@ -1,24 +1,24 @@
-const keyName = 'norsk_flashkort_gemini_key';
-const modelsUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
+const keyName = 'norsk_flashkort_openai_key';
+const modelsUrl = 'https://api.openai.com/v1/models';
 
-export class GeminiClient {
+export class OpenAIClient {
   static async check(apiKey) {
     if (!apiKey) return { configured: false, valid: false, masked: '' };
-    const response = await fetch(modelsUrl + '?pageSize=1', {
-      headers: { 'x-goog-api-key': apiKey }
+    const response = await fetch(modelsUrl, {
+      headers: { Authorization: 'Bearer ' + apiKey }
     });
     const masked = '••••' + apiKey.slice(-4);
     return { configured: true, valid: response.ok, masked };
   }
 
   static async getApiKeyStatus() {
-    return GeminiClient.check(sessionStorage.getItem(keyName));
+    return OpenAIClient.check(sessionStorage.getItem(keyName));
   }
 
   static async rotateApiKey(newKey) {
     const key = newKey.trim();
-    const status = await GeminiClient.check(key);
-    if (!status.valid) throw new Error('Could not validate this Gemini API key.');
+    const status = await OpenAIClient.check(key);
+    if (!status.valid) throw new Error('Could not validate this OpenAI API key.');
     sessionStorage.setItem(keyName, key);
     return status;
   }
@@ -47,43 +47,47 @@ export class GeminiClient {
 
     const apiKey = sessionStorage.getItem(keyName);
     if (!apiKey) {
-      throw new Error('Enter your Gemini API key in Settings to use auto-fill.');
+      throw new Error('Enter your OpenAI API key in Settings to use auto-fill.');
     }
 
-    const prompt = GeminiClient.buildPrompt(query);
-    const url = modelsUrl + '/gemini-3.5-flash-lite:generateContent';
-    const payload = {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 320,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            category: { type: 'STRING', enum: ['noun', 'verb', 'adjective', 'misc'] },
-            fields: {
-              type: 'ARRAY',
-              items: { type: 'STRING' }
-            }
-          },
-          required: ['category', 'fields']
-        }
-      }
-    };
+    const prompt = OpenAIClient.buildPrompt(query);
 
-    const response = await fetch(url, {
+    const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(payload)
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        input: prompt,
+        max_output_tokens: 800,
+        text: { format: {
+          type: 'json_schema', name: 'flashcard', strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              category: { type: 'string', enum: ['noun', 'verb', 'adjective', 'misc'] },
+              fields: { type: 'array', items: { type: 'string' } }
+            },
+            required: ['category', 'fields'],
+            additionalProperties: false
+          }
+        }}
+      })
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error?.message || 'Gemini request failed.');
-    const raw = body.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) throw new Error('Gemini returned no word.');
+    if (!response.ok) throw new Error(body.error?.message || 'OpenAI request failed.');
+    if (body.status !== 'completed') throw new Error('OpenAI returned an incomplete response.');
+    const parts = (body.output ?? []).flatMap(item => item.content ?? []);
+    const refusal = parts.find(part => part.type === 'refusal');
+    if (refusal) throw new Error(refusal.refusal || 'OpenAI declined the request.');
+    const raw = parts.find(part => part.type === 'output_text')?.text;
+    if (!raw) throw new Error('OpenAI returned no word.');
     const parsed = JSON.parse(raw);
+    if (!['noun', 'verb', 'adjective', 'misc'].includes(parsed.category) ||
+        !Array.isArray(parsed.fields) || !parsed.fields.every(field => typeof field === 'string')) {
+      throw new Error('OpenAI returned an invalid flashcard.');
+    }
     const expectedLen = parsed.category === 'misc' ? 6 : 7;
-    parsed.fields = (parsed.fields ?? []).slice(0, expectedLen);
+    parsed.fields = parsed.fields.slice(0, expectedLen);
     while (parsed.fields.length < expectedLen) parsed.fields.push('');
     return parsed;
   }
