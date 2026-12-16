@@ -1,6 +1,7 @@
 import { stores, read, write } from './db.js';
 import { categories } from './config.js';
 import { FsrsScheduler } from './scheduler.js';
+import { isValidDailyChallenge } from './achievements.js';
 
 export async function exportData() {
   return read(stores, async db => ({
@@ -9,18 +10,21 @@ export async function exportData() {
     settings: await db.settings.get('app') ?? {},
     archives: await db.archives.getAll(),
     texts: await db.texts.getAll(),
-    choices: await db.choices.getAll()
+    choices: await db.choices.getAll(),
+    dailyChallenges: await db.dailyChallenges.getAll()
   }));
 }
 
-const recordStores = { word: 'words', archive: 'archives', text: 'texts', choice: 'choices' };
+const recordStores = { word: 'words', archive: 'archives', text: 'texts', choice: 'choices', dailyChallenge: 'dailyChallenges' };
+const requiredRecordStores = Object.values(recordStores).filter(name => name !== 'dailyChallenges');
 
 export async function encodeBackup(data) {
   if (!globalThis.CompressionStream) throw new Error('This browser does not support compressed backups.');
-  const counts = Object.fromEntries(Object.values(recordStores).map(name => [name, data[name].length]));
+  const records = Object.entries(recordStores).filter(([, name]) => name !== 'dailyChallenges' || data.dailyChallenges !== undefined);
+  const counts = Object.fromEntries(records.map(([, name]) => [name, data[name].length]));
   const lines = [JSON.stringify({ type: 'metadata', format: 'norsk-flashkort-jsonl', version: 1, counts }),
     JSON.stringify({ type: 'settings', data: data.settings })];
-  for (const [type, store] of Object.entries(recordStores)) {
+  for (const [type, store] of records) {
     for (const item of data[store]) lines.push(JSON.stringify({ type, data: item }));
   }
   const compressed = new Blob([lines.join('\n') + '\n']).stream().pipeThrough(new CompressionStream('gzip'));
@@ -41,9 +45,10 @@ export async function decodeBackup(blob) {
     if (lineNumber === 1) {
       if (record.type !== 'metadata' || record.format !== 'norsk-flashkort-jsonl' || record.version !== 1 || !record.counts || typeof record.counts !== 'object') throw new Error('Unsupported backup format.');
       metadata = record;
+      if (Object.hasOwn(metadata.counts, 'dailyChallenges')) data.dailyChallenges = [];
     } else if (record.type === 'settings' && data.settings === null) {
       data.settings = record.data;
-    } else if (Object.hasOwn(recordStores, record.type)) {
+    } else if (Object.hasOwn(recordStores, record.type) && Array.isArray(data[recordStores[record.type]])) {
       data[recordStores[record.type]].push(record.data);
     } else {
       throw new Error(`Invalid backup record on line ${lineNumber}.`);
@@ -61,14 +66,15 @@ export async function decodeBackup(blob) {
     }
   }
   if (buffer) readLine(buffer.replace(/\r$/, ''));
-  if (!metadata || data.settings === null || Object.values(recordStores).some(name => !Number.isSafeInteger(metadata.counts[name]) || metadata.counts[name] !== data[name].length)) throw new Error('Incomplete backup file.');
+  if (!metadata || data.settings === null || Object.values(recordStores).some(name =>
+    Array.isArray(data[name]) && (!Number.isSafeInteger(metadata.counts[name]) || metadata.counts[name] !== data[name].length))) throw new Error('Incomplete backup file.');
   validateBackup(data);
   return data;
 }
 
 function validateBackup(data) {
   if (data?.format !== 'norsk-flashkort' || data.version !== 1 ||
-      !stores.filter(name => name !== 'settings').every(name => Array.isArray(data[name])) ||
+      !requiredRecordStores.every(name => Array.isArray(data[name])) ||
       !data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) throw new Error('Invalid backup file.');
   const unique = (items, key) => {
     const keys = items.map(key);
@@ -84,6 +90,10 @@ function validateBackup(data) {
       !unique(data.archives, item => item.sheetName) ||
       !data.texts.every(item => item && typeof item.id === 'string') || !unique(data.texts, item => item.id) ||
       !data.choices.every(item => item && typeof item.choiceKey === 'string' && typeof item.cardKey === 'string') || !unique(data.choices, item => item.choiceKey)) throw new Error('Invalid or duplicate backup records.');
+  if (data.dailyChallenges !== undefined && (!Array.isArray(data.dailyChallenges) ||
+      !data.dailyChallenges.every(isValidDailyChallenge) || !unique(data.dailyChallenges, item => item.day))) {
+    throw new Error('Invalid or duplicate daily challenges in backup.');
+  }
 }
 
 export function workbookData(sheets) {
@@ -149,7 +159,7 @@ export async function restoreData(data) {
     await Promise.all(stores.map(name => db[name].clear()));
     await db.settings.put(data.settings, 'app');
     for (const name of stores.filter(name => name !== 'settings')) {
-      for (const item of data[name]) {
+      for (const item of data[name] ?? []) {
         if (name === 'words' && item.state.version !== 2) item.state = FsrsScheduler.emptyState();
         if (name === 'archives' && item.entries.some(entry => entry.state?.version !== 2)) continue;
         await db[name].add(item);

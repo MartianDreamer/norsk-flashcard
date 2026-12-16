@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/styles/words.css">
   <link rel="stylesheet" href="/styles/addword.css">
   <link rel="stylesheet" href="/styles/settings.css">
+  <link rel="stylesheet" href="/styles/achievements.css">
 </head>
 <body>
   <div class="views-host">
@@ -589,27 +590,77 @@
       </div>
     </div>
   </div>
+    <section id="view-achievements" class="achievements-view hidden" role="tabpanel" aria-labelledby="tab-achievements">
+      <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
+        <div class="panel-container achievements-panel">
+          <h1>Achievements</h1>
+          <p id="achievements-status" class="achievement-status" role="status">Loading progress…</p>
+          <div id="achievements-content" class="achievement-content hidden">
+            <section class="achievement-streak" aria-labelledby="achievement-streak-title">
+              <div class="achievement-streak-summary">
+                <div>
+                  <h2 id="achievement-streak-title">Current streak</h2>
+                  <p id="achievement-current-streak" class="achievement-current-streak"></p>
+                </div>
+                <div class="achievement-best">
+                  <span>Longest streak</span>
+                  <strong id="achievement-longest-streak"></strong>
+                </div>
+              </div>
+              <button id="achievement-calendar-open" type="button" class="achievement-calendar-open" aria-haspopup="dialog" aria-controls="achievement-calendar">
+                <span class="achievement-calendar-link">Calendar <span aria-hidden="true">›</span></span>
+                <span id="achievement-recent-days" class="achievement-recent-days" aria-hidden="true"></span>
+              </button>
+            </section>
+            <section class="settings-card achievement-challenge" aria-labelledby="achievement-challenge-title">
+              <div class="achievement-challenge-heading">
+                <h2 id="achievement-challenge-title">Today’s challenge</h2>
+                <span id="achievement-completed" class="achievement-completed hidden" role="status">Complete</span>
+              </div>
+              <div class="achievement-goal">
+                <div class="achievement-goal-label">
+                  <label for="achievement-added-progress">New words added</label>
+                  <span id="achievement-added-count"></span>
+                </div>
+                <progress id="achievement-added-progress"></progress>
+              </div>
+              <div class="achievement-goal">
+                <div class="achievement-goal-label">
+                  <label for="achievement-reviewed-progress">Words reviewed</label>
+                  <span id="achievement-reviewed-count"></span>
+                </div>
+                <progress id="achievement-reviewed-progress"></progress>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+      <dialog id="achievement-calendar" class="achievement-calendar" aria-labelledby="achievement-calendar-title">
+        <div class="achievement-calendar-header">
+          <h2 id="achievement-calendar-title">Streak calendar</h2>
+          <form method="dialog">
+            <button type="submit" class="achievement-calendar-button" aria-label="Close calendar" autofocus>×</button>
+          </form>
+        </div>
+        <div class="achievement-calendar-stats">
+          <div><span>Current streak</span><strong id="calendar-current-streak"></strong></div>
+          <div><span>Longest streak</span><strong id="calendar-longest-streak"></strong></div>
+        </div>
+        <div class="achievement-calendar-controls">
+          <button id="achievement-calendar-prev" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
+          <h3 id="achievement-calendar-month" aria-live="polite"></h3>
+          <button id="achievement-calendar-next" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
+        </div>
+        <table id="achievement-calendar-grid" class="achievement-calendar-grid" aria-labelledby="achievement-calendar-month">
+          <thead><tr id="achievement-calendar-weekdays"></tr></thead>
+          <tbody id="achievement-calendar-dates"></tbody>
+        </table>
+        <p id="achievement-calendar-selection" class="achievement-calendar-selection" role="status"></p>
+      </dialog>
+    </section>
     <div id="view-settings" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
   <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
     <div class="panel-container">
-
-      <section class="settings-section" aria-labelledby="settings-heading-data">
-        <h2 id="settings-heading-data" class="settings-section-title">Local data</h2>
-        <div class="settings-card">
-          <div class="setting-item setting-item-col">
-            <div class="setting-info">
-              <span class="setting-title">Back up your flashcards</span>
-              <span class="setting-desc">Data stays in this browser. Clearing site data removes it. Import a Sheets workbook (.xlsx) or restore a JSON backup.</span>
-            </div>
-            <div class="archive-controls">
-              <button class="btn-archive" id="export-data" type="button">Export backup</button>
-              <button class="btn-archive" id="import-data" type="button">Import file</button>
-              <input type="file" id="data-file" accept=".xlsx,.json,.jsonl.gz" hidden>
-            </div>
-            <div id="data-toast" class="toast hidden" role="status"></div>
-          </div>
-        </div>
-      </section>
 
       <!-- General Section -->
       <section class="settings-section" aria-labelledby="settings-heading-general">
@@ -972,6 +1023,36 @@
         </div>
       </section>
 
+      <section class="settings-section" aria-labelledby="settings-heading-daily-challenge">
+        <h2 id="settings-heading-daily-challenge" class="settings-section-title">Daily Challenge</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span id="daily-word-goal-label" class="setting-title">New words to add</span>
+              <span class="setting-desc">Reach both goals on the same day to extend your streak. Goal changes apply to today until it’s complete.</span>
+            </div>
+            <input id="daily-word-goal" type="hidden" value="3">
+            <div id="daily-word-goal-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="daily-word-goal-label">
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-value="3" onclick="selectDailyGoal('daily-word-goal', 3)">3</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="4" onclick="selectDailyGoal('daily-word-goal', 4)">4</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="5" onclick="selectDailyGoal('daily-word-goal', 5)">5</button>
+            </div>
+          </div>
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span id="daily-review-goal-label" class="setting-title">Words to review</span>
+              <span class="setting-desc">Each word counts once per day across Study and Read.</span>
+            </div>
+            <input id="daily-review-goal" type="hidden" value="10">
+            <div id="daily-review-goal-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="daily-review-goal-label">
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-value="10" onclick="selectDailyGoal('daily-review-goal', 10)">10</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="15" onclick="selectDailyGoal('daily-review-goal', 15)">15</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="20" onclick="selectDailyGoal('daily-review-goal', 20)">20</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Progress & Archives Section -->
       <section class="settings-section" aria-labelledby="settings-heading-archives">
         <h2 id="settings-heading-archives" class="settings-section-title">Progress &amp; Archives</h2>
@@ -998,6 +1079,24 @@
             </div>
             <div id="archive-toast" class="toast hidden"></div>
             <div id="archive-list" class="archive-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="settings-heading-data">
+        <h2 id="settings-heading-data" class="settings-section-title">Local data</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span class="setting-title">Back up your flashcards</span>
+              <span class="setting-desc">Data stays in this browser. Clearing site data removes it. Import a Sheets workbook (.xlsx) or restore a JSON backup.</span>
+            </div>
+            <div class="archive-controls">
+              <button class="btn-archive" id="export-data" type="button">Export backup</button>
+              <button class="btn-archive" id="import-data" type="button">Import file</button>
+              <input type="file" id="data-file" accept=".xlsx,.json,.jsonl.gz" hidden>
+            </div>
+            <div id="data-toast" class="toast hidden" role="status"></div>
           </div>
         </div>
       </section>
@@ -1143,6 +1242,12 @@
         </svg>
         <span class="nav-tab-label">Words</span>
       </button>
+      <button id="tab-achievements" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-achievements" onclick="switchTab('achievements')">
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"></path>
+        </svg>
+        <span class="nav-tab-label">Streak</span>
+      </button>
       <button id="tab-settings" type="button" class="nav-tab" role="tab" aria-selected="false" onclick="switchTab('settings')">
         <span class="tab-sync-dot" aria-hidden="true"></span>
         <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1190,13 +1295,14 @@
   </div>
 
   <script src="%BASE_URL%ui/audioengine.js?v=4"></script>
-  <script src="%BASE_URL%ui/core.js"></script>
-  <script src="%BASE_URL%ui/settings.js?v=2"></script>
-  <script src="%BASE_URL%ui/study.js"></script>
+  <script src="%BASE_URL%ui/core.js?v=2"></script>
+  <script src="%BASE_URL%ui/settings.js?v=3"></script>
+  <script src="%BASE_URL%ui/study.js?v=2"></script>
   <script src="%BASE_URL%ui/swipe.js?v=4"></script>
   <script src="%BASE_URL%ui/read.js?v=3"></script>
   <script src="%BASE_URL%ui/words.js"></script>
-  <script src="%BASE_URL%ui/addword.js"></script>
+  <script src="%BASE_URL%ui/addword.js?v=2"></script>
+  <script src="%BASE_URL%ui/achievements.js?v=2"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,94 @@
+import { read } from './db.js';
+
+const WORD_GOALS = [3, 4, 5];
+const REVIEW_GOALS = [10, 15, 20];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function normalizeDailyGoals(settings = {}) {
+  const words = Number(settings.dailyWordGoal);
+  const reviews = Number(settings.dailyReviewGoal);
+  return {
+    dailyWordGoal: WORD_GOALS.includes(words) ? words : WORD_GOALS[0],
+    dailyReviewGoal: REVIEW_GOALS.includes(reviews) ? reviews : REVIEW_GOALS[0]
+  };
+}
+
+export function localDay(timestamp = Date.now()) {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// Step through calendar dates in UTC so a daylight saving change cannot skip a day.
+const shiftDay = (day, offset) => new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
+
+const emptyChallenge = (day, goals) => ({ day, ...goals, added: 0, reviewed: [], completed: false });
+const meetsGoals = challenge => challenge.added >= challenge.dailyWordGoal &&
+  challenge.reviewed.length >= challenge.dailyReviewGoal;
+
+function saveChallenge(store, challenge) {
+  challenge.completed = challenge.completed || meetsGoals(challenge);
+  return store.put(challenge);
+}
+
+export async function recordDailyActivity(db, day, { added = 0, reviewed = [] }) {
+  const challenge = await db.dailyChallenges.get(day) ??
+    emptyChallenge(day, normalizeDailyGoals(await db.settings.get('app')));
+  challenge.added += added;
+  challenge.reviewed = [...new Set([...challenge.reviewed, ...reviewed])];
+  await saveChallenge(db.dailyChallenges, challenge);
+}
+
+export async function updateDailyGoals(store, day, goals) {
+  const challenge = await store.get(day);
+  if (challenge && !challenge.completed) {
+    await saveChallenge(store, { ...challenge, ...goals });
+  }
+}
+
+export function getAchievements() {
+  const today = localDay();
+  return read(['settings', 'dailyChallenges'], async db => {
+    const history = await db.dailyChallenges.getAll(IDBKeyRange.upperBound(today));
+    const goals = normalizeDailyGoals(await db.settings.get('app'));
+    const challenge = history.at(-1)?.day === today ? history.at(-1) : emptyChallenge(today, goals);
+    const completedDays = new Set(history.filter(entry => entry.completed).map(entry => entry.day));
+    const streaks = [];
+    for (const day of completedDays) {
+      const streak = streaks.at(-1);
+      if (streak && shiftDay(streak.end, 1) === day) {
+        streak.end = day;
+        streak.days++;
+      } else {
+        streaks.push({ start: day, end: day, days: 1 });
+      }
+    }
+    const latest = streaks.at(-1);
+    return {
+      today,
+      currentStreak: latest && latest.end >= shiftDay(today, -1) ? latest.days : 0,
+      longestStreak: streaks.reduce((longest, streak) => Math.max(longest, streak.days), 0),
+      streaks,
+      challenge: {
+        added: challenge.added,
+        reviewed: challenge.reviewed.length,
+        dailyWordGoal: challenge.dailyWordGoal,
+        dailyReviewGoal: challenge.dailyReviewGoal,
+        completed: challenge.completed
+      },
+      recentDays: Array.from({ length: 7 }, (_, index) => {
+        const day = shiftDay(today, index - 6);
+        return { day, completed: completedDays.has(day) };
+      })
+    };
+  });
+}
+
+export function isValidDailyChallenge(challenge) {
+  if (!challenge || typeof challenge.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(challenge.day)) return false;
+  const timestamp = Date.parse(challenge.day);
+  return Number.isFinite(timestamp) && shiftDay(challenge.day, 0) === challenge.day &&
+    WORD_GOALS.includes(challenge.dailyWordGoal) && REVIEW_GOALS.includes(challenge.dailyReviewGoal) &&
+    Number.isSafeInteger(challenge.added) && challenge.added >= 0 &&
+    Array.isArray(challenge.reviewed) && challenge.reviewed.every(id => typeof id === 'string' && id.length > 0) &&
+    new Set(challenge.reviewed).size === challenge.reviewed.length && challenge.completed === meetsGoals(challenge);
+}

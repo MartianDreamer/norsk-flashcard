@@ -1,13 +1,13 @@
 import { openDB } from 'idb';
 import { FsrsScheduler } from './scheduler.js';
 
-export const stores = ['words', 'settings', 'archives', 'texts', 'choices'];
+export const stores = ['words', 'settings', 'archives', 'texts', 'choices', 'dailyChallenges'];
 let connection;
 
 function database() {
   if (!globalThis.indexedDB) throw new Error('Enable IndexedDB in your browser to use Norsk Flashkort.');
   if (!connection) {
-    connection = openDB('norsk-flashkort', 2, {
+    connection = openDB('norsk-flashkort', 3, {
       upgrade(db, oldVersion, _newVersion, tx) {
         if (oldVersion === 1) {
           const words = tx.objectStore('words');
@@ -17,15 +17,16 @@ function database() {
             cursor.continue().then(reset);
           });
           tx.objectStore('archives').clear();
-          return;
         }
-        // Keep the original category and row IDs so saved reading choices stay valid.
-        db.createObjectStore('words', { keyPath: ['sheet', 'row'] });
-        db.createObjectStore('settings');
-        db.createObjectStore('archives', { keyPath: 'sheetName' });
-        db.createObjectStore('texts', { keyPath: 'id' });
-        db.createObjectStore('choices', { keyPath: 'choiceKey' })
-          .createIndex('updated', 'updatedAtMs');
+        if (oldVersion === 0) {
+          db.createObjectStore('words', { keyPath: ['sheet', 'row'] });
+          db.createObjectStore('settings');
+          db.createObjectStore('archives', { keyPath: 'sheetName' });
+          db.createObjectStore('texts', { keyPath: 'id' });
+          db.createObjectStore('choices', { keyPath: 'choiceKey' })
+            .createIndex('updated', 'updatedAtMs');
+        }
+        db.createObjectStore('dailyChallenges', { keyPath: 'day' });
       },
       blocking() {
         connection?.then(db => db.close());

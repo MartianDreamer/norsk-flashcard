@@ -1,6 +1,7 @@
 import { categories, fields } from './config.js';
 import { FsrsScheduler } from './scheduler.js';
 import { read, write } from './db.js';
+import { localDay, recordDailyActivity } from './achievements.js';
 
 export const wordKey = word => [word.sheet, word.row];
 export const wordId = word => wordKey(word).join(':');
@@ -36,10 +37,13 @@ export async function addWord(sheet, input) {
   if (!categories.includes(sheet)) throw new Error('Unknown category.');
   const values = fields[sheet].map((_, i) => String(input?.[i] ?? '').trim());
   if (!values[0] || !values[1]) throw new Error('Enter both English and Norwegian.');
-  return write(['words'], async ({ words }) => {
+  const day = localDay();
+  return write(['words', 'settings', 'dailyChallenges'], async db => {
+    const { words } = db;
     const last = await words.openKeyCursor(categoryRange(sheet), 'prev');
     const row = last ? last.key[1] + 1 : 2;
     await words.add({ sheet, row, values, rate: null, state: FsrsScheduler.emptyState() });
+    await recordDailyActivity(db, day, { added: 1 });
     return { sheet, row };
   });
 }

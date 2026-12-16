@@ -519,29 +519,15 @@ const syncBottomDock = () => {
 
 const switchTab = (tab) => {
   currentTab = tab;
-  const tabButtons = {
-    study: document.getElementById('tab-study'),
-    read: document.getElementById('tab-read'),
-    words: document.getElementById('tab-words'),
-    settings: document.getElementById('tab-settings')
-  };
-  for (const [name, btn] of Object.entries(tabButtons)) {
-    if (!btn) continue;
-    btn.classList.toggle('active', tab === name);
-    btn.setAttribute('aria-selected', tab === name ? 'true' : 'false');
+  const tabs = ['study', 'read', 'words', 'achievements', 'settings'];
+  for (const name of tabs) {
+    const active = tab === name;
+    const btn = document.getElementById(`tab-${name}`);
+    btn?.classList.toggle('active', active);
+    btn?.setAttribute('aria-selected', String(active));
+    document.getElementById(`view-${name}`)?.classList.toggle('hidden', !active);
   }
-
-  const bottomNav = document.getElementById('bottom-nav');
-  if (bottomNav) {
-    const tabIndices = { study: 0, read: 1, words: 2, settings: 3 };
-    const tabIdx = tabIndices[tab] ?? 0;
-    bottomNav.style.setProperty('--active-tab-index', String(tabIdx));
-  }
-
-  document.getElementById('view-study').classList.toggle('hidden', tab !== 'study');
-  document.getElementById('view-read')?.classList.toggle('hidden', tab !== 'read');
-  document.getElementById('view-words').classList.toggle('hidden', tab !== 'words');
-  document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
+  document.getElementById('bottom-nav')?.style.setProperty('--active-tab-index', String(Math.max(0, tabs.indexOf(tab))));
   syncSheetOpenBodyClass();
   syncBottomDock();
 
@@ -556,6 +542,8 @@ const switchTab = (tab) => {
     if (isAddSheetOpen && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
       document.getElementById('gemini-word-input')?.focus();
     }
+  } else if (tab === 'achievements') {
+    refreshAchievements();
   } else if (tab === 'settings') {
     refreshGeminiKeyStatus();
     renderArchiveUI();
@@ -642,6 +630,7 @@ const initApp = () => {
       if (state.progressSummary) progressSummary = state.progressSummary;
       renderArchiveUI();
       renderLoadedDeck(state.cards, 0);
+      refreshAchievements();
     })
     .catch(error => {
       setSyncBadge('error', 'Unable to open local data', 'study');

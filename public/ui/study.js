@@ -80,6 +80,7 @@ const flushQueue = (cb, prefetchLimit) => {
       }
       updateSyncUI();
       flushQueue();
+      refreshAchievements();
     })
     .catch(() => {
       pendingQueue.unshift(...batch);

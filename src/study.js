@@ -2,6 +2,7 @@ import { read, write } from './db.js';
 import { asCard, getWord, wordId, wordKey } from './cards.js';
 import { SettingsStore } from './settings.js';
 import { FsrsScheduler } from './scheduler.js';
+import { localDay, recordDailyActivity } from './achievements.js';
 
 const studyStores = ['settings', 'words', 'archives'];
 
@@ -17,16 +18,25 @@ export function getQueue(limit) {
 
 export async function logBatch(batch, prefetchLimit) {
   await FsrsScheduler.prepare();
-  return write(['words'], async ({ words }) => {
+  return write(['words', 'settings', 'dailyChallenges'], async db => {
+    const { words } = db;
     const touched = new Map();
+    const reviewedByDay = new Map();
     const items = [...batch].sort((a, b) => a.dttmMs - b.dttmMs);
     for (const item of items) {
       const key = wordId(item);
       const word = touched.get(key) ?? await getWord(words, wordKey(item));
-      word.state = FsrsScheduler.applyReview(word.state, item.score, Number(item.dttmMs) || Date.now());
+      const timestamp = Number(item.dttmMs) || Date.now();
+      word.state = FsrsScheduler.applyReview(word.state, item.score, timestamp);
       touched.set(key, word);
+      const day = localDay(timestamp);
+      if (!reviewedByDay.has(day)) reviewedByDay.set(day, new Set());
+      reviewedByDay.get(day).add(key);
     }
     await Promise.all([...touched.values()].map(word => words.put(word)));
+    for (const [day, reviewed] of reviewedByDay) {
+      await recordDailyActivity(db, day, { reviewed });
+    }
     const nextCards = prefetchLimit ? queue(await words.getAll(), prefetchLimit) : null;
     return { ok: true, nextCards };
   });

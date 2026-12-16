@@ -1,4 +1,5 @@
 import { write } from './db.js';
+import { localDay, normalizeDailyGoals, updateDailyGoals } from './achievements.js';
 
 export class SettingsStore {
   static parseBool(value) {
@@ -6,7 +7,7 @@ export class SettingsStore {
   }
 
   static normalize(raw = {}) {
-    const settings = { ...SettingsStore.DEFAULTS };
+    const settings = { ...SettingsStore.DEFAULTS, ...normalizeDailyGoals(raw) };
 
     for (const [k, v] of Object.entries(raw)) {
       if (SettingsStore.BOOLEAN_KEYS.has(k)) {
@@ -42,9 +43,15 @@ export class SettingsStore {
   }
 
   static save(patch) {
-    return write(['settings'], async ({ settings }) => {
+    const day = localDay();
+    return write(['settings', 'dailyChallenges'], async ({ settings, dailyChallenges }) => {
       const current = await settings.get('app');
-      await settings.put(SettingsStore.normalize({ ...current, ...patch }), 'app');
+      const previousGoals = normalizeDailyGoals(current);
+      const next = SettingsStore.normalize({ ...current, ...patch });
+      await settings.put(next, 'app');
+      if (next.dailyWordGoal !== previousGoals.dailyWordGoal || next.dailyReviewGoal !== previousGoals.dailyReviewGoal) {
+        await updateDailyGoals(dailyChallenges, day, normalizeDailyGoals(next));
+      }
       return true;
     });
   }

@@ -211,6 +211,8 @@ const applySettingsToUI = (settings) => {
     setSegmentedValue('read-max-phrase-len', normalizeReadMaxPhraseLen(settings.readMaxPhraseLen));
   }
   setSegmentedValue('read-hold-speed', settings.readHoldSpeed ?? 'normal');
+  setSegmentedValue('daily-word-goal', settings.dailyWordGoal);
+  setSegmentedValue('daily-review-goal', settings.dailyReviewGoal);
   syncSwipeSoundRowState();
   updateDefaultRateUI();
   updateCardFrontUI();
@@ -243,9 +245,9 @@ const selectAnimSpeed = (speed) => {
   onAnimSpeedChange();
 };
 
-const saveSettings = () => {
+const saveSettings = (patch) => {
   setSyncBadge('syncing', 'Saving', 'settings');
-  AppApi.saveAppSettings({
+  AppApi.saveAppSettings(patch ?? {
     autoSpeak: isToggleOn('auto-speak'),
     browserTts: isToggleOn('browser-tts'),
     swipeEnabled: isSwipeEnabled(),
@@ -260,8 +262,17 @@ const saveSettings = () => {
     readMaxPhraseLen: normalizeReadMaxPhraseLen(document.getElementById('read-max-phrase-len')?.value),
     readHoldSpeed: document.getElementById('read-hold-speed').value
   })
-    .then(() => setSyncBadge('saved', 'Saved', 'settings'))
+    .then(() => {
+      setSyncBadge('saved', 'Saved', 'settings');
+      if (patch) refreshAchievements();
+    })
     .catch(() => setSyncBadge('error', 'Setting error', 'settings'));
+};
+
+const selectDailyGoal = (id, goal) => {
+  setSegmentedValue(id, goal);
+  const key = id === 'daily-word-goal' ? 'dailyWordGoal' : 'dailyReviewGoal';
+  saveSettings({ [key]: goal });
 };
 
 const normalizeReadMaxPhraseLen = (val) => {
