@@ -14,22 +14,25 @@ const BREEZE_PRESETS = Object.freeze({
 });
 
 const breezeNoiseBuffers = new WeakMap();
-const breezeClipDirectory = isIOSHomeScreenApp ? new URL('../audio/', document.currentScript.src) : null;
+const breezeClipDirectory = usesBreezeClips ? new URL('../audio/', document.currentScript.src) : null;
 let breezeAudio = null;
 let breezeAudioUnlocked = false;
+let breezePlayback = null;
 
 const playBreezeClip = (clip) => {
   unlockWebAudio();
   breezeAudio ??= new Audio();
   breezeAudio.src = new URL(`breeze-${clip}.m4a`, breezeClipDirectory).href;
-  breezeAudio.play().then(() => {
-    breezeAudioUnlocked = true;
-  }).catch((error) => {
-    if (error.name === 'NotAllowedError') breezeAudioUnlocked = false;
+  const playback = breezeAudio.play();
+  breezePlayback = playback;
+  playback.then(() => {
+    if (breezePlayback === playback) breezeAudioUnlocked = true;
+  }, (error) => {
+    if (breezePlayback === playback && error.name === 'NotAllowedError') breezeAudioUnlocked = false;
   });
 };
 
-if (isIOSHomeScreenApp) {
+if (usesBreezeClips) {
   // iOS can deny the first play after a drag. Unlock the same element on a tap.
   const unlockBreezeAudio = (event) => {
     if (event.isTrusted && !breezeAudioUnlocked && (!breezeAudio || breezeAudio.paused) &&
@@ -39,9 +42,21 @@ if (isIOSHomeScreenApp) {
   };
   document.addEventListener('touchend', unlockBreezeAudio, { capture: true, passive: true });
   document.addEventListener('click', unlockBreezeAudio, { capture: true });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') breezeAudio?.pause();
-  });
+
+  const resetBreezePlayback = () => {
+    breezePlayback = null;
+    breezeAudioUnlocked = false;
+    // Release the media resource while keeping the element's playback permission.
+    if (breezeAudio?.hasAttribute('src')) {
+      breezeAudio.pause();
+      breezeAudio.removeAttribute('src');
+      breezeAudio.load();
+    }
+    // Let the next gesture select playback again if iOS has rebuilt its audio session.
+    setAudioSessionType('auto');
+  };
+  document.addEventListener('visibilitychange', resetBreezePlayback);
+  window.addEventListener('pagehide', resetBreezePlayback);
 }
 
 const getBreezeNoiseBuffer = (ctx) => {
@@ -107,7 +122,7 @@ const playSwipeSound = (score) => {
   if (!isSwipeSoundEnabled()) return;
   const preset = BREEZE_PRESETS[score];
   if (!preset) return;
-  if (isIOSHomeScreenApp) {
+  if (usesBreezeClips) {
     playBreezeClip(score);
     return;
   }
