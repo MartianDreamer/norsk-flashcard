@@ -9,7 +9,15 @@ let htmlAudioProgressTimer = null;
 let activeSpeakerEl = null;
 let speakRequestId = 0;
 let speechEndPoll = null;
-const isIOSHomeScreenApp = navigator.standalone === true;
+const usesBreezeClips = navigator.standalone === true ||
+  (navigator.standalone === false && navigator.maxTouchPoints > 0);
+
+const setAudioSessionType = (type) => {
+  try {
+    const session = navigator.audioSession;
+    if (session && session.type !== type) session.type = type;
+  } catch (_) {}
+};
 
 /* Web Audio context lifecycle (iOS Safari recreates it after interruptions) */
 class WebAudio {
@@ -38,14 +46,9 @@ class WebAudio {
 
   /** Must be called from a user gesture; resumes and plays a silent buffer. */
   unlock() {
-    try {
-      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
-        navigator.audioSession.type = 'playback';
-      }
-    } catch (_) {}
+    setAudioSessionType('playback');
 
-    // Home Screen apps play the breeze through a media element.
-    if (isIOSHomeScreenApp) return null;
+    if (usesBreezeClips) return null;
 
     // Recreate synchronously inside a real user-activation gesture (touchend/pointerup/click).
     if (!this.#ctx || this.#ctx.state === 'closed' || this.#ctx.state === 'interrupted' || this.#needsReunlock) {
