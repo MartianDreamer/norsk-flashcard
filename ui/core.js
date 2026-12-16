@@ -582,10 +582,10 @@ const switchTab = (tab) => {
   } else if (tab === 'words') {
     loadWordsPage(wordsCurrentPage, false);
     if (isAddSheetOpen && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
-      document.getElementById('openai-word-input')?.focus();
+      document.getElementById('gemini-word-input')?.focus();
     }
   } else if (tab === 'settings') {
-    refreshOpenAIKeyStatus();
+    refreshGeminiKeyStatus();
     renderArchiveUI();
     refreshProgressSummary();
   } else if (tab === 'study' && deck[currentIndex]) {

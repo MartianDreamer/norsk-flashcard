@@ -1,4 +1,4 @@
-/* Slide-Up Add Word Sheet, OpenAI Auto-Fill & Similar Word Check */
+/* Slide-Up Add Word Sheet, Gemini Auto-Fill & Similar Word Check */
 let pendingWordPayload = null;
 let isCheckingSimilar = false;
 
@@ -116,17 +116,17 @@ const openAddWordSheet = (prefillWord) => {
 
   if (typeof prefillWord === 'string' && prefillWord.trim()) {
     resetAddWordForm(false);
-    const aiInput = document.getElementById('openai-word-input');
+    const aiInput = document.getElementById('gemini-word-input');
     if (aiInput) aiInput.value = prefillWord.trim();
   }
 
-  updateOpenAIClearBtn();
+  updateGeminiClearBtn();
   const bodyEl = document.getElementById('add-sheet-body');
   if (bodyEl) bodyEl.scrollTop = 0;
 
   // Focus AI input on desktop; avoid popping the keyboard unexpectedly on touch devices
   if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
-    document.getElementById('openai-word-input')?.focus();
+    document.getElementById('gemini-word-input')?.focus();
   }
 };
 
@@ -158,20 +158,20 @@ const hideAddToast = () => {
   document.getElementById('add-toast')?.classList.add('hidden');
 };
 
-const updateOpenAIClearBtn = () => {
-  const inputEl = document.getElementById('openai-word-input');
-  const clearBtn = document.getElementById('openai-clear-btn');
+const updateGeminiClearBtn = () => {
+  const inputEl = document.getElementById('gemini-word-input');
+  const clearBtn = document.getElementById('gemini-clear-btn');
   if (!inputEl || !clearBtn) return;
   clearBtn.classList.toggle('hidden', !inputEl.value.trim());
 };
 
-const clearOpenAIInput = () => {
-  const inputEl = document.getElementById('openai-word-input');
+const clearGeminiInput = () => {
+  const inputEl = document.getElementById('gemini-word-input');
   if (inputEl) {
     inputEl.value = '';
     inputEl.focus();
   }
-  updateOpenAIClearBtn();
+  updateGeminiClearBtn();
 };
 
 const syncCategoryButtons = (cat) => {
@@ -247,9 +247,9 @@ const renderSimilarWords = (matches) => {
 };
 
 const resetAddWordForm = (keepToast) => {
-  const aiInput = document.getElementById('openai-word-input');
+  const aiInput = document.getElementById('gemini-word-input');
   if (aiInput) aiInput.value = '';
-  updateOpenAIClearBtn();
+  updateGeminiClearBtn();
 
   for (const inp of document.querySelectorAll('#dynamic-fields input, #dynamic-fields textarea')) {
     inp.value = '';
@@ -405,9 +405,9 @@ const populateAddWordFields = (cat, fields, flash) => {
   updatePreviewSpeakBtn();
 };
 
-const autoFillWithOpenAI = () => {
-  const inputEl = document.getElementById('openai-word-input');
-  const btn = document.getElementById('openai-fill-btn');
+const autoFillWithGemini = () => {
+  const inputEl = document.getElementById('gemini-word-input');
+  const btn = document.getElementById('gemini-fill-btn');
   const query = inputEl ? inputEl.value.trim() : '';
 
   if (!query) {
@@ -426,7 +426,7 @@ const autoFillWithOpenAI = () => {
   const fillTab = currentTab || 'words';
   setSyncBadge('syncing', 'Auto-filling...', fillTab);
 
-  AppApi.generateWordWithOpenAI(query)
+  AppApi.generateWordWithGemini(query)
     .then((result) => {
       setSyncBadge('saved', 'Synced', fillTab);
       if (btn) {
