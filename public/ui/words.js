@@ -10,8 +10,6 @@ const lookaheadWindowSize = () => 2 ** wordsNavStreak;
 let wordsCacheEpoch = 0;
 let currentWordsPageItems = [];
 let activeWordDetailItem = null;
-let isWordDetailRevealed = false;
-let isWordDetailTransitioning = false;
 let wordsCategoryFilter = 'all';
 let wordsCurrentPage = 1;
 let wordsTotalPages = 1;
@@ -362,15 +360,6 @@ const loadWordsPage = (pageNum, forceRefresh, navDirection = 0) => {
     });
 };
 
-const wordsRevealTimer = createRevealTimer({
-  pillId: 'word-detail-countdown',
-  textId: 'word-detail-countdown-text',
-  barId: 'word-detail-countdown-bar',
-  fillId: 'word-detail-countdown-fill',
-  canRun: () => isWordDetailOpen && !isWordDetailRevealed && !isWordDetailTransitioning && Boolean(activeWordDetailItem),
-  onTimeout: () => revealWordDetailAnswer()
-});
-
 const resetWordDetailSwipeOverlay = () => {
   const stamp = document.getElementById('word-detail-swipe-stamp');
   if (stamp) {
@@ -397,9 +386,6 @@ const openWordDetail = (itemIdx) => {
 
   activeWordDetailItem = word;
   isWordDetailOpen = true;
-  isWordDetailRevealed = true;
-  isWordDetailTransitioning = false;
-  speakRequestId++;
   stopCurrentAudio();
   syncSheetOpenBodyClass();
 
@@ -444,9 +430,6 @@ const openWordDetail = (itemIdx) => {
     examplesEl: document.getElementById('word-detail-examples')
   });
 
-  document.getElementById('word-detail-reveal-hint')?.classList.add('hidden');
-  document.getElementById('word-detail-answer')?.classList.remove('hidden');
-
   if (wordDetailCloseTimer) {
     clearTimeout(wordDetailCloseTimer);
     wordDetailCloseTimer = null;
@@ -466,10 +449,7 @@ let wordDetailCloseTimer = null;
 const closeWordDetail = () => {
   const sheet = document.getElementById('word-detail-sheet');
   if (!sheet) return;
-  wordsRevealTimer.clear();
   isWordDetailOpen = false;
-  isWordDetailRevealed = false;
-  isWordDetailTransitioning = false;
   activeWordDetailItem = null;
   syncSheetOpenBodyClass();
   stopCurrentAudio();
@@ -494,99 +474,20 @@ const closeWordDetail = () => {
   }, closeDelayMs);
 };
 
-const revealWordDetailAnswer = () => {
-  if (suppressNextCardClick) {
-    suppressNextCardClick = false;
-    return;
-  }
-  if (isWordDetailRevealed || isWordDetailTransitioning || !activeWordDetailItem) return;
-  wordsRevealTimer.clear();
-  isWordDetailRevealed = true;
-
-  const cardEl = document.getElementById('word-detail-card');
-  const frontEl = cardEl?.querySelector('.card-front');
-  const beforeTop = frontEl ? frontEl.getBoundingClientRect().top : null;
-  if (cardEl) {
-    cardEl.classList.add('is-revealed');
-    cardEl.scrollTop = 0;
-  }
-  document.getElementById('word-detail-reveal-hint')?.classList.add('hidden');
-  document.getElementById('word-detail-answer')?.classList.remove('hidden');
-
-  animateCardFrontFlip(cardEl, beforeTop);
-
-  if (cardEl && typeof isSwipeEnabled === 'function' && isSwipeEnabled()) {
-    cardEl.classList.add('swipe-ready');
-    const hasScroll = cardEl.scrollHeight > cardEl.clientHeight + 2;
-    cardEl.classList.toggle('no-scroll', !hasScroll);
-  }
-
-  if (isToggleOn('auto-speak')) {
-    speakWordDetailPrimary();
-  }
-};
-
 const speakWordDetailPrimary = () => {
   if (!activeWordDetailItem?.norsk) return;
   pulseButton(document.getElementById('word-detail-hero'));
   speakText(activeWordDetailItem.norsk, document.getElementById('word-detail-speak-pill'));
 };
 
-const rateWordDetailCard = (score) => {
-  if (!isWordDetailRevealed || isWordDetailTransitioning || !activeWordDetailItem) return;
-  wordsRevealTimer.clear();
-  isWordDetailRevealed = false;
-  isWordDetailTransitioning = true;
-
-  const card = activeWordDetailItem;
-  speakRequestId++;
-  stopCurrentAudio();
-
-  pendingQueueTabs.add('words');
-  pendingQueue.push({
-    sheet: card.sheet,
-    row: card.row,
-    dttmMs: Date.now(),
-    score
-  });
-  progressSummary.activeReviews = (Number(progressSummary.activeReviews) || 0) + 1;
-
-  card.daysSinceVisit = 0;
-  card.isOverdue = false;
-
-  updateSyncUI();
-  flushQueue();
-
-  const cardEl = document.getElementById('word-detail-card');
-  if (cardEl) {
-    cardEl.classList.remove('is-dragging', 'swipe-ready', 'swipe-tint-1', 'swipe-tint-2', 'swipe-tint-3', 'swipe-tint-4');
-    cardEl.style.transform = '';
-    cardEl.style.opacity = '';
-    resetWordDetailSwipeOverlay();
-    const exitCls = (typeof EXIT_CLASS_BY_SCORE !== 'undefined' && EXIT_CLASS_BY_SCORE.get(score)) || 'card-exit-right';
-    cardEl.classList.add(exitCls);
-  }
-
-  const exitDelayMs = Math.round(150 * ((typeof ANIM_SPEED_SCALES !== 'undefined' && ANIM_SPEED_SCALES[currentAnimSpeed]) || 1.55));
-  setTimeout(() => {
-    closeWordDetail();
-    const listEl = document.getElementById('all-words-list');
-    if (listEl && currentWordsPageItems.length > 0) {
-      const prevScroll = listEl.scrollTop;
-      listEl.innerHTML = currentWordsPageItems.map((w, idx) => wordRowHtml(w, idx, false)).join('');
-      listEl.scrollTop = prevScroll;
-    }
-  }, exitDelayMs);
-};
-
-/* Reuses CardSwipeGesture from ScriptSwipe.html for hold-to-close (no swipe-to-rate in Words view) */
+/* Hold the word detail card to close it. */
 const initWordsStudyCardSwipe = () => {
   const cardEl = document.getElementById('word-detail-card');
   const stampEl = document.getElementById('word-detail-swipe-stamp');
   const stageEl = document.getElementById('word-detail-stage');
   if (!cardEl || !stampEl || !stageEl) return;
   new CardSwipeGesture(cardEl, stampEl, stageEl, {
-    canStart: () => isWordDetailOpen && !isWordDetailTransitioning && Boolean(activeWordDetailItem),
+    canStart: () => isWordDetailOpen && Boolean(activeWordDetailItem),
     isRevealed: () => true,
     onReveal: null,
     onRate: null,

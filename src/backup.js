@@ -1,5 +1,5 @@
 import { stores, read, write } from './db.js';
-import { categories, fields } from './config.js';
+import { categories } from './config.js';
 import { FsrsScheduler } from './scheduler.js';
 
 export async function exportData() {

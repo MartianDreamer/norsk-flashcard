@@ -29,8 +29,6 @@ let pendingReadMatchSourceWord = '';
 let pendingReadMatchWordEl = null;
 let isReadStudyRevealed = false;
 let isReadStudyTransitioning = false;
-let suppressNextReadStudyClick = false;
-let readRevealTimerInterval = null;
 let selectedReadWordEl = null;
 let isReadHoldSelecting = false;
 
@@ -402,11 +400,6 @@ const dropReadReader = () => {
     dropReadInput();
     setReadHomePage('input', { animate: false });
   }
-};
-
-const newReadParagraph = () => {
-  readOriginPage = 'input';
-  dropReadReader();
 };
 
 const initReadHomeSwipe = () => {
@@ -954,18 +947,7 @@ const onReadMaxPhraseLenChanged = () => {
   }
 };
 
-const refreshReadParagraphMatches = () => {
-  if (!readRawText || readUniqueWords.length === 0) return;
-  const btn = document.getElementById('read-refresh-btn');
-  if (btn) {
-    btn.classList.remove('is-spinning');
-    void btn.offsetWidth;
-    btn.classList.add('is-spinning');
-  }
-  fetchReadWordMatches({ bypassCache: true });
-};
-
-/** Called by ScriptAddWord after a new word is saved so the paragraph updates automatically. */
+/** Refresh the paragraph after a new word is saved. */
 const onWordAddedInReadTab = () => {
   if (readRawText && readUniqueWords.length > 0) {
     fetchReadWordMatches({ bypassCache: true });
@@ -1446,7 +1428,6 @@ const renderActiveReadStudyCard = () => {
   activeReadStudyCard = card;
   isReadStudyRevealed = false;
   isReadStudyTransitioning = false;
-  speakRequestId++;
   stopCurrentAudio();
 
   const cardEl = document.getElementById('read-study-card');
@@ -1684,12 +1665,6 @@ const closeReadStudySheet = () => {
   }, closeDelayMs);
 };
 
-const cycleReadStudyMatch = () => {
-  if (activeReadStudyMatches.length <= 1) return;
-  activeReadStudyMatchIdx = (activeReadStudyMatchIdx + 1) % activeReadStudyMatches.length;
-  renderActiveReadStudyCard();
-};
-
 const revealReadStudyAnswer = () => {
   if (suppressNextCardClick) {
     suppressNextCardClick = false;
@@ -1747,7 +1722,6 @@ const rateReadStudyCard = (score) => {
 
   const card = activeReadStudyCard;
   pulseButton(document.getElementById(`read-rate-btn-${score}`));
-  speakRequestId++;
   stopCurrentAudio();
 
   pendingQueueTabs.add('read');
@@ -1956,18 +1930,6 @@ const loadSavedReadTexts = (force = false) => {
       renderSavedReadTexts();
       showReadToast(err?.message || 'Failed to load saved texts.', 'err', 3000);
     });
-};
-
-const openReadSavedSheet = () => {
-  hideReadToast();
-  document.getElementById('read-reader-panel')?.classList.add('hidden');
-  document.getElementById('read-home-panel')?.classList.remove('hidden');
-  setReadHomePage('saved', { animate: false });
-  loadSavedReadTexts(!readSavedLoaded);
-};
-
-const closeReadSavedSheet = () => {
-  setReadHomePage('input', { animate: true });
 };
 
 const syncActiveSavedReadProgress = () => {
