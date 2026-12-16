@@ -14,6 +14,35 @@ const BREEZE_PRESETS = Object.freeze({
 });
 
 const breezeNoiseBuffers = new WeakMap();
+const breezeClipDirectory = isIOSHomeScreenApp ? new URL('../audio/', document.currentScript.src) : null;
+let breezeAudio = null;
+let breezeAudioUnlocked = false;
+
+const playBreezeClip = (clip) => {
+  unlockWebAudio();
+  breezeAudio ??= new Audio();
+  breezeAudio.src = new URL(`breeze-${clip}.m4a`, breezeClipDirectory).href;
+  breezeAudio.play().then(() => {
+    breezeAudioUnlocked = true;
+  }).catch((error) => {
+    if (error.name === 'NotAllowedError') breezeAudioUnlocked = false;
+  });
+};
+
+if (isIOSHomeScreenApp) {
+  // iOS can deny the first play after a drag. Unlock the same element on a tap.
+  const unlockBreezeAudio = (event) => {
+    if (event.isTrusted && !breezeAudioUnlocked && (!breezeAudio || breezeAudio.paused) &&
+        isSwipeEnabled() && isSwipeSoundEnabled()) {
+      playBreezeClip('silent');
+    }
+  };
+  document.addEventListener('touchend', unlockBreezeAudio, { capture: true, passive: true });
+  document.addEventListener('click', unlockBreezeAudio, { capture: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') breezeAudio?.pause();
+  });
+}
 
 const getBreezeNoiseBuffer = (ctx) => {
   let buf = breezeNoiseBuffers.get(ctx);
@@ -78,6 +107,10 @@ const playSwipeSound = (score) => {
   if (!isSwipeSoundEnabled()) return;
   const preset = BREEZE_PRESETS[score];
   if (!preset) return;
+  if (isIOSHomeScreenApp) {
+    playBreezeClip(score);
+    return;
+  }
   webAudio.ensureRunning((ctx) => {
     ignoreErrors(() => playBreezeWhoosh(ctx, preset));
   });

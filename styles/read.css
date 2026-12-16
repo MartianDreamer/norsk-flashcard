@@ -602,6 +602,10 @@
   color: #1e3a8a;
   box-shadow: inset 0 -2px 0 #3b82f6;
 }
+.read-word.is-selected,
+.read-sep.is-phrase-sep.is-selected {
+  transition: none;
+}
 .read-word.is-hold-selected {
   background: #bfdbfe;
   color: #1e3a8a;
