@@ -9,6 +9,7 @@ let htmlAudioProgressTimer = null;
 let activeSpeakerEl = null;
 let speakRequestId = 0;
 let speechEndPoll = null;
+const isIOSHomeScreenApp = navigator.standalone === true;
 
 /* Web Audio context lifecycle (iOS Safari recreates it after interruptions) */
 class WebAudio {
@@ -43,8 +44,8 @@ class WebAudio {
       }
     } catch (_) {}
 
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return null;
+    // Home Screen apps play the breeze through a media element.
+    if (isIOSHomeScreenApp) return null;
 
     // Recreate synchronously inside a real user-activation gesture (touchend/pointerup/click).
     if (!this.#ctx || this.#ctx.state === 'closed' || this.#ctx.state === 'interrupted' || this.#needsReunlock) {

@@ -1321,6 +1321,8 @@ const initReadParagraphInteractions = () => {
     const shouldTap = !moved && !longPressFired;
     resetGesture();
     if (shouldTap) {
+      // Show the selection while the timer distinguishes single and multiple taps.
+      setSelectedReadWordEl(target);
       const now = Date.now();
       if (target === lastTappedWordEl && (now - lastTapTime <= MULTI_TAP_WINDOW_MS)) {
         tapCount += 1;
