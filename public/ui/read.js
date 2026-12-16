@@ -110,7 +110,9 @@ const setSavedReadWordChoice = (wordEl, cardKey) => {
     .catch(() => setSyncBadge('error', 'Save error', 'read'));
 };
 
-const READ_LONG_PRESS_MS = 380;
+const READ_HOLD_DELAYS = new Map([['fast', 260], ['normal', 330], ['slow', 500]]);
+const getReadHoldDelay = () => READ_HOLD_DELAYS.get(document.getElementById('read-hold-speed')?.value)
+  ?? READ_HOLD_DELAYS.get('normal');
 const READ_MAX_WORDS = 3000;
 const READ_MOVE_SLOP_PX = 10;
 const READ_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -1286,7 +1288,7 @@ const initReadParagraphInteractions = () => {
         'info',
         2200
       );
-    }, READ_LONG_PRESS_MS);
+    }, getReadHoldDelay());
   });
 
   container.addEventListener('pointermove', (e) => {
@@ -1773,7 +1775,7 @@ const initReadStudyCardSwipe = () => {
     onReveal: () => revealReadStudyAnswer(),
     onRate: (score) => rateReadStudyCard(score),
     onHoldClose: () => closeReadStudySheet(),
-    holdCloseMs: 480
+    getHoldCloseMs: () => getReadHoldDelay() + 100
   });
 };
 

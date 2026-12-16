@@ -743,6 +743,19 @@
             </div>
           </div>
 
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
+              <span class="setting-desc">How soon a hold selects words or closes a study card</span>
+            </div>
+            <input type="hidden" id="read-hold-speed" value="normal" />
+            <div id="read-hold-speed-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="read-hold-speed-label">
+              <button type="button" class="seg-btn" data-value="fast" role="radio" aria-checked="false" onclick="selectReadHoldSpeed('fast')">Fast</button>
+              <button type="button" class="seg-btn active" data-value="normal" role="radio" aria-checked="true" onclick="selectReadHoldSpeed('normal')">Normal</button>
+              <button type="button" class="seg-btn" data-value="slow" role="radio" aria-checked="false" onclick="selectReadHoldSpeed('slow')">Slow</button>
+            </div>
+          </div>
+
         </div>
       </section>
 
@@ -1178,10 +1191,10 @@
 
   <script src="%BASE_URL%ui/audioengine.js?v=2"></script>
   <script src="%BASE_URL%ui/core.js"></script>
-  <script src="%BASE_URL%ui/settings.js"></script>
+  <script src="%BASE_URL%ui/settings.js?v=2"></script>
   <script src="%BASE_URL%ui/study.js"></script>
-  <script src="%BASE_URL%ui/swipe.js"></script>
-  <script src="%BASE_URL%ui/read.js"></script>
+  <script src="%BASE_URL%ui/swipe.js?v=2"></script>
+  <script src="%BASE_URL%ui/read.js?v=2"></script>
   <script src="%BASE_URL%ui/words.js"></script>
   <script src="%BASE_URL%ui/addword.js"></script>
   <script type="module" src="/src/main.js"></script>

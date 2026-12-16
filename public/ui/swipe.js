@@ -263,7 +263,7 @@ class CardSwipeGesture {
         setTimeout(() => { suppressNextCardClick = false; }, 260);
         try { navigator.vibrate?.(16); } catch (_) {}
         this.#opts.onHoldClose();
-      }, this.#opts.holdCloseMs);
+      }, this.#opts.getHoldCloseMs?.() ?? this.#opts.holdCloseMs);
     }
   }
 
