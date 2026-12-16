@@ -472,6 +472,7 @@ const persistNewWord = (payload) => {
       invalidateWordsCache();
       clearPrefetchedNextDeck();
       if (!hasStartedStudySession || !deck.length) loadDeck();
+      refreshAchievements();
       showAddToast(`Added "${values[0]} → ${values[1]}" to ${cat}!`, false);
 
       resetAddWordForm(true);
