@@ -292,7 +292,7 @@ const createRevealTimer = ({ pillId, textId, barId, fillId, canRun, onTimeout })
   return { start, clear };
 };
 
-const createWordRateController = ({ prefix, getCard, onChanged }) => {
+const createWordRateController = ({ prefix, getCard }) => {
   const sync = (cardOverride) => {
     const card = cardOverride ?? getCard();
     const bar = document.getElementById(`${prefix}-bar`);
@@ -335,7 +335,6 @@ const createWordRateController = ({ prefix, getCard, onChanged }) => {
     const parsed = val == null ? NaN : parseFloat(val);
     card.customRate = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : null;
     sync(card);
-    if (onChanged) onChanged(card);
     invalidateWordsCache();
 
     const saveTab = currentTab || 'study';
@@ -447,22 +446,15 @@ class SheetDismiss {
   #dragging = false;
   #dy = 0;
 
-  constructor(header, sheet, { onClose, preventHeaderTouchMove = false, bodyEl = null }) {
+  constructor(header, sheet, onClose) {
     this.#header = header;
     this.#sheet = sheet;
     this.#onClose = onClose;
 
     header.addEventListener('pointerdown', (e) => this.#down(e));
     header.addEventListener('pointermove', (e) => this.#move(e));
-    if (preventHeaderTouchMove) {
-      header.addEventListener('touchmove', (e) => {
-        if (this.#dragging) e.preventDefault();
-      }, { passive: false });
-    }
     header.addEventListener('pointerup', (e) => this.#end(e));
     header.addEventListener('pointercancel', (e) => this.#end(e));
-
-    if (bodyEl) this.#guardBodyScroll(bodyEl);
   }
 
   #down(e) {
@@ -502,33 +494,13 @@ class SheetDismiss {
     }
   }
 
-  /** Stops the sheet body from scrolling past its edges, which would drag the sheet instead. */
-  #guardBodyScroll(bodyEl) {
-    let touchStartY = 0;
-    bodyEl.addEventListener('touchstart', (e) => {
-      if (e.touches?.length) touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-    bodyEl.addEventListener('touchmove', (e) => {
-      if (!e.touches?.length) return;
-      const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
-      if (maxScroll <= 1) {
-        e.preventDefault();
-        return;
-      }
-      const dy = e.touches[0].clientY - touchStartY;
-      const atTop = bodyEl.scrollTop <= 0;
-      const atBottom = bodyEl.scrollTop >= maxScroll - 1;
-      if ((atTop && dy > 0) || (atBottom && dy < 0)) e.preventDefault();
-    }, { passive: false });
-  }
 }
 
-const bindSheetDragToDismiss = ({ headerId, sheetId, bodyId, preventHeaderTouchMove, onClose }) => {
+const bindSheetDragToDismiss = ({ headerId, sheetId, onClose }) => {
   const header = document.getElementById(headerId);
   const sheet = document.getElementById(sheetId);
   if (!header || !sheet) return;
-  const bodyEl = bodyId ? document.getElementById(bodyId) : null;
-  new SheetDismiss(header, sheet, { onClose, preventHeaderTouchMove: Boolean(preventHeaderTouchMove), bodyEl });
+  new SheetDismiss(header, sheet, onClose);
 };
 
 /* Navigation & Bottom Dock */
@@ -666,10 +638,6 @@ const initApp = () => {
   AppApi.getInitialState()
     .then((state) => {
       setSyncBadge('saved', 'Synced', 'study');
-      if (!state) {
-        loadDeck();
-        return;
-      }
       if (state.settings) applySettingsToUI(state.settings);
       if (state.progressSummary) progressSummary = state.progressSummary;
       renderArchiveUI();

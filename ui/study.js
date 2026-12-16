@@ -27,7 +27,6 @@ const syncWordRateUI = (card) => studyWordRate.sync(card);
 const toggleWordRateDrawer = (forceOpen) => studyWordRate.toggleDrawer(forceOpen);
 const setWordRatePreset = (rate) => studyWordRate.setRate(rate);
 const stepWordRate = (delta) => studyWordRate.step(delta);
-const onWordRateChange = (val) => studyWordRate.setRate(val);
 const resetWordRate = () => studyWordRate.reset();
 
 /* Queue Sync & Deck Loading */
@@ -78,10 +77,6 @@ const flushQueue = (cb, prefetchLimit) => {
         );
         const filtered = res.nextCards.filter((c) => !remainingKeys.has(`${c.sheet}:${c.row}`));
         setPrefetchedNextDeck((filtered.length > 0 ? filtered : res.nextCards).slice(0, limit));
-      }
-      if (typeof res?.activeReviews === 'number') {
-        progressSummary.activeReviews = res.activeReviews;
-        renderArchiveUI();
       }
       updateSyncUI();
       flushQueue();
@@ -257,7 +252,6 @@ const renderCard = (animateEntrance) => {
   const card = deck[currentIndex];
   isRevealed = false;
   isTransitioning = false;
-  speakRequestId++;
   stopCurrentAudio();
   resetSpeakerEl(document.getElementById('primary-speak-pill'));
 
@@ -337,7 +331,6 @@ const revealAnswer = () => {
 const hideAnswer = () => {
   if (!isRevealed || isTransitioning) return;
   isRevealed = false;
-  speakRequestId++;
   stopCurrentAudio();
 
   const cardEl = document.getElementById('flashcard');
@@ -376,7 +369,6 @@ const rateCard = (score) => {
   isRevealed = false;
   isTransitioning = true;
   pulseButton(document.getElementById(`rate-btn-${score}`));
-  speakRequestId++;
   stopCurrentAudio();
 
   const card = deck[currentIndex];
