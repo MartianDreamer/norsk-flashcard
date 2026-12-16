@@ -5,6 +5,7 @@ const EQUALIZER_HTML = '<span class="equalizer"><i></i><i></i><i></i></span>';
 
 let preferredVoice = null;
 let currentHtmlAudio = null;
+let htmlAudioProgressTimer = null;
 let activeSpeakerEl = null;
 let speakRequestId = 0;
 let speechEndPoll = null;
@@ -181,15 +182,18 @@ const initVoice = () => {
 
 const stopPlaybackOnly = () => {
   speakRequestId++;
+  clearTimeout(htmlAudioProgressTimer);
+  htmlAudioProgressTimer = null;
   clearInterval(speechEndPoll);
   speechEndPoll = null;
   setSpeakerState('idle');
-  if (currentHtmlAudio) {
+  const audio = currentHtmlAudio;
+  currentHtmlAudio = null;
+  if (audio) {
     try {
-      currentHtmlAudio.pause();
-      currentHtmlAudio.currentTime = 0;
+      audio.pause();
+      audio.currentTime = 0;
     } catch (_) {}
-    currentHtmlAudio = null;
   }
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -214,18 +218,47 @@ const speakWithGoogleTranslate = (text, reqId) => {
   currentHtmlAudio = audio;
   audio.playbackRate = getEffectiveSpeechRate();
   setSpeakerState('loading');
-  audio.onplaying = () => {
-    if (currentHtmlAudio === audio) setSpeakerState('speaking');
-  };
   const finish = () => {
     if (currentHtmlAudio !== audio) return;
+    clearTimeout(htmlAudioProgressTimer);
+    htmlAudioProgressTimer = null;
     currentHtmlAudio = null;
     setSpeakerState('idle');
   };
+
+  // WebKit can treat these MP3 clips as streams with no duration or end event.
+  // Hide the animation when the media clock stops, and restore it if audio resumes.
+  const showPlayback = () => {
+    if (currentHtmlAudio !== audio) return;
+    if (htmlAudioProgressTimer === null) setSpeakerState('speaking');
+    clearTimeout(htmlAudioProgressTimer);
+    const position = audio.currentTime;
+    htmlAudioProgressTimer = setTimeout(() => {
+      if (currentHtmlAudio !== audio) return;
+      if (audio.ended || audio.paused) {
+        finish();
+      } else if (audio.currentTime - position >= 0.01) {
+        showPlayback();
+      } else {
+        htmlAudioProgressTimer = null;
+        setSpeakerState('idle');
+      }
+    }, 500);
+  };
+
+  let previousTimeUpdate = 0;
+  audio.onplaying = showPlayback;
   audio.onended = finish;
   audio.onpause = finish;
   audio.ontimeupdate = () => {
-    if (Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration) finish();
+    if (currentHtmlAudio !== audio) return;
+    const position = audio.currentTime;
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && position >= audio.duration) {
+      finish();
+    } else if (position - previousTimeUpdate >= 0.01) {
+      previousTimeUpdate = position;
+      showPlayback();
+    }
   };
   audio.onerror = () => {
     if (currentHtmlAudio !== audio) return;
