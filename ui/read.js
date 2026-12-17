@@ -1382,35 +1382,38 @@ const renderSavedReadTexts = (changedId) => {
     const matched = Math.max(0, Number(item.matchedWords) || 0);
     const unique = Math.max(0, Number(item.uniqueWords) || 0);
     const pct = unique > 0 ? Math.min(100, Math.round((matched / unique) * 100)) : 0;
-    const tier = pct >= 80 ? 'is-high' : (pct < 40 ? 'is-low' : '');
     const id = escapeHtml(item.id);
     const title = escapeHtml(item.title || buildReadDefaultTitle(item.text));
 
     return `
       <article class="read-saved-card${item.id === changedId ? ' is-updated' : ''}">
-        <button type="button" class="read-saved-open" data-action="open" data-id="${id}" aria-label="Read ${title}">
-          <span class="read-saved-card-title">${title}</span>
-          <span class="read-saved-progress">
-            <span class="read-saved-progress-row">
-              <span>${matched} / ${unique} unique words</span>
-              <span class="read-saved-progress-pct ${tier}">${pct}%</span>
-            </span>
-            <span class="read-saved-progress-track" aria-hidden="true">
-              <span class="read-saved-progress-fill ${tier}" style="width: ${pct}%"></span>
-            </span>
-          </span>
-          <span class="read-saved-meta">
-            <span>Visited ${escapeHtml(formatReadRelativeTime(item.lastVisitedAtMs))}</span>
-            <span>Created ${escapeHtml(formatReadShortDate(item.createdAtMs))}</span>
-          </span>
-        </button>
-        <div class="read-saved-actions">
-          <button type="button" class="btn-read-chip" data-action="edit" data-id="${id}" aria-label="Edit ${title}">Edit</button>
-          <button type="button" class="read-saved-del-btn" data-action="delete" data-id="${id}" title="Delete saved text" aria-label="Delete ${title}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18M9 6V3h6v3m4 0-1 14H6L5 6m5 4v6m4-6v6"></path>
-            </svg>
-          </button>
+        <div class="read-saved-card-header">
+          <button type="button" class="read-saved-open" data-action="open" data-id="${id}" aria-label="Read ${title}">${title}</button>
+          <div class="read-saved-actions">
+            <button type="button" class="btn-read-chip" data-action="edit" data-id="${id}" title="Edit saved text" aria-label="Edit ${title}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path>
+              </svg>
+            </button>
+            <button type="button" class="btn-read-chip read-saved-del-btn" data-action="delete" data-id="${id}" title="Delete saved text" aria-label="Delete ${title}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="read-saved-progress">
+          <div class="read-saved-progress-row">
+            <span>${matched} of ${unique} unique words matched</span>
+            <span class="read-saved-progress-pct">${pct}%</span>
+          </div>
+          <div class="read-saved-progress-track" aria-hidden="true">
+            <div class="read-saved-progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+        <div class="read-saved-meta">
+          <span>Visited ${escapeHtml(formatReadRelativeTime(item.lastVisitedAtMs))}</span>
+          <span>Created ${escapeHtml(formatReadShortDate(item.createdAtMs))}</span>
         </div>
       </article>`;
   }).join('');
