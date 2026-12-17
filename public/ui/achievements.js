@@ -154,6 +154,66 @@ document.getElementById('achievement-calendar-open').addEventListener('click', (
 document.getElementById('achievement-calendar-prev').addEventListener('click', () => moveCalendarMonth(-1));
 document.getElementById('achievement-calendar-next').addEventListener('click', () => moveCalendarMonth(1));
 
+const bindCalendarDismiss = dialog => {
+  let backdropPress;
+
+  const isBackdrop = event => {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX > right ||
+      event.clientY < top || event.clientY > bottom;
+  };
+
+  const dismiss = async () => {
+    if (!dialog.open || dialog.classList.contains('is-closing')) return;
+    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      dialog.close();
+      return;
+    }
+
+    const duration = 160 * ANIM_SPEED_SCALES[currentAnimSpeed];
+    dialog.style.setProperty('--calendar-close-duration', `${duration}ms`);
+    dialog.classList.add('is-closing');
+    const animation = dialog.animate(
+      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(0.97)' }],
+      { duration, easing: 'ease-in', fill: 'forwards' }
+    );
+    await animation.finished.catch(() => {});
+    dialog.close();
+    animation.cancel();
+    dialog.classList.remove('is-closing');
+  };
+
+  dialog.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    backdropPress = isBackdrop(event) ? { x: event.clientX, y: event.clientY } : null;
+  });
+  for (const type of ['pointercancel', 'close']) {
+    dialog.addEventListener(type, () => { backdropPress = null; });
+  }
+  dialog.addEventListener('click', event => {
+    const press = backdropPress;
+    backdropPress = null;
+    if (dialog.classList.contains('is-closing')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (press && event.detail > 0 && isBackdrop(event) &&
+        Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 8) dismiss();
+  }, true);
+  for (const type of ['submit', 'cancel']) {
+    dialog.addEventListener(type, event => {
+      event.preventDefault();
+      dismiss();
+    });
+  }
+
+  return dismiss;
+};
+
+bindCalendarDismiss(achievementCalendar);
+
 const bindCalendarGrid = (dialog, grid, moveMonth, selectDate) => {
   let pointer;
   let swiped = false;
@@ -170,7 +230,7 @@ const bindCalendarGrid = (dialog, grid, moveMonth, selectDate) => {
     const dx = event.clientX - pointer.x;
     const dy = event.clientY - pointer.y;
     pointer = null;
-    if (!dialog.open || Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
+    if (!dialog.open || dialog.classList.contains('is-closing') || Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
     swiped = true;
     moveMonth(dx < 0 ? 1 : -1);
   });
@@ -270,6 +330,7 @@ const selectStatisticsPreset = preset => {
 };
 
 const datePicker = document.getElementById('achievement-statistics-custom');
+const closeDatePicker = bindCalendarDismiss(datePicker);
 const datePickerEndpoints = document.getElementById('achievement-date-picker-endpoints');
 const datePickerGrid = document.getElementById('achievement-date-picker-grid');
 const datePickerDays = document.getElementById('achievement-date-picker-days');
@@ -379,7 +440,7 @@ datePickerGrid.addEventListener('keydown', event => {
 datePicker.addEventListener('close', () => datePickerAnimation?.cancel());
 document.getElementById('achievement-date-picker-apply').addEventListener('click', () => {
   statisticsCustomDates = datePickerDraft;
-  datePicker.close();
+  closeDatePicker();
   selectStatisticsPreset('custom');
 });
 

@@ -270,6 +270,9 @@
 .achievement-calendar::backdrop {
   background: #0f172a70;
 }
+.achievement-calendar[open].is-closing::backdrop {
+  animation: achievement-backdrop-enter var(--calendar-close-duration) ease-in reverse both;
+}
 .achievement-calendar-header,
 .achievement-calendar-controls {
   display: flex;
@@ -502,15 +505,8 @@ html[data-theme="dark"] .achievement-recent-day.is-complete .achievement-day-mar
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .achievement-content > section,
   .achievement-calendar[open] {
     animation: achievement-enter calc(0.19s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .achievement-content > .achievement-challenge {
-    animation-delay: calc(0.035s * var(--anim-scale, 1.55));
-  }
-  .achievement-content > .achievement-statistics {
-    animation-delay: calc(0.07s * var(--anim-scale, 1.55));
   }
   .achievement-calendar[open]::backdrop {
     animation: achievement-backdrop-enter calc(0.16s * var(--anim-scale, 1.55)) ease-out;

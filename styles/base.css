@@ -166,6 +166,12 @@ body {
   flex-direction: column;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .views-host > [id^="view-"]:not(.hidden) {
+    animation: fadeIn calc(0.16s * var(--anim-scale, 1.55)) ease-out;
+  }
+}
+
 /* Unified Bottom Dock (Morphs between Tab Bar & Rating Controls) */
 @keyframes dockSwap {
   from { opacity: 0; transform: translateY(6px) scale(0.985); }
