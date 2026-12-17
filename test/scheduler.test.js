@@ -23,12 +23,14 @@ test('resets legacy progress, schedules FSRS reviews, and preserves new backups'
   assert.equal(initial.progressSummary.archives.length, 0);
   assert.equal((await VocabRepository.lookupWords('by')).cards['noun:2'].lastScore, 0);
   const now = Date.now();
-  await logBatch([{ sheet: 'noun', row: 2, score: 3, dttmMs: now }]);
+  const firstReview = await logBatch([{ sheet: 'noun', row: 2, score: 3, dttmMs: now }]);
+  assert.equal(firstReview.reviewedCards[0].avgScore, 3);
   const data = await exportData();
   assert.equal(data.words[0].state.card.reps, 1);
   assert.ok(new Date(data.words[0].state.card.dueAt).getTime() > now);
   await restoreData(JSON.parse(JSON.stringify(data)));
-  await logBatch([{ sheet: 'noun', row: 2, score: 1, dttmMs: now + 1000 }]);
+  const secondReview = await logBatch([{ sheet: 'noun', row: 2, score: 1, dttmMs: now + 1000 }]);
+  assert.equal(secondReview.reviewedCards[0].avgScore, 2.3);
   assert.equal((await exportData()).words[0].state.reps, 2);
   assert.equal((await VocabRepository.lookupWords('by')).cards['noun:2'].lastScore, 1);
   const archive = await archiveProgress('test');

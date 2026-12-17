@@ -1747,6 +1747,7 @@ const rateReadStudyCard = (score) => {
   const cardKey = `${card.sheet}:${card.row}`;
   // Record the rating against the card so all occurrences resolving to this card highlight
   readWordRatings.set(cardKey, score);
+  card.avgScore = Math.round((card.lastScore ? card.avgScore * 0.65 + score * 0.35 : score) * 10) / 10;
   card.lastScore = score;
   card.daysSinceVisit = 0;
   card.isOverdue = false;

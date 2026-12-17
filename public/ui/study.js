@@ -70,6 +70,16 @@ const flushQueue = (cb, prefetchLimit) => {
     .then((res) => {
       isSyncing = false;
       invalidateWordsCache();
+      for (const card of res?.reviewedCards || []) {
+        const key = `${card.sheet}:${card.row}`;
+        if (readCardsByKey[key] && !pendingQueue.some(item => `${item.sheet}:${item.row}` === key)) {
+          Object.assign(readCardsByKey[key], card);
+          if (isReadStudyOpen && activeReadStudyCard === readCardsByKey[key]) {
+            const stats = document.getElementById('read-study-stats');
+            if (stats) stats.innerText = `Avg score: ${card.avgScore} · Last visit: ${card.daysSinceVisit}d ago`;
+          }
+        }
+      }
       if (Array.isArray(res?.nextCards)) {
         const limit = Number(document.getElementById('card-limit').value) || 10;
         const remainingKeys = new Set(

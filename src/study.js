@@ -38,7 +38,7 @@ export async function logBatch(batch, prefetchLimit) {
       await recordDailyActivity(db, day, { reviewed });
     }
     const nextCards = prefetchLimit ? queue(await words.getAll(), prefetchLimit) : null;
-    return { ok: true, nextCards };
+    return { ok: true, nextCards, reviewedCards: [...touched.values()].map(word => asCard(word)) };
   });
 }
 
