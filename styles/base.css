@@ -45,7 +45,8 @@ html, body {
 /* Default: normal full-screen layout (Mobile, Tablet) */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-  padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: #f8fafc;
   color: #0f172a;
   display: flex;
@@ -440,8 +441,7 @@ body.sheet-open .bottom-dock {
 .scroll-wrap > .card,
 .scroll-wrap > .panel-container,
 .scroll-wrap > .words-list,
-.scroll-wrap > .add-sheet-body,
-.scroll-wrap > .read-paragraph-scroll {
+.scroll-wrap > .add-sheet-body {
   min-height: 0;
 }
 .scroll-wrap::before,

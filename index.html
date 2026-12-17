@@ -2,7 +2,7 @@
 <html lang="en" class="standalone-web">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="same-origin">
   <title>Norsk Flashkort</title>
   <script>
@@ -171,177 +171,79 @@
   <div id="view-read" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
     <div class="read-shell">
       <div class="read-container">
-        <!-- Home Pager: Swipeable Input <-> Saved Texts -->
-        <div id="read-home-panel" class="read-home-panel">
-          <div class="read-home-tabs" role="tablist" aria-label="Read mode">
-            <div id="read-home-tab-indicator" class="read-home-tab-indicator" aria-hidden="true"></div>
-            <button type="button" id="read-home-tab-input" class="read-home-tab is-active" role="tab" aria-selected="true" onclick="setReadHomePage('input')">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              <span>New</span>
-            </button>
-            <button type="button" id="read-home-tab-saved" class="read-home-tab" role="tab" aria-selected="false" onclick="setReadHomePage('saved')">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-              <span>Saved</span>
-              <span id="read-saved-count-badge" class="read-saved-badge hidden">0</span>
-            </button>
-          </div>
-
-          <div id="read-home-viewport" class="read-home-viewport">
-            <div id="read-home-track" class="read-home-track">
-              <!-- Page 0: Modern Paste & Swipe Input Card -->
-              <div class="read-home-page" data-page="input">
-                <div id="read-input-panel" class="read-input-card">
-                  <div id="read-swipe-stamp" class="read-swipe-stamp" aria-hidden="true"></div>
-
-                  <!-- Ready-to-Check Header (shown once text is locked in) -->
-                  <div id="read-input-ready-head" class="read-input-ready-head hidden">
-                    <div class="read-ready-status">
-                      <span class="read-ready-dot" aria-hidden="true"></span>
-                      <span id="read-input-sub">Ready — swipe to check</span>
-                    </div>
-                    <span id="read-input-word-count" class="read-word-count-pill">0 words</span>
-                  </div>
-
-                  <!-- Simple Full-Height Textarea (no mobile keyboard) / Locked Preview -->
-                  <div class="read-textarea-wrap">
-                    <div class="read-composer-box">
-                      <div id="read-empty-overlay" class="read-empty-overlay" aria-hidden="true">
-                        <div class="read-empty-icon">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                          </svg>
-                        </div>
-                        <div class="read-empty-title">Paste a paragraph</div>
-                        <div class="read-empty-sub">Tap or hold anywhere to paste</div>
-                      </div>
-                      <textarea id="read-textarea"
-                                inputmode="none"
-                                autocomplete="off"
-                                autocorrect="off"
-                                autocapitalize="off"
-                                aria-label="Paste a paragraph"
-                                spellcheck="false"
-                                oninput="onReadTextareaInput(event)"
-                                onkeydown="onReadTextareaKeydown(event)"></textarea>
-                      <button type="button" id="read-composer-go-btn" class="btn-read-composer-go hidden" onclick="analyzeReadParagraph()" aria-label="Check words" title="Check words">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <line x1="5" y1="12" x2="19" y2="12"></line>
-                          <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                      </button>
-                    </div>
-                    <div class="read-swipe-cue cue-left cue-drop" aria-hidden="true">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                      </svg>
-                    </div>
-                    <div class="read-swipe-cue cue-right cue-check" aria-hidden="true">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="9 18 15 12 9 6"></polyline>
-                      </svg>
-                    </div>
-                  </div>
-
-                  <!-- Subtle Swipe Hint (Empty State) -->
-                  <button type="button" id="read-swipe-saved-hint" class="read-swipe-saved-hint" onclick="setReadHomePage('saved')">
-                    <span>Swipe left for saved texts</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Page 1: Saved Texts UI -->
-              <div class="read-home-page" data-page="saved">
-                <div id="read-saved-panel" class="read-saved-panel">
-                  <div class="read-saved-meta-bar">
-                    <span id="read-saved-sheet-sub" class="read-saved-sub">Tap a text to revisit</span>
-                    <button type="button" class="read-swipe-saved-hint" onclick="setReadHomePage('input')">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                      </svg>
-                      <span>Swipe for new</span>
-                    </button>
-                  </div>
-                  <div id="read-saved-list" class="read-saved-list"></div>
-                </div>
-              </div>
+        <section id="read-home-panel" class="read-pane read-saved-panel is-visible" aria-labelledby="read-saved-heading">
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-saved-heading">Texts</h2>
+              <p id="read-saved-count" class="read-saved-sub" aria-live="polite"></p>
             </div>
-          </div>
-        </div>
+            <button type="button" id="read-add-btn" class="btn-add-word" aria-label="Add new text">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              Add
+            </button>
+          </header>
+          <div id="read-saved-list" class="read-saved-list"></div>
+        </section>
 
-        <!-- Interactive Word-Level Reader Panel -->
-        <div id="read-reader-panel" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0; gap:6px;">
-          <div class="read-toolbar">
-            <div class="read-toolbar-left">
+        <section id="read-reader-panel" class="read-pane" aria-labelledby="read-reader-title" inert>
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-reader-title"></h2>
               <span id="read-stats-pill" class="read-stats-pill">
-                <span class="read-stats-dot"></span>
-                <span id="read-stats-text">0 matched</span>
+                <span class="read-stats-dot" aria-hidden="true"></span>
+                <span id="read-stats-text" role="status"></span>
               </span>
             </div>
-            <div class="read-toolbar-actions">
-              <button type="button" id="read-save-btn" class="btn-read-chip btn-read-chip-sm btn-read-save-action" onclick="saveReadParagraph()" title="Save text in this browser">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                  <polyline points="7 3 7 8 15 8"></polyline>
-                </svg>
-                <span id="read-save-btn-label">Save</span>
-              </button>
+            <button type="button" id="read-close-btn" class="btn-sheet-close" aria-label="Close" title="Close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18"></path>
+              </svg>
+            </button>
+          </header>
+          <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text">
+            <div id="read-page-viewport" class="read-page-viewport">
+              <div id="read-paragraph" class="read-paragraph"></div>
             </div>
           </div>
-
-          <div class="scroll-wrap scroll-rounded" style="--scroll-fade-bg: var(--scroll-fade-card);">
-            <div id="read-reader-stamp" class="read-swipe-stamp" aria-hidden="true"></div>
-            <div id="read-paragraph-scroll" class="read-paragraph-scroll">
-              <div id="read-paragraph" class="read-paragraph" aria-label="Interactive paragraph"></div>
-            </div>
-            <div class="read-swipe-cue cue-left cue-drop" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
+          <nav id="read-pagination" class="read-pagination hidden" aria-label="Reading pages">
+            <button type="button" id="read-prev-page" class="btn-read-chip" aria-label="Previous page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
               </svg>
-            </div>
-            <div class="read-swipe-cue cue-right cue-save" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
+            </button>
+            <span id="read-page-count" class="read-saved-sub" role="status"></span>
+            <button type="button" id="read-next-page" class="btn-read-chip" aria-label="Next page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
               </svg>
-            </div>
-          </div>
-        </div>
-
-        <div id="read-toast" class="read-toast toast-info hidden" role="status" aria-live="polite"></div>
+            </button>
+          </nav>
+        </section>
+        <div id="read-toast" class="read-toast toast-info hidden" role="status"></div>
       </div>
 
-      <!-- Save Text Modal -->
-      <div id="read-save-modal" class="read-save-modal hidden" role="dialog" aria-modal="true" aria-labelledby="read-save-modal-title" onclick="if (event.target === this) closeReadSaveModal();">
-        <div class="read-save-dialog">
-          <div class="read-save-dialog-head">
-            <div id="read-save-modal-title" class="read-save-dialog-title">Save Text</div>
-            <span id="read-save-progress-pill" class="read-word-count-pill">0 / 0 words</span>
+      <dialog id="read-editor" class="read-editor" aria-label="Add text">
+        <form id="read-editor-form" class="read-editor-form" tabindex="-1" autofocus>
+          <div id="read-editor-body" class="read-editor-body">
+            <div class="field-group read-editor-title">
+              <label for="read-editor-title">Title</label>
+              <input id="read-editor-title" type="text" placeholder="Optional">
+            </div>
+            <div class="field-group read-editor-content">
+              <label for="read-editor-text">Text</label>
+              <textarea id="read-editor-text" placeholder="Paste or type your text…" required></textarea>
+            </div>
           </div>
-          <label class="read-save-label" for="read-save-title-input">Name (optional)</label>
-          <input id="read-save-title-input"
-                 class="read-save-input"
-                 type="text"
-                 maxlength="120"
-                 placeholder="Leave blank to use first 7 words"
-                 onkeydown="if (event.key === 'Enter') { event.preventDefault(); confirmSaveReadParagraph(); } else if (event.key === 'Escape') { closeReadSaveModal(); }" />
-          <div id="read-save-default-preview" class="read-save-preview"></div>
-          <div class="read-save-actions">
-            <button type="button" class="btn-read-modal btn-read-modal-cancel" onclick="closeReadSaveModal()">Cancel</button>
-            <button type="button" id="read-save-confirm-btn" class="btn-read-modal btn-read-modal-primary" onclick="confirmSaveReadParagraph()">Save</button>
-          </div>
-        </div>
-      </div>
+          <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>
+          <footer class="read-editor-actions">
+            <button type="button" id="read-editor-cancel" class="btn-sheet-clear">Cancel</button>
+            <button type="submit" id="read-editor-save" class="btn-primary btn-sheet-save">Save</button>
+          </footer>
+        </form>
+      </dialog>
 
-      <!-- Multiple-Match Card Picker Modal -->
       <div id="read-match-picker-modal" class="read-match-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" onclick="if (event.target === this) closeReadMatchPicker();">
         <div class="read-match-picker-dialog">
           <div class="read-save-dialog-head">
@@ -856,6 +758,45 @@
 
           <div class="setting-item setting-item-col">
             <div class="setting-info">
+              <span class="setting-title" id="read-layout-label">Reading layout</span>
+              <span class="setting-desc">Scroll vertically or swipe between pages</span>
+            </div>
+            <input type="hidden" id="read-layout" value="continuous">
+            <div id="read-layout-segmented" class="setting-segmented cols-2" role="radiogroup" aria-labelledby="read-layout-label">
+              <button type="button" class="seg-btn active" data-value="continuous" role="radio" aria-checked="true" onclick="selectReadOption('read-layout', 'continuous')">Continuous</button>
+              <button type="button" class="seg-btn" data-value="paginated" role="radio" aria-checked="false" onclick="selectReadOption('read-layout', 'paginated')">Paginated</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span class="setting-title" id="read-font-label">Font</span>
+              <span class="setting-desc" id="read-font-description">System uses the same font as the rest of the app</span>
+            </div>
+            <input type="hidden" id="read-font" value="system">
+            <div id="read-font-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="read-font-label" aria-describedby="read-font-description">
+              <button type="button" class="seg-btn active" data-value="system" role="radio" aria-checked="true" onclick="selectReadOption('read-font', 'system')">System</button>
+              <button type="button" class="seg-btn" data-value="serif" role="radio" aria-checked="false" onclick="selectReadOption('read-font', 'serif')">Serif</button>
+              <button type="button" class="seg-btn" data-value="mono" role="radio" aria-checked="false" onclick="selectReadOption('read-font', 'mono')">Mono</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
+              <span class="setting-title" id="read-font-size-label">Text size</span>
+              <span class="setting-desc" id="read-font-size-description">Medium is the default. Larger sizes fit fewer words per page.</span>
+            </div>
+            <input type="hidden" id="read-font-size" value="17">
+            <div id="read-font-size-segmented" class="setting-segmented cols-4" role="radiogroup" aria-labelledby="read-font-size-label" aria-describedby="read-font-size-description">
+              <button type="button" class="seg-btn" data-value="15" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '15')">Small</button>
+              <button type="button" class="seg-btn active" data-value="17" role="radio" aria-checked="true" onclick="selectReadOption('read-font-size', '17')">Medium</button>
+              <button type="button" class="seg-btn" data-value="20" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '20')">Large</button>
+              <button type="button" class="seg-btn" data-value="24" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '24')">XL</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-info">
               <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
               <span class="setting-desc">How soon a hold selects words or closes a study card</span>
             </div>
@@ -1360,11 +1301,11 @@
   </div>
 
   <script src="/ui/audioengine.js?v=4"></script>
-  <script src="/ui/core.js?v=4"></script>
-  <script src="/ui/settings.js?v=3"></script>
+  <script src="/ui/core.js?v=5"></script>
+  <script src="/ui/settings.js?v=5"></script>
   <script src="/ui/study.js?v=2"></script>
   <script src="/ui/swipe.js?v=4"></script>
-  <script src="/ui/read.js?v=4"></script>
+  <script src="/ui/read.js?v=12"></script>
   <script src="/ui/words.js"></script>
   <script src="/ui/addword.js?v=2"></script>
   <script src="/ui/achievements.js?v=8"></script>

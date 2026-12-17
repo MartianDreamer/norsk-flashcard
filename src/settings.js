@@ -34,6 +34,14 @@ export class SettingsStore {
       } else if (k === 'readMaxPhraseLen') {
         const mpl = parseInt(String(v || '3').trim(), 10);
         settings.readMaxPhraseLen = (Number.isFinite(mpl) && mpl >= 1 && mpl <= 4) ? String(mpl) : '3';
+      } else if (k === 'readLayout') {
+        settings.readLayout = String(v).trim().toLowerCase() === 'paginated' ? 'paginated' : 'continuous';
+      } else if (k === 'readFont') {
+        const font = String(v).trim().toLowerCase();
+        if (SettingsStore.VALID_READ_FONTS.has(font)) settings.readFont = font;
+      } else if (k === 'readFontSize') {
+        const size = String(v).trim();
+        if (SettingsStore.VALID_READ_FONT_SIZES.has(size)) settings.readFontSize = size;
       } else if (k === 'readHoldSpeed') {
         const speed = String(v).trim().toLowerCase();
         settings.readHoldSpeed = SettingsStore.VALID_READ_HOLD_SPEEDS.has(speed) ? speed : 'normal';
@@ -70,7 +78,10 @@ SettingsStore.DEFAULTS = {
   norskFrontPercent: '30',
   themeMode: 'system',
   readMaxPhraseLen: '3',
-  readHoldSpeed: 'normal'
+  readHoldSpeed: 'normal',
+  readLayout: 'continuous',
+  readFont: 'system',
+  readFontSize: '17'
 };
 SettingsStore.BOOLEAN_KEYS = new Set(['autoSpeak', 'browserTts', 'swipeEnabled', 'swipeSound']);
 SettingsStore.VALID_ANIM_SPEEDS = new Set(['fast', 'slow', 'default']);
@@ -79,3 +90,5 @@ SettingsStore.VALID_CARD_FRONT_MODES = new Set(['english', 'norwegian', 'mixed']
 SettingsStore.VALID_MIXED_PERCENTS = new Set(['30', '50', '70']);
 SettingsStore.VALID_THEME_MODES = new Set(['system', 'light', 'dark']);
 SettingsStore.VALID_READ_HOLD_SPEEDS = new Set(['fast', 'normal', 'slow']);
+SettingsStore.VALID_READ_FONTS = new Set(['system', 'serif', 'mono']);
+SettingsStore.VALID_READ_FONT_SIZES = new Set(['15', '17', '20', '24']);

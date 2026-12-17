@@ -15,17 +15,18 @@ export function listSavedTexts() {
 }
 
 export async function saveText(payload) {
-  const text = String(payload.text ?? '').trim();
-  if (!text) throw new Error('Cannot save an empty text.');
+  const text = String(payload.text ?? '');
+  if (!text.trim()) throw new Error('Cannot save an empty text.');
   return write(['texts'], async ({ texts }) => {
     const existing = payload.id && await texts.get(payload.id);
+    if (payload.id && !existing) throw new Error('This saved text is no longer available.');
     const now = Date.now();
     const item = {
       id: existing?.id ?? 'rd_' + crypto.randomUUID(),
       text,
       title: String(payload.title ?? '').replace(/\s+/g, ' ').trim() || defaultTitle(text),
       createdAtMs: existing?.createdAtMs ?? now,
-      lastVisitedAtMs: now,
+      lastVisitedAtMs: existing?.lastVisitedAtMs ?? now,
       matchedWords: count(payload.matchedWords),
       uniqueWords: count(payload.uniqueWords)
     };
@@ -34,10 +35,10 @@ export async function saveText(payload) {
   });
 }
 
-export function touchTextVisit({ id, matchedWords, uniqueWords }) {
+export function touchTextVisit({ id, text, matchedWords, uniqueWords }) {
   return write(['texts'], async ({ texts }) => {
     const item = id && await texts.get(id);
-    if (!item) return { ok: false };
+    if (!item || (text !== undefined && item.text !== text)) return { ok: false };
     item.lastVisitedAtMs = Date.now();
     item.matchedWords = count(matchedWords ?? item.matchedWords);
     item.uniqueWords = count(uniqueWords ?? item.uniqueWords);

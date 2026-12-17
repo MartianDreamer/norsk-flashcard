@@ -519,6 +519,7 @@ const syncBottomDock = () => {
 
 const switchTab = (tab) => {
   const previousTab = currentTab;
+  if (previousTab === 'read' && tab !== 'read') closeReadReader(false);
   if (tab === 'study' && previousTab !== 'study') {
     document.getElementById('flashcard')?.classList.remove('card-enter');
   }
@@ -688,6 +689,9 @@ document.addEventListener('keydown', (e) => {
       rateReadStudyCard(Number(e.key));
     }
     return;
+  }
+  if (currentTab === 'read' && e.key === 'Escape' && !document.getElementById('read-editor').open) {
+    closeReadReader();
   }
   if (currentTab !== 'study' || document.getElementById('app').classList.contains('hidden')) return;
 
