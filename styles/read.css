@@ -197,7 +197,8 @@
   font-size: 1.0625rem;
   line-height: 1.95;
   color: #0f172a;
-  text-align: start;
+  text-align: justify;
+  text-align-last: start;
   hyphens: auto;
   -webkit-hyphens: auto;
   overflow-wrap: anywhere;
@@ -442,10 +443,12 @@
   font-weight: 500;
 }
 .read-saved-card {
+  position: relative;
   flex-shrink: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
   background: var(--scroll-fade-card);
   border: 1px solid #e2e8f0;
   border-radius: 18px;
@@ -461,92 +464,83 @@
 @keyframes readPaneEnter {
   from { opacity: 0; transform: translateY(6px); }
 }
+.read-saved-card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
 .read-saved-open {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 14px 8px 14px 14px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
+.read-saved-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+}
 .read-saved-open:focus-visible {
+  outline: none;
+}
+.read-saved-open:focus-visible::after {
   outline: 2px solid #3b82f6;
   outline-offset: -2px;
 }
-.read-saved-card-title {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
 .read-saved-actions {
+  position: relative;
   display: flex;
-  padding: 6px 5px 0 0;
+  gap: 6px;
 }
-.read-saved-del-btn {
+.read-saved-actions .btn-read-chip {
   width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: #64748b;
-  display: inline-grid;
-  place-items: center;
-  cursor: pointer;
+  padding: 0;
+  justify-content: center;
 }
 .read-saved-del-btn:hover {
+  border-color: #fecdd3;
   background: #fff1f2;
-  color: #e11d48;
+  color: #be123c;
 }
 .read-saved-progress {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .read-saved-progress-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
   color: #475569;
 }
 .read-saved-progress-pct {
   color: #1d4ed8;
-}
-.read-saved-progress-pct.is-high {
-  color: #059669;
-}
-.read-saved-progress-pct.is-low {
-  color: #d97706;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .read-saved-progress-track {
-  display: block;
-  width: 100%;
-  height: 6px;
+  height: 7px;
+  overflow: hidden;
   border-radius: 999px;
   background: #e2e8f0;
-  overflow: hidden;
 }
 .read-saved-progress-fill {
-  display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: inherit;
   background: #3b82f6;
-  transition: width 0.2s ease;
-}
-.read-saved-progress-fill.is-high {
-  background: #10b981;
-}
-.read-saved-progress-fill.is-low {
-  background: #f59e0b;
 }
 .read-saved-meta {
   display: flex;
@@ -940,16 +934,13 @@ html[data-theme="dark"] .read-saved-card:hover {
   background: #162032;
   border-color: rgba(96, 165, 250, 0.45);
 }
-html[data-theme="dark"] .read-saved-card-title { color: #f1f5f9; }
-html[data-theme="dark"] .read-saved-del-btn { color: #64748b; }
 html[data-theme="dark"] .read-saved-del-btn:hover {
+  border-color: rgba(251, 113, 133, 0.4);
   background: rgba(244, 63, 94, 0.18);
   color: #fda4af;
 }
 html[data-theme="dark"] .read-saved-progress-row { color: #cbd5e1; }
 html[data-theme="dark"] .read-saved-progress-pct { color: #60a5fa; }
-html[data-theme="dark"] .read-saved-progress-pct.is-high { color: #34d399; }
-html[data-theme="dark"] .read-saved-progress-pct.is-low { color: #fbbf24; }
 html[data-theme="dark"] .read-saved-progress-track { background: #1e293b; }
 html[data-theme="dark"] .read-saved-meta { color: #94a3b8; }
 html[data-theme="dark"] .read-editor::backdrop { background: rgba(2, 6, 23, 0.68); }
