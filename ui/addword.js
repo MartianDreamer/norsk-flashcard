@@ -473,9 +473,14 @@ const persistNewWord = (payload) => {
       clearPrefetchedNextDeck();
       if (!hasStartedStudySession || !deck.length) loadDeck();
       refreshAchievements();
-      showAddToast(`Added "${values[0]} → ${values[1]}" to ${cat}!`, false);
-
+      const message = `Added "${values[0]} → ${values[1]}" to ${cat}!`;
       resetAddWordForm(true);
+      if (saveTab === 'read') {
+        closeAddWordSheet();
+        showReadToast(message, 'ok', 2200);
+      } else {
+        showAddToast(message, false);
+      }
       if (currentTab === 'words') {
         loadWordsPage(1, true);
       }
