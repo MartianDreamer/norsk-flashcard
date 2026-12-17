@@ -1110,15 +1110,15 @@
             </div>
           </header>
           <div id="read-editor-body" class="read-editor-body add-sheet-body">
-            <div class="form-section-card read-editor-fields">
-            <div class="field-group">
-              <label for="read-editor-title">Title</label>
-              <input id="read-editor-title" type="text" placeholder="Optional">
-            </div>
-            <div class="field-group read-editor-content">
-              <label for="read-editor-text">Text</label>
-              <textarea id="read-editor-text" placeholder="Paste or type your text…" required></textarea>
-            </div>
+            <div class="read-editor-fields">
+              <div class="read-editor-title-row">
+                <label for="read-editor-title">Title <span>(optional)</span></label>
+                <input id="read-editor-title" type="text" placeholder="Give your text a name" autocomplete="off">
+              </div>
+              <div class="read-editor-content">
+                <label for="read-editor-text">Text</label>
+                <textarea id="read-editor-text" placeholder="Paste or start writing here…" required></textarea>
+              </div>
             </div>
           </div>
           <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>

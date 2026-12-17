@@ -554,10 +554,80 @@
 }
 
 /* Add and edit text sheet */
-.read-editor-body { min-height: 0; }
-.read-editor-fields { flex: 1; min-height: 220px; }
-.read-editor-content { flex: 1; min-height: 140px; }
-.read-editor-content textarea { flex: 1; resize: none; line-height: 1.55; }
+#read-editor .read-editor-body {
+  min-height: 0;
+  padding: 10px;
+}
+.read-editor-fields {
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+}
+.read-editor-title-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.read-editor-title-row label, .read-editor-content label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.read-editor-title-row label { flex-shrink: 0; white-space: nowrap; }
+.read-editor-title-row label span {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 400;
+}
+#read-editor-title {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0f172a;
+  font: inherit;
+  font-size: 16px;
+}
+.read-editor-content {
+  flex: 1;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 6px;
+}
+#read-editor-text {
+  flex: 1;
+  width: 100%;
+  min-height: 120px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: #0f172a;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+}
+#read-editor-title::placeholder, #read-editor-text::placeholder { color: #94a3b8; }
+.read-editor-title-row:focus-within, .read-editor-content:focus-within { background: #f8fbff; }
+html[data-theme="dark"] .read-editor-fields { background: #1e293b; border-color: #334155; }
+html[data-theme="dark"] .read-editor-title-row { border-color: #334155; }
+html[data-theme="dark"] .read-editor-title-row label, html[data-theme="dark"] .read-editor-content label { color: #cbd5e1; }
+html[data-theme="dark"] #read-editor-title, html[data-theme="dark"] #read-editor-text { color: #f1f5f9; }
+html[data-theme="dark"] .read-editor-title-row:focus-within, html[data-theme="dark"] .read-editor-content:focus-within { background: #263449; }
 #read-editor-error { margin: 0 13px 8px; }
 .read-editor-actions button:disabled { cursor: default; opacity: 0.65; }
 .read-save-dialog-head {
