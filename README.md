@@ -1,26 +1,55 @@
 # Norsk Flashkort
 
-A browser-based Norwegian flashcard app. Vocabulary, reviews, saved texts, settings and progress archives are stored in IndexedDB on this browser and origin.
+Norsk Flashkort is a browser-based app for learning Norwegian vocabulary. Study flashcards with spaced repetition, read saved texts alongside vocabulary, manage words, and track study achievements. It works as a static site and keeps your learning data in your browser.
 
-## Run locally
+## Features
 
-Use Node.js 24 or later.
+- Review vocabulary with an FSRS spaced-repetition scheduler and optional automatic answer reveal.
+- Read saved texts and study matching vocabulary in context.
+- Browse and add words, listen to pronunciation, and optionally use Gemini to help fill in word details.
+- Track study activity and achievements, and export or restore backups.
+
+## Project structure
+
+- `index.html` contains the app's views and navigation.
+- `public/ui/` contains browser UI behavior for study, reading, words, settings, audio, and achievements.
+- `src/` contains the data layer, IndexedDB access, scheduling, imports and backups, and application entry point. `src/data/` holds bundled data.
+- `styles/` contains styles grouped by view and shared components.
+- `test/` contains Node.js tests for scheduling, backups, and achievements.
+- `backup/apps-script/` preserves the earlier Apps Script implementation.
+- `dist/` is the generated production build.
+
+## Development
+
+Use Node.js 24 or later. Install dependencies and start the Vite development server:
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm run build` to create a static site in `dist`. Serve that directory over HTTPS or localhost. Each origin has its own database.
+Open the URL printed by Vite. Other useful commands:
 
-## Move from Google Sheets
+```sh
+npm test         # Run the test suite
+npm run build    # Build the static site in dist/
+npm run preview  # Preview the production build locally
+```
 
-In Google Sheets, download the complete spreadsheet as a Microsoft Excel (.xlsx) file. In the app, open Settings, choose Import file, and select the workbook. The importer reads compatible vocabulary, settings, read_texts and read_word_choices sheets, and skips sheets whose structure does not match the app. Legacy suggestion and archive sheets use an incompatible scheduler and are skipped. Vocabulary row numbers are preserved. Import replaces existing local data, so export a JSON backup first.
+The app uses Vite, IndexedDB via `idb`, `ts-fsrs` for scheduling, and `read-excel-file` for spreadsheet imports. Serve production files over HTTPS or localhost; browser data is isolated by origin.
 
-Export compressed JSON Lines (.jsonl.gz) backups regularly from Settings. Import accepts these backups, older JSON backups, and XLSX workbooks. Browser storage can be cleared or evicted, and does not sync across devices. Import a backup on another browser or device to transfer data. Existing Sheets data is not automatically copied.
+## Data and backups
 
-Gemini auto-fill sends the entered word and API key directly to Google. The key is saved in local browser storage and is excluded from exports. Enter it in the Home Screen app if you use Norsk Flashkort there. Restrict the key and avoid using it on shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
+Vocabulary, reviews, saved texts, settings, and progress archives are stored in IndexedDB on the current browser and origin. Data does not automatically sync between devices and may be cleared or evicted by the browser. Export compressed JSON Lines (`.jsonl.gz`) backups regularly from Settings; import a backup on another device to transfer data. The app also accepts older JSON backups.
 
-## Publish to GitHub Pages
+To move data from Google Sheets, download the complete spreadsheet as an Excel (`.xlsx`) file, then use **Settings → Import file**. The importer reads compatible vocabulary, settings, `read_texts`, and `read_word_choices` sheets and skips incompatible sheets. Legacy suggestion and archive sheets use an incompatible scheduler and are skipped. Vocabulary row numbers are preserved. Import replaces existing local data, so export a backup first. Existing Sheets data is not copied automatically.
 
-Run `npm run deploy` with push access to the repository. This builds the site and publishes the output to the `gh-pages` branch. GitHub Pages must be configured to deploy from that branch. The build uses the `/norsk-flashcard/` base path.
+Gemini auto-fill sends the entered word and API key directly to Google. The key is saved in local browser storage and excluded from exports. Enter it separately in the Home Screen app if you use the app there. Restrict the key and avoid using it on shared devices. Pronunciation uses browser speech when available and Google Translate audio as a network fallback.
+
+## Publishing
+
+Run `npm run deploy` with push access to the repository. This builds the site and publishes `dist/` to the `gh-pages` branch. Configure GitHub Pages to deploy from that branch. The build uses the `/norsk-flashcard/` base path.
+
+## Development support
+
+Development of Norsk Flashkort is supported by OpenAI Codex and Cursor.
