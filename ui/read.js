@@ -1525,40 +1525,22 @@ const deleteSavedReadText = async (item) => {
 
 const initReadEditor = () => {
   const dialog = document.getElementById('read-editor');
-  const form = document.getElementById('read-editor-form');
+  const form = dialog;
   const body = document.getElementById('read-editor-body');
   const title = document.getElementById('read-editor-title');
   const text = document.getElementById('read-editor-text');
   const errorMessage = document.getElementById('read-editor-error');
   const cancel = document.getElementById('read-editor-cancel');
   const save = document.getElementById('read-editor-save');
-  const viewport = window.visualViewport;
-  const dock = document.getElementById('bottom-dock');
   let item;
   let closing = false;
 
-  const sizeDialog = () => {
-    if (!dialog.open) return;
-    const height = viewport?.height ?? window.innerHeight;
-    const top = viewport?.offsetTop ?? 0;
-    const dockTop = dock.getBoundingClientRect().top - top;
-    // Leave space above the tab bar when it is visible and the editor has room.
-    const dockClearance = dockTop > 420 && dockTop < height ? height - dockTop + 22 : 0;
-    const bounds = document.querySelector('.views-host').getBoundingClientRect();
-    dialog.style.setProperty('--editor-sheet-top', `${bounds.top - top}px`);
-    dialog.style.setProperty('--editor-sheet-left', `${bounds.left}px`);
-    dialog.style.setProperty('--editor-sheet-width', `${bounds.width}px`);
-    dialog.style.setProperty('--editor-sheet-height', `${Math.min(bounds.height, height - Math.max(0, bounds.top - top))}px`);
-    dialog.style.setProperty('--read-editor-height', `${height}px`);
-    dialog.style.setProperty('--read-editor-top', `${top}px`);
-    dialog.style.setProperty('--read-editor-dock-clearance', `${dockClearance}px`);
-  };
   const setError = (message) => {
     errorMessage.textContent = message;
     errorMessage.classList.toggle('hidden', !message);
   };
   const open = (savedText) => {
-    if (dialog.open) return;
+    if (!dialog.classList.contains('hidden')) return;
     hideReadToast();
     item = savedText;
     form.reset();
@@ -1567,31 +1549,29 @@ const initReadEditor = () => {
     text.value = item?.text ?? '';
     dialog.setAttribute('aria-label', item ? 'Edit text' : 'Add text');
     document.getElementById('read-editor-heading').textContent = item ? 'Edit Text' : 'Add Text';
-    dialog.showModal();
-    sizeDialog();
+    dialog.classList.remove('hidden');
+    isReadEditorOpen = true;
+    syncSheetOpenBodyClass();
     body.scrollTop = 0;
     text.scrollTop = 0;
   };
   const close = (restoreFocus) => {
     if (closing) return;
     closing = true;
-    document.activeElement.blur();
-    dialog.classList.add('is-closing');
-    setTimeout(() => {
-      dialog.close();
-      dialog.classList.remove('is-closing');
-      closing = false;
-      restoreFocus?.();
-    }, 180);
+    dialog.classList.add('hidden');
+    isReadEditorOpen = false;
+    syncSheetOpenBodyClass();
+    closing = false;
+    restoreFocus?.();
   };
   const dismiss = (event) => {
     event.preventDefault();
     if (!save.disabled && !closing) close();
   };
 
-  (viewport ?? window).addEventListener('resize', sizeDialog);
-  viewport?.addEventListener('scroll', sizeDialog);
-  dialog.addEventListener('cancel', dismiss);
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.stopPropagation(); dismiss(event); }
+  });
   cancel.addEventListener('click', dismiss);
   document.getElementById('read-editor-close').addEventListener('click', dismiss);
 
