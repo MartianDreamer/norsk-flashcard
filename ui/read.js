@@ -1,5 +1,6 @@
 /* Paragraph Reader: Word-Level Tokenizer, Lookup, Tap-to-Study & Long-Press-to-Add */
 let readRawText = '';
+let readTokens = [];
 let readUniqueWords = [];
 let readCardsByKey = {};
 let readWordMap = {};
@@ -13,9 +14,8 @@ let readSavedTexts = [];
 let readSavedLoaded = false;
 let readSavedLoading = false;
 let activeSavedReadId = null;
-let activeSavedReadTitle = '';
 let lastReadMatchedCount = 0;
-let isSavingReadText = false;
+let readPagination;
 const READ_DEFAULT_TITLE_WORDS = 7;
 
 let activeReadStudyMatches = [];
@@ -113,7 +113,6 @@ const setSavedReadWordChoice = (wordEl, cardKey) => {
 const READ_HOLD_DELAYS = new Map([['fast', 260], ['normal', 330], ['slow', 500]]);
 const getReadHoldDelay = () => READ_HOLD_DELAYS.get(document.getElementById('read-hold-speed')?.value)
   ?? READ_HOLD_DELAYS.get('normal');
-const READ_MAX_WORDS = 3000;
 const READ_MOVE_SLOP_PX = 10;
 const READ_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const readLookupCache = new Map();
@@ -256,477 +255,6 @@ const setSelectedReadWordEl = (el) => {
   }
 };
 
-let isReadInputLocked = false;
-let readHomePage = 'input';
-let readOriginPage = 'input';
-let suppressReadHomeClick = false;
-let readJustPasted = false;
-
-const hasReadInputText = () => Boolean(document.getElementById('read-textarea')?.value?.trim());
-
-const setReadHomePage = (page, { animate = true } = {}) => {
-  const target = page === 'saved' ? 'saved' : 'input';
-  readHomePage = target;
-
-  const track = document.getElementById('read-home-track');
-  const indicator = document.getElementById('read-home-tab-indicator');
-  const tabInput = document.getElementById('read-home-tab-input');
-  const tabSaved = document.getElementById('read-home-tab-saved');
-
-  if (tabInput) {
-    tabInput.classList.toggle('is-active', target === 'input');
-    tabInput.setAttribute('aria-selected', String(target === 'input'));
-  }
-  if (tabSaved) {
-    tabSaved.classList.toggle('is-active', target === 'saved');
-    tabSaved.setAttribute('aria-selected', String(target === 'saved'));
-  }
-
-  if (track) {
-    if (!animate) track.style.transition = 'none';
-    track.style.transform = target === 'saved' ? 'translate3d(-50%, 0, 0)' : 'translate3d(0%, 0, 0)';
-    if (!animate) {
-      void track.offsetWidth;
-      track.style.transition = '';
-    }
-  }
-  if (indicator) {
-    if (!animate) indicator.style.transition = 'none';
-    indicator.style.transform = target === 'saved' ? 'translateX(100%)' : 'translateX(0%)';
-    if (!animate) {
-      void indicator.offsetWidth;
-      indicator.style.transition = '';
-    }
-  }
-
-  if (target === 'saved') {
-    const ta = document.getElementById('read-textarea');
-    if (ta && document.activeElement === ta) ta.blur();
-    loadSavedReadTexts(!readSavedLoaded);
-  }
-};
-
-const setReadInputLocked = (locked) => {
-  isReadInputLocked = Boolean(locked);
-  const panel = document.getElementById('read-input-panel');
-  const ta = document.getElementById('read-textarea');
-  const sub = document.getElementById('read-input-sub');
-  const readyHead = document.getElementById('read-input-ready-head');
-  const swipeSavedHint = document.getElementById('read-swipe-saved-hint');
-  const composerGoBtn = document.getElementById('read-composer-go-btn');
-
-  panel?.classList.toggle('is-locked', isReadInputLocked);
-  swipeSavedHint?.classList.toggle('hidden', isReadInputLocked);
-  readyHead?.classList.toggle('hidden', !isReadInputLocked);
-
-  if (ta) {
-    ta.readOnly = isReadInputLocked;
-    if (isReadInputLocked && document.activeElement === ta) {
-      ta.blur();
-    }
-  }
-  if (composerGoBtn) {
-    composerGoBtn.classList.toggle('hidden', isReadInputLocked || !hasReadInputText());
-  }
-  if (sub) {
-    sub.innerText = isReadInputLocked ? 'Ready — swipe to check' : 'Paste a paragraph to begin';
-  }
-};
-
-const onReadTextareaInput = (e, opts) => {
-  const panel = document.getElementById('read-input-panel');
-  const ta = document.getElementById('read-textarea');
-  const countEl = document.getElementById('read-input-word-count');
-  const composerGoBtn = document.getElementById('read-composer-go-btn');
-  const rawVal = ta ? ta.value : '';
-  const val = rawVal.trim();
-  const wordCount = val ? tokenizeParagraphToWords(val).filter((t) => t.type === 'word').length : 0;
-
-  panel?.classList.toggle('has-text', rawVal.length > 0);
-
-  const isPaste = Boolean(
-    opts?.forceLock ||
-    readJustPasted ||
-    e?.inputType === 'insertFromPaste' ||
-    e?.inputType === 'insertFromDrop'
-  );
-  readJustPasted = false;
-
-  if (countEl) countEl.innerText = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
-
-  if (wordCount > 0) {
-    if (isPaste || isReadInputLocked) {
-      if (!isReadInputLocked) setReadInputLocked(true);
-    } else {
-      composerGoBtn?.classList.remove('hidden');
-    }
-  } else {
-    composerGoBtn?.classList.add('hidden');
-    if (isReadInputLocked) {
-      setReadInputLocked(false);
-    }
-  }
-};
-
-const onReadTextareaKeydown = (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && hasReadInputText()) {
-    e.preventDefault();
-    analyzeReadParagraph();
-  }
-};
-
-const dropReadInput = () => {
-  const ta = document.getElementById('read-textarea');
-  if (ta) {
-    ta.value = '';
-  }
-  readJustPasted = false;
-  setReadInputLocked(false);
-  onReadTextareaInput();
-};
-
-const dropReadReader = () => {
-  hideReadToast();
-  activeSavedReadId = null;
-  activeSavedReadTitle = '';
-  lastReadMatchedCount = 0;
-  updateReadSavedCountUI();
-
-  document.getElementById('read-reader-panel')?.classList.add('hidden');
-  document.getElementById('read-home-panel')?.classList.remove('hidden');
-
-  if (readOriginPage === 'saved') {
-    setReadHomePage('saved', { animate: false });
-    renderSavedReadTexts();
-  } else {
-    dropReadInput();
-    setReadHomePage('input', { animate: false });
-  }
-};
-
-const initReadHomeSwipe = () => {
-  const viewport = document.getElementById('read-home-viewport');
-  const track = document.getElementById('read-home-track');
-  const indicator = document.getElementById('read-home-tab-indicator');
-  if (!viewport || !track) return;
-
-  const LOCK_SLOP = 14;
-  const FLICK_VEL = 0.45;
-  const FLICK_MIN_DIST = 28;
-
-  let active = false;
-  let dragging = false;
-  let aborted = false;
-  let pointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let startTime = 0;
-  let viewportWidth = 1;
-  let dx = 0;
-
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    // When input has text (locked or being typed), let the input card / textarea handle gestures
-    if (readHomePage === 'input' && (isReadInputLocked || hasReadInputText())) return;
-
-    active = true;
-    dragging = false;
-    aborted = false;
-    pointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTime = Date.now();
-    viewportWidth = Math.max(1, viewport.clientWidth || 320);
-    dx = 0;
-  });
-
-  viewport.addEventListener('pointermove', (e) => {
-    if (!active || aborted || e.pointerId !== pointerId) return;
-    const curDx = e.clientX - startX;
-    const curDy = e.clientY - startY;
-    const absX = Math.abs(curDx);
-    const absY = Math.abs(curDy);
-
-    if (!dragging) {
-      if (Math.max(absX, absY) < LOCK_SLOP) return;
-      if (absX <= absY * 1.15) {
-        aborted = true;
-        active = false;
-        return;
-      }
-      dragging = true;
-      if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') {
-        document.activeElement.blur();
-      }
-      track.style.transition = 'none';
-      if (indicator) indicator.style.transition = 'none';
-      try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
-    }
-
-    dx = curDx;
-    const baseOffset = readHomePage === 'saved' ? -viewportWidth : 0;
-    let effectiveDx = dx;
-    if (readHomePage === 'input' && dx > 0) effectiveDx = dx * 0.22;
-    if (readHomePage === 'saved' && dx < 0) effectiveDx = dx * 0.22;
-
-    const offset = baseOffset + effectiveDx;
-    track.style.transform = `translate3d(${offset.toFixed(1)}px, 0, 0)`;
-
-    if (indicator) {
-      const progress = Math.max(0, Math.min(1, -offset / viewportWidth));
-      indicator.style.transform = `translateX(${(progress * 100).toFixed(1)}%)`;
-    }
-  });
-
-  const finish = (e, cancelled) => {
-    if (!active || e.pointerId !== pointerId) return;
-    const wasDragging = dragging;
-    const finalDx = dx;
-    const elapsed = Math.max(1, Date.now() - startTime);
-
-    active = false;
-    dragging = false;
-    pointerId = null;
-
-    try {
-      if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
-    } catch (_) {}
-
-    if (!wasDragging) return;
-
-    suppressReadHomeClick = true;
-    setTimeout(() => { suppressReadHomeClick = false; }, 140);
-
-    track.style.transition = '';
-    if (indicator) indicator.style.transition = '';
-
-    if (cancelled) {
-      setReadHomePage(readHomePage, { animate: true });
-      return;
-    }
-
-    const absX = Math.abs(finalDx);
-    const velocity = absX / elapsed;
-    const commitDist = Math.min(72, viewportWidth * 0.22);
-    const passedThreshold = absX >= commitDist || (velocity >= FLICK_VEL && absX >= FLICK_MIN_DIST);
-
-    if (readHomePage === 'input' && finalDx < 0 && passedThreshold) {
-      setReadHomePage('saved', { animate: true });
-    } else if (readHomePage === 'saved' && finalDx > 0 && passedThreshold) {
-      setReadHomePage('input', { animate: true });
-    } else {
-      setReadHomePage(readHomePage, { animate: true });
-    }
-  };
-
-  viewport.addEventListener('pointerup', (e) => finish(e, false));
-  viewport.addEventListener('pointercancel', (e) => finish(e, true));
-};
-
-const initReadInputSwipe = () => {
-  const panel = document.getElementById('read-input-panel');
-  const stamp = document.getElementById('read-swipe-stamp');
-  if (!panel) return;
-
-  const LOCK_SLOP = 16;
-  const COMMIT_DIST = 72;
-  const FLICK_VEL = 0.6;
-  const FLICK_MIN_DIST = 34;
-
-  let active = false;
-  let dragging = false;
-  let aborted = false;
-  let pointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let startTime = 0;
-  let dx = 0;
-
-  const clearVisuals = () => {
-    panel.classList.remove('swipe-drop', 'swipe-check');
-    if (stamp) {
-      stamp.className = 'read-swipe-stamp';
-      stamp.innerText = '';
-    }
-  };
-
-  const snapBack = () => {
-    clearVisuals();
-    panel.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-    panel.style.transform = '';
-    panel.style.opacity = '';
-    panel.addEventListener('transitionend', () => {
-      panel.style.transition = '';
-    }, { once: true });
-  };
-
-  panel.addEventListener('pointerdown', (e) => {
-    if (!isReadInputLocked) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target?.closest?.('button')) return;
-
-    active = true;
-    dragging = false;
-    aborted = false;
-    pointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTime = Date.now();
-    dx = 0;
-    panel.classList.add('is-swiping');
-  });
-
-  panel.addEventListener('pointermove', (e) => {
-    if (!active || aborted || e.pointerId !== pointerId) return;
-    const curDx = e.clientX - startX;
-    const curDy = e.clientY - startY;
-    const absX = Math.abs(curDx);
-    const absY = Math.abs(curDy);
-
-    if (!dragging) {
-      if (Math.max(absX, absY) < LOCK_SLOP) return;
-      if (absX <= absY * 1.15) {
-        aborted = true;
-        active = false;
-        panel.classList.remove('is-swiping');
-        return;
-      }
-      dragging = true;
-      panel.style.transition = 'none';
-      try { panel.setPointerCapture(e.pointerId); } catch (_) {}
-    }
-
-    dx = curDx;
-    const rot = Math.max(-7, Math.min(7, dx * 0.035));
-    panel.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
-
-    const isDrop = dx < -18;
-    const isCheck = dx > 18;
-    panel.classList.toggle('swipe-drop', isDrop);
-    panel.classList.toggle('swipe-check', isCheck);
-    if (stamp) {
-      if (isDrop) {
-        stamp.className = 'read-swipe-stamp is-visible is-drop';
-        stamp.innerText = '← Drop';
-      } else if (isCheck) {
-        stamp.className = 'read-swipe-stamp is-visible is-check';
-        stamp.innerText = 'Check →';
-      } else {
-        stamp.className = 'read-swipe-stamp';
-        stamp.innerText = '';
-      }
-    }
-  });
-
-  const finish = (e, cancelled) => {
-    if (!active || e.pointerId !== pointerId) return;
-    const wasDragging = dragging;
-    const finalDx = dx;
-    const elapsed = Math.max(1, Date.now() - startTime);
-
-    active = false;
-    dragging = false;
-    pointerId = null;
-    panel.classList.remove('is-swiping');
-
-    try {
-      if (panel.hasPointerCapture(e.pointerId)) panel.releasePointerCapture(e.pointerId);
-    } catch (_) {}
-
-    if (!wasDragging) return;
-    if (cancelled) {
-      snapBack();
-      return;
-    }
-
-    const absX = Math.abs(finalDx);
-    const velocity = absX / elapsed;
-    const shouldCommit = absX >= COMMIT_DIST || (velocity >= FLICK_VEL && absX >= FLICK_MIN_DIST);
-
-    if (!shouldCommit) {
-      snapBack();
-      return;
-    }
-
-    const goRight = finalDx > 0;
-    panel.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
-    panel.style.transform = `translate3d(${goRight ? '110%' : '-110%'}, 0, 0) rotate(${goRight ? 8 : -8}deg)`;
-    panel.style.opacity = '0';
-
-    setTimeout(() => {
-      clearVisuals();
-      panel.style.transition = '';
-      panel.style.transform = '';
-      panel.style.opacity = '';
-      if (goRight) {
-        analyzeReadParagraph();
-      } else {
-        dropReadInput();
-      }
-    }, 175);
-  };
-
-  panel.addEventListener('pointerup', (e) => finish(e, false));
-  panel.addEventListener('pointercancel', (e) => finish(e, true));
-};
-
-/** Keeps the text up to and including the Nth word, preserving original spacing and punctuation. */
-const truncateToWordLimit = (text, maxWords) => {
-  const wordRegex = /([\p{L}]+(?:['’-][\p{L}]+)*)/gu;
-  let count = 0;
-  let m;
-  while ((m = wordRegex.exec(text)) !== null) {
-    count++;
-    if (count === maxWords) {
-      return text.slice(0, m.index + m[0].length);
-    }
-  }
-  return text;
-};
-
-const analyzeReadParagraph = () => {
-  const ta = document.getElementById('read-textarea');
-  let text = ta ? ta.value.trim() : '';
-  if (!text) {
-    ta?.focus();
-    return;
-  }
-
-  const wordTotal = tokenizeParagraphToWords(text).filter((t) => t.type === 'word').length;
-  if (wordTotal > READ_MAX_WORDS) {
-    text = truncateToWordLimit(text, READ_MAX_WORDS);
-    if (ta) {
-      ta.value = text;
-      onReadTextareaInput();
-    }
-    showReadToast(`Text was longer than ${READ_MAX_WORDS} words, so it was cut to ${READ_MAX_WORDS}.`, 'info', 3600);
-  }
-
-  readRawText = text;
-  readCardsByKey = {};
-  readWordMap = {};
-  readWordRatings.clear();
-  activeSavedReadId = null;
-  activeSavedReadTitle = '';
-  lastReadMatchedCount = 0;
-  updateReadSavedCountUI();
-  hideReadToast();
-
-  const tokens = tokenizeParagraphToWords(text);
-  const uniqueSet = new Set();
-  for (const tok of tokens) {
-    if (tok.type === 'word') uniqueSet.add(tok.norm);
-  }
-  readUniqueWords = Array.from(uniqueSet);
-
-  readOriginPage = 'input';
-  document.getElementById('read-home-panel')?.classList.add('hidden');
-  document.getElementById('read-reader-panel')?.classList.remove('hidden');
-
-  renderReadParagraphTokens(tokens);
-  fetchReadWordMatches();
-};
-
 const renderReadParagraphTokens = (tokens) => {
   const container = document.getElementById('read-paragraph');
   if (!container) return;
@@ -745,20 +273,28 @@ const renderReadParagraphTokens = (tokens) => {
   if (scrollEl) scrollEl.scrollTop = 0;
 };
 
-const canJoinReadWordEls = (elA, elB) => {
-  if (!elA || !elB) return false;
-  let cur = elA.nextSibling;
-  let hasSep = false;
-  while (cur && cur !== elB) {
-    if (!cur.classList?.contains('read-sep')) return false;
-    if (cur.querySelector?.('br')) return false;
-    const txt = cur.textContent || '';
-    if (!/^[ \t]+$/.test(txt)) return false;
-    hasSep = true;
-    cur = cur.nextSibling;
+const getReadWords = (tokens) => [...new Set(tokens.filter((token) => token.type === 'word').map((token) => token.norm))];
+
+// Keep original token indexes so saved vocabulary choices survive changes of layout.
+function* findReadMatches(tokens, wordMap, maxLen) {
+  for (let index = 0; index < tokens.length; index++) {
+    if (tokens[index].type !== 'word') continue;
+    let norm = tokens[index].norm;
+    let match;
+    for (let length = 1; length <= maxLen; length++) {
+      const entries = wordMap[norm];
+      if (Array.isArray(entries) && entries.length) match = { index, length, norm, entries };
+      const separator = tokens[index + length * 2 - 1];
+      const nextWord = tokens[index + length * 2];
+      if (nextWord?.type !== 'word' || separator?.type !== 'sep' || !/^[ \t]+$/.test(separator.text)) break;
+      norm += ' ' + nextWord.norm;
+    }
+    if (match) {
+      yield match;
+      index += (match.length - 1) * 2;
+    }
   }
-  return cur === elB && hasSep;
-};
+}
 
 const clearReadWordPhraseMeta = (el) => {
   el.removeAttribute('data-phrase-norm');
@@ -813,37 +349,15 @@ const applyReadMatchHighlights = () => {
   }
   const matchedUnique = new Set();
   const textHash = readRawText ? hashReadText(readRawText) : '';
-  const maxLen = getActiveReadMaxPhraseLen();
+  const matches = new Map(Array.from(
+    findReadMatches(readTokens, readWordMap, getActiveReadMaxPhraseLen()),
+    (match) => [match.index, match]
+  ));
 
   let i = 0;
   while (i < wordEls.length) {
-    let matchedLen = 0;
-    let matchedNorm = '';
-    let matchedEntries = null;
-
-    for (let len = Math.min(maxLen, wordEls.length - i); len >= 1; len--) {
-      let joinable = true;
-      for (let k = 1; k < len; k++) {
-        if (!canJoinReadWordEls(wordEls[i + k - 1], wordEls[i + k])) {
-          joinable = false;
-          break;
-        }
-      }
-      if (!joinable) continue;
-
-      const candidateNorm = len === 1
-        ? (wordEls[i].getAttribute('data-norm') || '')
-        : wordEls.slice(i, i + len).map((el) => el.getAttribute('data-norm') || '').join(' ');
-
-      const entries = readWordMap[candidateNorm];
-      if (Array.isArray(entries) && entries.length > 0) {
-        matchedLen = len;
-        matchedNorm = candidateNorm;
-        matchedEntries = entries;
-        break;
-      }
-    }
-
+    const { length: matchedLen = 0, norm: matchedNorm, entries: matchedEntries } =
+      matches.get(Number(wordEls[i].dataset.idx)) ?? {};
     if (matchedLen > 1) {
       const spanEls = wordEls.slice(i, i + matchedLen);
       const startIdx = spanEls[0].getAttribute('data-idx') || '';
@@ -886,6 +400,7 @@ const applyReadMatchHighlights = () => {
   }
 
   lastReadMatchedCount = matchedUnique.size;
+  readPagination.refresh();
   const pill = document.getElementById('read-stats-pill');
   const textEl = document.getElementById('read-stats-text');
   if (pill) pill.classList.remove('is-loading');
@@ -1255,6 +770,7 @@ const initReadParagraphInteractions = () => {
   };
 
   container.addEventListener('pointerdown', (e) => {
+    if (readPagination.busy || !e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const wordEl = resolveReadWordElFromTarget(e.target, container);
     if (!wordEl) return;
@@ -1400,6 +916,17 @@ const initReadParagraphInteractions = () => {
       resetGesture();
     }
   });
+
+  const cancelWordGesture = () => {
+    clearTapTimer();
+    clearHoldSelection();
+    resetGesture();
+    lastTappedWordEl = null;
+    lastTapTime = 0;
+    tapCount = 0;
+  };
+  scrollEl.addEventListener('readpagechange', cancelWordGesture);
+  document.getElementById('read-reader-panel').addEventListener('readclose', cancelWordGesture);
 
   container.addEventListener('keydown', (e) => {
     const wordEl = e.target?.closest?.('.read-word');
@@ -1823,487 +1350,474 @@ const formatReadRelativeTime = (ms) => {
   return formatReadShortDate(ms);
 };
 
-const updateReadSavedCountUI = () => {
-  const badge = document.getElementById('read-saved-count-badge');
-  if (badge) {
-    const count = readSavedTexts.length;
-    badge.innerText = String(count);
-    badge.classList.toggle('hidden', count === 0);
-  }
-  const saveLabel = document.getElementById('read-save-btn-label');
-  if (saveLabel) {
-    saveLabel.innerText = activeSavedReadId ? 'Update' : 'Save';
-  }
+const upsertLocalSavedReadItem = (item, animate = false) => {
+  const index = readSavedTexts.findIndex((text) => text.id === item.id);
+  if (index === -1) readSavedTexts.push(item);
+  else readSavedTexts[index] = { ...readSavedTexts[index], ...item };
+  readSavedTexts.sort((a, b) => b.lastVisitedAtMs - a.lastVisitedAtMs || b.createdAtMs - a.createdAtMs);
+  renderSavedReadTexts(animate ? item.id : null);
 };
 
-const upsertLocalSavedReadItem = (item) => {
-  if (!item || !item.id) return;
-  const idx = readSavedTexts.findIndex((x) => x.id === item.id);
-  if (idx >= 0) {
-    readSavedTexts[idx] = { ...readSavedTexts[idx], ...item };
-  } else {
-    readSavedTexts.unshift(item);
-  }
-  readSavedTexts.sort((a, b) => (b.lastVisitedAtMs - a.lastVisitedAtMs) || (b.createdAtMs - a.createdAtMs));
-  updateReadSavedCountUI();
-  renderSavedReadTexts();
-};
+const readSavedAction = (id, action) =>
+  Array.from(document.querySelectorAll('#read-saved-list button[data-action]'))
+    .find((button) => button.dataset.id === id && button.dataset.action === action);
 
-const renderSavedReadTexts = () => {
-  const listEl = document.getElementById('read-saved-list');
-  const subEl = document.getElementById('read-saved-sheet-sub');
-  if (!listEl) return;
+const renderSavedReadTexts = (changedId) => {
+  const list = document.getElementById('read-saved-list');
+  const count = document.getElementById('read-saved-count');
+  const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
 
-  if (readSavedLoading && !readSavedLoaded) {
-    if (subEl) subEl.innerText = 'Loading saved texts...';
-    listEl.innerHTML = '<div class="read-saved-empty">Loading saved texts...</div>';
+  count.textContent = readSavedLoaded ? `${readSavedTexts.length} ${readSavedTexts.length === 1 ? 'text' : 'texts'}` : '';
+  if (!readSavedTexts.length) {
+    const message = readSavedLoading ? 'Loading saved texts…'
+      : readSavedLoaded ? 'No texts yet.' : 'Texts couldn’t be loaded.';
+    list.innerHTML = `<div class="read-saved-empty">
+      ${message}
+      ${readSavedLoaded ? '<span>Tap Add to save something to read.</span>' : ''}
+    </div>`;
     return;
   }
 
-  const count = readSavedTexts.length;
-  if (subEl) {
-    subEl.innerText = count === 0
-      ? 'Swipe right or tap Save while reading to keep a text'
-      : `${count} saved ${count === 1 ? 'text' : 'texts'} · Tap to revisit`;
-  }
-
-  if (count === 0) {
-    listEl.innerHTML = '<div class="read-saved-empty">No saved texts yet.<br>Paste a paragraph, check words, then tap <strong>Save</strong> or swipe right.</div>';
-    return;
-  }
-
-  listEl.innerHTML = readSavedTexts.map((item) => {
+  list.innerHTML = readSavedTexts.map((item) => {
     const matched = Math.max(0, Number(item.matchedWords) || 0);
     const unique = Math.max(0, Number(item.uniqueWords) || 0);
     const pct = unique > 0 ? Math.min(100, Math.round((matched / unique) * 100)) : 0;
-    const tierCls = pct >= 80 ? 'is-high' : (pct < 40 ? 'is-low' : '');
-    const isActive = item.id === activeSavedReadId;
-    const visitedLabel = formatReadRelativeTime(item.lastVisitedAtMs);
-    const createdLabel = formatReadShortDate(item.createdAtMs);
-    const safeId = escapeHtml(item.id);
-    const safeTitle = escapeHtml(item.title || buildReadDefaultTitle(item.text));
+    const tier = pct >= 80 ? 'is-high' : (pct < 40 ? 'is-low' : '');
+    const id = escapeHtml(item.id);
+    const title = escapeHtml(item.title || buildReadDefaultTitle(item.text));
 
     return `
-      <div class="read-saved-card${isActive ? ' is-active' : ''}" role="button" tabindex="0"
-           data-id="${safeId}" onclick="openSavedReadText(this.dataset.id)"
-           onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSavedReadText(this.dataset.id); }">
-        <div class="read-saved-card-top">
-          <div class="read-saved-card-title">${safeTitle}</div>
-          <button type="button" class="read-saved-del-btn" title="Delete saved text" aria-label="Delete saved text"
-                  data-id="${safeId}" onclick="deleteSavedReadText(this.dataset.id, event)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-              <path d="M10 11v6"></path>
-              <path d="M14 11v6"></path>
+      <article class="read-saved-card${item.id === changedId ? ' is-updated' : ''}">
+        <button type="button" class="read-saved-open" data-action="open" data-id="${id}" aria-label="Read ${title}">
+          <span class="read-saved-card-title">${title}</span>
+          <span class="read-saved-progress">
+            <span class="read-saved-progress-row">
+              <span>${matched} / ${unique} unique words</span>
+              <span class="read-saved-progress-pct ${tier}">${pct}%</span>
+            </span>
+            <span class="read-saved-progress-track" aria-hidden="true">
+              <span class="read-saved-progress-fill ${tier}" style="width: ${pct}%"></span>
+            </span>
+          </span>
+          <span class="read-saved-meta">
+            <span>Visited ${escapeHtml(formatReadRelativeTime(item.lastVisitedAtMs))}</span>
+            <span>Created ${escapeHtml(formatReadShortDate(item.createdAtMs))}</span>
+          </span>
+        </button>
+        <div class="read-saved-actions">
+          <button type="button" class="btn-read-chip" data-action="edit" data-id="${id}" aria-label="Edit ${title}">Edit</button>
+          <button type="button" class="read-saved-del-btn" data-action="delete" data-id="${id}" title="Delete saved text" aria-label="Delete ${title}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M9 6V3h6v3m4 0-1 14H6L5 6m5 4v6m4-6v6"></path>
             </svg>
           </button>
         </div>
-        <div class="read-saved-progress">
-          <div class="read-saved-progress-row">
-            <span>${matched} / ${unique} unique words</span>
-            <span class="read-saved-progress-pct ${tierCls}">${pct}%</span>
-          </div>
-          <div class="read-saved-progress-track">
-            <div class="read-saved-progress-fill ${tierCls}" style="width: ${pct}%;"></div>
-          </div>
-        </div>
-        <div class="read-saved-meta">
-          <span>Visited ${escapeHtml(visitedLabel)}</span>
-          <span>Created ${escapeHtml(createdLabel)}</span>
-        </div>
-      </div>
-    `;
+      </article>`;
   }).join('');
+  if (focused) {
+    (readSavedAction(focused.id, focused.action) ?? document.getElementById('read-add-btn')).focus({ preventScroll: true });
+  }
 };
 
-const loadSavedReadTexts = (force = false) => {
-  if (readSavedLoading) return;
-  if (readSavedLoaded && !force) {
-    updateReadSavedCountUI();
-    renderSavedReadTexts();
-    return;
-  }
+const loadSavedReadTexts = async (force = false) => {
+  if (readSavedLoading || (readSavedLoaded && !force)) return;
   readSavedLoading = true;
   renderSavedReadTexts();
-  setSyncBadge('syncing', 'Loading texts...', 'read');
-
-  AppApi.listSavedReadTexts()
-    .then((items) => {
-      readSavedLoading = false;
-      readSavedLoaded = true;
-      readSavedTexts = Array.isArray(items) ? items : [];
-      setSyncBadge('saved', 'Synced', 'read');
-      updateReadSavedCountUI();
-      renderSavedReadTexts();
-    })
-    .catch((err) => {
-      readSavedLoading = false;
-      setSyncBadge('error', 'Load error', 'read');
-      renderSavedReadTexts();
-      showReadToast(err?.message || 'Failed to load saved texts.', 'err', 3000);
-    });
+  setSyncBadge('syncing', 'Loading texts…', 'read');
+  try {
+    readSavedTexts = await AppApi.listSavedReadTexts();
+    readSavedLoaded = true;
+    setSyncBadge('saved', 'Synced', 'read');
+  } catch (error) {
+    setSyncBadge('error', 'Load error', 'read');
+    showReadToast(error?.message || 'Failed to load saved texts.', 'err');
+  } finally {
+    readSavedLoading = false;
+    renderSavedReadTexts();
+  }
 };
 
-const syncActiveSavedReadProgress = () => {
-  if (!activeSavedReadId) return;
+const syncActiveSavedReadProgress = async () => {
   const id = activeSavedReadId;
-  const matchedWords = lastReadMatchedCount;
-  const uniqueWords = readUniqueWords.length;
-  const now = Date.now();
-
-  upsertLocalSavedReadItem({
-    id,
-    lastVisitedAtMs: now,
-    matchedWords,
-    uniqueWords
-  });
-
-  setSyncBadge('syncing', 'Saving', 'read');
-  AppApi.touchReadTextVisit({ id, matchedWords, uniqueWords })
-    .then((res) => {
-      setSyncBadge('saved', 'Saved', 'read');
-      if (res && res.ok) {
-        upsertLocalSavedReadItem({
-          id: res.id,
-          lastVisitedAtMs: res.lastVisitedAtMs,
-          matchedWords: res.matchedWords,
-          uniqueWords: res.uniqueWords
-        });
-      }
-    })
-    .catch(() => setSyncBadge('error', 'Save error', 'read'));
+  const text = readRawText;
+  if (!id) return;
+  try {
+    const result = await AppApi.touchReadTextVisit({
+      id, text, matchedWords: lastReadMatchedCount, uniqueWords: readUniqueWords.length
+    });
+    if (result.ok && readSavedTexts.some((item) => item.id === id && item.text === text)) {
+      upsertLocalSavedReadItem(result);
+    }
+  } catch {
+    setSyncBadge('error', 'Save error', 'read');
+  }
 };
 
-const openSavedReadText = (id) => {
-  if (suppressReadHomeClick) return;
-  const item = readSavedTexts.find((x) => x.id === id);
-  if (!item || !item.text) return;
+const setReadPanel = (readerOpen) => {
+  const home = document.getElementById('read-home-panel');
+  const reader = document.getElementById('read-reader-panel');
+  home.inert = readerOpen;
+  reader.inert = !readerOpen;
+  home.classList.toggle('is-visible', !readerOpen);
+  reader.classList.toggle('is-visible', readerOpen);
+};
 
+const openSavedReadText = (item) => {
+  if (activeSavedReadId) return;
   hideReadToast();
-
   readRawText = item.text;
+  readTokens = tokenizeParagraphToWords(item.text);
+  readUniqueWords = getReadWords(readTokens);
   readCardsByKey = {};
   readWordMap = {};
   readWordRatings.clear();
   activeSavedReadId = item.id;
-  activeSavedReadTitle = item.title || buildReadDefaultTitle(item.text);
   lastReadMatchedCount = Number(item.matchedWords) || 0;
-  updateReadSavedCountUI();
-
-  const tokens = tokenizeParagraphToWords(item.text);
-  const uniqueSet = new Set();
-  for (const tok of tokens) {
-    if (tok.type === 'word') uniqueSet.add(tok.norm);
-  }
-  readUniqueWords = Array.from(uniqueSet);
-
-  readOriginPage = 'saved';
-  document.getElementById('read-home-panel')?.classList.add('hidden');
-  document.getElementById('read-reader-panel')?.classList.remove('hidden');
-
-  renderReadParagraphTokens(tokens);
+  document.getElementById('read-reader-title').textContent = item.title || buildReadDefaultTitle(item.text);
+  const paragraph = document.getElementById('read-paragraph');
+  paragraph.dataset.font = document.getElementById('read-font').value;
+  paragraph.dataset.fontSize = document.getElementById('read-font-size').value;
+  setReadPanel(true);
+  renderReadParagraphTokens(readTokens);
+  readPagination.open(document.getElementById('read-layout').value === 'paginated');
+  document.getElementById('read-close-btn').focus({ preventScroll: true });
   fetchReadWordMatches();
 };
 
-const deleteSavedReadText = (id, event) => {
-  if (event) event.stopPropagation();
-  if (suppressReadHomeClick) return;
-  const item = readSavedTexts.find((x) => x.id === id);
-  const label = item?.title || 'this text';
-  if (!window.confirm(`Delete "${label}" from saved texts?`)) return;
-
-  readSavedTexts = readSavedTexts.filter((x) => x.id !== id);
-  if (activeSavedReadId === id) {
-    activeSavedReadId = null;
-    activeSavedReadTitle = '';
+const closeReadReader = (restoreFocus = true) => {
+  const id = activeSavedReadId;
+  if (!id) return;
+  closeReadMatchPicker();
+  if (isReadStudyOpen) closeReadStudySheet();
+  activeSavedReadId = null;
+  readRawText = '';
+  readTokens = [];
+  readUniqueWords = [];
+  readLookupSeq++;
+  readWordChoicesLoadSeq++;
+  hideReadToast();
+  document.getElementById('read-reader-panel').dispatchEvent(new Event('readclose'));
+  readPagination.stop();
+  setReadPanel(false);
+  if (restoreFocus) {
+    (readSavedAction(id, 'open') ?? document.getElementById('read-add-btn')).focus({ preventScroll: true });
   }
-  updateReadSavedCountUI();
-  renderSavedReadTexts();
+};
 
-  setSyncBadge('syncing', 'Deleting...', 'read');
-  AppApi.deleteReadText(id)
-    .then(() => {
-      setSyncBadge('saved', 'Saved', 'read');
-      showReadToast('Deleted saved text.', 'ok', 2000);
-    })
-    .catch((err) => {
-      setSyncBadge('error', 'Delete error', 'read');
-      showReadToast(err?.message || 'Failed to delete text.', 'err', 3000);
-      loadSavedReadTexts(true);
+const deleteSavedReadText = async (item) => {
+  const title = item.title || buildReadDefaultTitle(item.text);
+  if (!window.confirm(`Delete "${title}" from saved texts?`)) return;
+  setSyncBadge('syncing', 'Deleting…', 'read');
+  try {
+    await AppApi.deleteReadText(item.id);
+    readSavedTexts = readSavedTexts.filter((text) => text.id !== item.id);
+    renderSavedReadTexts();
+    setSyncBadge('saved', 'Saved', 'read');
+    showReadToast('Deleted saved text.', 'ok');
+  } catch (error) {
+    setSyncBadge('error', 'Delete error', 'read');
+    showReadToast(error?.message || 'Failed to delete text.', 'err');
+  }
+};
+
+const initReadEditor = () => {
+  const dialog = document.getElementById('read-editor');
+  const form = document.getElementById('read-editor-form');
+  const body = document.getElementById('read-editor-body');
+  const title = document.getElementById('read-editor-title');
+  const text = document.getElementById('read-editor-text');
+  const errorMessage = document.getElementById('read-editor-error');
+  const cancel = document.getElementById('read-editor-cancel');
+  const save = document.getElementById('read-editor-save');
+  const viewport = window.visualViewport;
+  const dock = document.getElementById('bottom-dock');
+  let item;
+  let closing = false;
+
+  const sizeDialog = () => {
+    if (!dialog.open) return;
+    const height = viewport?.height ?? window.innerHeight;
+    const top = viewport?.offsetTop ?? 0;
+    const dockTop = dock.getBoundingClientRect().top - top;
+    // Leave space above the tab bar when it is visible and the editor has room.
+    const dockClearance = dockTop > 420 && dockTop < height ? height - dockTop + 22 : 0;
+    dialog.style.setProperty('--read-editor-height', `${height}px`);
+    dialog.style.setProperty('--read-editor-top', `${top}px`);
+    dialog.style.setProperty('--read-editor-dock-clearance', `${dockClearance}px`);
+  };
+  const setError = (message) => {
+    errorMessage.textContent = message;
+    errorMessage.classList.toggle('hidden', !message);
+  };
+  const open = (savedText) => {
+    if (dialog.open) return;
+    hideReadToast();
+    item = savedText;
+    form.reset();
+    setError('');
+    title.value = item?.title ?? '';
+    text.value = item?.text ?? '';
+    dialog.setAttribute('aria-label', item ? 'Edit text' : 'Add text');
+    dialog.showModal();
+    sizeDialog();
+    body.scrollTop = 0;
+    text.scrollTop = 0;
+  };
+  const close = (restoreFocus) => {
+    if (closing) return;
+    closing = true;
+    document.activeElement.blur();
+    dialog.classList.add('is-closing');
+    const motion = form.getAnimations();
+    Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
+      dialog.close();
+      dialog.classList.remove('is-closing');
+      closing = false;
+      restoreFocus?.();
     });
-};
-
-const saveReadParagraph = () => {
-  if (!readRawText || !readRawText.trim()) {
-    showReadToast('Nothing to save yet.', 'info', 2000);
-    return;
-  }
-  const modal = document.getElementById('read-save-modal');
-  const titleEl = document.getElementById('read-save-modal-title');
-  const inputEl = document.getElementById('read-save-title-input');
-  const previewEl = document.getElementById('read-save-default-preview');
-  const progressEl = document.getElementById('read-save-progress-pill');
-  const confirmBtn = document.getElementById('read-save-confirm-btn');
-  if (!modal || !inputEl) return;
-
-  const defaultTitle = buildReadDefaultTitle(readRawText);
-  const uniqueCount = readUniqueWords.length;
-  const pct = uniqueCount > 0 ? Math.min(100, Math.round((lastReadMatchedCount / uniqueCount) * 100)) : 0;
-
-  if (titleEl) titleEl.innerText = activeSavedReadId ? 'Update Saved Text' : 'Save Text';
-  if (confirmBtn) {
-    confirmBtn.disabled = false;
-    confirmBtn.innerText = activeSavedReadId ? 'Update' : 'Save';
-  }
-  if (progressEl) {
-    progressEl.innerText = `${lastReadMatchedCount} / ${uniqueCount} (${pct}%)`;
-  }
-  if (previewEl) {
-    previewEl.innerText = `Default: "${defaultTitle}"`;
-  }
-  inputEl.value = activeSavedReadId ? (activeSavedReadTitle || '') : '';
-  modal.classList.remove('hidden');
-  setTimeout(() => inputEl.focus(), 40);
-};
-
-const closeReadSaveModal = () => {
-  document.getElementById('read-save-modal')?.classList.add('hidden');
-};
-
-const confirmSaveReadParagraph = () => {
-  if (isSavingReadText || !readRawText || !readRawText.trim()) return;
-  const inputEl = document.getElementById('read-save-title-input');
-  const confirmBtn = document.getElementById('read-save-confirm-btn');
-  const customTitle = (inputEl ? inputEl.value : '').replace(/\s+/g, ' ').trim();
-
-  isSavingReadText = true;
-  if (confirmBtn) {
-    confirmBtn.disabled = true;
-    confirmBtn.innerText = 'Saving...';
-  }
-  setSyncBadge('syncing', 'Saving', 'read');
-
-  AppApi.saveReadText({
-    id: activeSavedReadId || '',
-    title: customTitle,
-    text: readRawText,
-    matchedWords: lastReadMatchedCount,
-    uniqueWords: readUniqueWords.length
-  })
-    .then((res) => {
-      isSavingReadText = false;
-      setSyncBadge('saved', 'Saved', 'read');
-      closeReadSaveModal();
-      if (res && res.item) {
-        activeSavedReadId = res.item.id;
-        activeSavedReadTitle = res.item.title;
-        readSavedLoaded = true;
-        upsertLocalSavedReadItem(res.item);
-        showReadToast(`Saved "${res.item.title}"`, 'ok', 2400);
-      } else {
-        showReadToast('Saved text.', 'ok', 2200);
-      }
-    })
-    .catch((err) => {
-      isSavingReadText = false;
-      setSyncBadge('error', 'Save error', 'read');
-      if (confirmBtn) {
-        confirmBtn.disabled = false;
-        confirmBtn.innerText = activeSavedReadId ? 'Update' : 'Save';
-      }
-      showReadToast(err?.message || 'Failed to save text.', 'err', 3200);
-    });
-};
-
-const initReadReaderSwipe = () => {
-  const surface = document.getElementById('read-paragraph-scroll');
-  const stamp = document.getElementById('read-reader-stamp');
-  if (!surface) return;
-
-  const LOCK_SLOP = 18;
-  const COMMIT_DIST = 76;
-  const FLICK_VEL = 0.65;
-  const FLICK_MIN_DIST = 36;
-
-  let active = false;
-  let dragging = false;
-  let aborted = false;
-  let pointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let startTime = 0;
-  let dx = 0;
-
-  const clearVisuals = () => {
-    surface.classList.remove('swipe-drop', 'swipe-save');
-    if (stamp) {
-      stamp.className = 'read-swipe-stamp';
-      stamp.innerText = '';
-    }
+  };
+  const dismiss = (event) => {
+    event.preventDefault();
+    if (!save.disabled && !closing) close();
   };
 
-  const snapBack = () => {
-    clearVisuals();
-    surface.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-    surface.style.transform = '';
-    surface.style.opacity = '';
-    surface.addEventListener('transitionend', () => {
-      surface.style.transition = '';
-    }, { once: true });
-  };
+  (viewport ?? window).addEventListener('resize', sizeDialog);
+  viewport?.addEventListener('scroll', sizeDialog);
+  dialog.addEventListener('cancel', dismiss);
+  cancel.addEventListener('click', dismiss);
 
-  surface.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (isReadHoldSelecting) return;
-    active = true;
-    dragging = false;
-    aborted = false;
-    pointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTime = Date.now();
-    dx = 0;
-    surface.classList.add('is-swiping');
-  });
-
-  surface.addEventListener('pointermove', (e) => {
-    if (!active || aborted || e.pointerId !== pointerId) return;
-    if (isReadHoldSelecting) {
-      aborted = true;
-      active = false;
-      dragging = false;
-      clearVisuals();
-      surface.classList.remove('is-swiping');
-      surface.style.transition = '';
-      surface.style.transform = '';
-      surface.style.opacity = '';
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (save.disabled || closing) return;
+    const content = text.value;
+    if (!content.trim()) {
+      setError('Enter some text to save.');
+      text.focus();
       return;
     }
-    const curDx = e.clientX - startX;
-    const curDy = e.clientY - startY;
-    const absX = Math.abs(curDx);
-    const absY = Math.abs(curDy);
 
-    if (!dragging) {
-      if (Math.max(absX, absY) < LOCK_SLOP) return;
-      if (absX <= absY * 1.25) {
-        aborted = true;
-        active = false;
-        surface.classList.remove('is-swiping');
+    const name = title.value;
+    const id = item?.id;
+    setError('');
+    save.disabled = cancel.disabled = title.readOnly = text.readOnly = true;
+    save.textContent = 'Saving…';
+    setSyncBadge('syncing', 'Saving', 'read');
+    try {
+      const tokens = tokenizeParagraphToWords(content);
+      let matchedWords = 0;
+      if (id) {
+        const maxLen = getActiveReadMaxPhraseLen();
+        const { wordMap } = await AppApi.lookupParagraphWords(content, maxLen);
+        matchedWords = new Set(Array.from(findReadMatches(tokens, wordMap, maxLen), (match) => match.norm)).size;
+      }
+      const result = await AppApi.saveReadText({
+        id, title: name, text: content, matchedWords, uniqueWords: getReadWords(tokens).length
+      });
+      if (!readSavedLoaded) await loadSavedReadTexts();
+      close(() => {
+        upsertLocalSavedReadItem(result.item, Boolean(id));
+        if (!id) {
+          openSavedReadText(result.item);
+          return;
+        }
+        readSavedAction(id, 'edit')?.focus();
+        showReadToast('Text updated.', 'ok');
+      });
+      setSyncBadge('saved', 'Saved', 'read');
+    } catch (error) {
+      setSyncBadge('error', 'Save error', 'read');
+      setError(error?.message || 'Failed to save text.');
+      errorMessage.scrollIntoView({ block: 'nearest' });
+    } finally {
+      save.disabled = cancel.disabled = title.readOnly = text.readOnly = false;
+      save.textContent = 'Save';
+    }
+  });
+  return open;
+};
+
+// CSS columns paginate the original word stream, including phrases that span a page break.
+const initReadPagination = () => {
+  const surface = document.getElementById('read-paragraph-scroll');
+  const viewport = document.getElementById('read-page-viewport');
+  const paragraph = document.getElementById('read-paragraph');
+  const controls = document.getElementById('read-pagination');
+  const previous = document.getElementById('read-prev-page');
+  const next = document.getElementById('read-next-page');
+  const status = document.getElementById('read-page-count');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let enabled = false;
+  let width = 0;
+  let height = 0;
+  let stride = 0;
+  let page = 0;
+  let pageCount = 1;
+  let motion;
+  let drag;
+  let frame = 0;
+
+  const pageTransform = (index, delta = 0) => `translate3d(${-index * stride + delta}px, 0, 0)`;
+  const updatePage = () => {
+    paragraph.style.transform = pageTransform(page);
+    const label = `Page ${page + 1} of ${pageCount}`;
+    if (label !== status.textContent) status.textContent = label;
+    previous.setAttribute('aria-disabled', String(page === 0));
+    next.setAttribute('aria-disabled', String(page === pageCount - 1));
+  };
+  const stopMotion = () => {
+    motion?.cancel();
+    motion = null;
+  };
+  const refresh = () => {
+    if (!enabled || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const nextWidth = viewport.clientWidth;
+      const nextHeight = viewport.clientHeight;
+      if (!nextWidth || !nextHeight) return;
+      if (width !== nextWidth || height !== nextHeight) {
+        const oldProgress = pageCount > 1 ? page / (pageCount - 1) : 0;
+        width = nextWidth;
+        height = nextHeight;
+        const gap = parseFloat(getComputedStyle(paragraph).columnGap);
+        stride = width + gap;
+        paragraph.style.setProperty('--read-page-width', `${width}px`);
+        paragraph.style.setProperty('--read-page-height', `${height}px`);
+        pageCount = Math.max(1, 1 + Math.round((paragraph.scrollWidth - width) / stride));
+        page = Math.round(oldProgress * (pageCount - 1));
+        drag = null;
+        stopMotion();
+      } else {
+        const count = Math.max(1, 1 + Math.round((paragraph.scrollWidth - width) / stride));
+        if (count === pageCount) return;
+        pageCount = count;
+        page = Math.min(page, pageCount - 1);
+        drag = null;
+        stopMotion();
+      }
+      updatePage();
+    });
+  };
+  const goToPage = (index, delta = 0) => {
+    if (!enabled || !stride || motion) return;
+    const target = Math.min(Math.max(index, 0), pageCount - 1);
+    if (target !== page || delta) {
+      surface.dispatchEvent(new Event('readpagechange'));
+      setSelectedReadWordEl(null);
+    }
+    const start = pageTransform(page, delta);
+    page = target;
+    updatePage();
+    const end = pageTransform(page);
+    if (reducedMotion.matches || start === end) return;
+    const animation = paragraph.animate([{ transform: start }, { transform: end }], {
+      duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+    });
+    motion = animation;
+    animation.finished.catch(() => {}).finally(() => {
+      if (motion === animation) motion = null;
+    });
+  };
+  const stop = () => {
+    enabled = false;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    drag = null;
+    stopMotion();
+  };
+
+  new ResizeObserver(refresh).observe(viewport);
+  previous.addEventListener('click', () => { if (!drag) goToPage(page - 1); });
+  next.addEventListener('click', () => { if (!drag) goToPage(page + 1); });
+  surface.addEventListener('keydown', (event) => {
+    if (!enabled || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    if (!drag) goToPage(page + (event.key === 'ArrowLeft' ? -1 : 1));
+  });
+  paragraph.addEventListener('focusin', (event) => {
+    // Tabbing through vocabulary can move focus to a word on a different page.
+    if (!enabled || !stride || drag || !event.target.matches('.read-word')) return;
+    const origin = paragraph.getBoundingClientRect().left;
+    const target = Math.floor((event.target.getBoundingClientRect().left - origin + 2) / stride);
+    if (target !== page && target >= 0 && target < pageCount) {
+      stopMotion();
+      page = target;
+      updatePage();
+    }
+  });
+
+  surface.addEventListener('pointerdown', (event) => {
+    if (!enabled || !stride || motion || drag || !event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, dx: 0, offset: 0, locked: false };
+  });
+  surface.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (isReadHoldSelecting) {
+      drag = null;
+      return;
+    }
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.locked) {
+      if (Math.hypot(dx, dy) <= READ_MOVE_SLOP_PX) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.25) {
+        drag = null;
         return;
       }
-      dragging = true;
-      surface.style.transition = 'none';
-      try { surface.setPointerCapture(e.pointerId); } catch (_) {}
+      drag.locked = true;
+      surface.dispatchEvent(new Event('readpagechange'));
+      surface.setPointerCapture(event.pointerId);
     }
-
-    dx = curDx;
-    const rot = Math.max(-6, Math.min(6, dx * 0.03));
-    surface.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
-
-    const isDrop = dx < -18;
-    const isSave = dx > 18;
-    surface.classList.toggle('swipe-drop', isDrop);
-    surface.classList.toggle('swipe-save', isSave);
-    if (stamp) {
-      if (isDrop) {
-        stamp.className = 'read-swipe-stamp is-visible is-drop';
-        stamp.innerText = readOriginPage === 'saved' ? '← Saved' : '← Drop';
-      } else if (isSave) {
-        stamp.className = 'read-swipe-stamp is-visible is-save';
-        stamp.innerText = 'Save →';
-      } else {
-        stamp.className = 'read-swipe-stamp';
-        stamp.innerText = '';
-      }
-    }
+    drag.dx = dx;
+    const atEdge = dx > 0 ? page === 0 : page === pageCount - 1;
+    drag.offset = Math.max(-stride, Math.min(stride, dx * (atEdge ? 0.22 : 1)));
+    paragraph.style.transform = pageTransform(page, drag.offset);
+  });
+  const finish = (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const { locked, dx, offset, time } = drag;
+    drag = null;
+    if (!locked) return;
+    const distance = Math.abs(dx);
+    const speed = distance / Math.max(1, event.timeStamp - time);
+    const turn = event.type === 'pointerup' && (distance >= Math.min(80, width * 0.25) || (distance >= 32 && speed > 0.6));
+    goToPage(page - (turn ? Math.sign(dx) : 0), offset);
+  };
+  window.addEventListener('pointerup', finish);
+  window.addEventListener('pointercancel', finish);
+  surface.addEventListener('lostpointercapture', (event) => {
+    if (event.target === surface) finish(event);
   });
 
-  const finish = (e, cancelled) => {
-    if (!active || e.pointerId !== pointerId) return;
-    const wasDragging = dragging;
-    const finalDx = dx;
-    const elapsed = Math.max(1, Date.now() - startTime);
-
-    active = false;
-    dragging = false;
-    pointerId = null;
-    surface.classList.remove('is-swiping');
-
-    try {
-      if (surface.hasPointerCapture(e.pointerId)) surface.releasePointerCapture(e.pointerId);
-    } catch (_) {}
-
-    if (!wasDragging) return;
-    if (cancelled) {
-      snapBack();
-      return;
-    }
-
-    const absX = Math.abs(finalDx);
-    const velocity = absX / elapsed;
-    const shouldCommit = absX >= COMMIT_DIST || (velocity >= FLICK_VEL && absX >= FLICK_MIN_DIST);
-
-    if (!shouldCommit) {
-      snapBack();
-      return;
-    }
-
-    if (finalDx < 0) {
-      // Swipe left: drop paragraph & return to exact origin (Saved Texts or Input)
-      surface.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
-      surface.style.transform = 'translate3d(-110%, 0, 0) rotate(-7deg)';
-      surface.style.opacity = '0';
-      setTimeout(() => {
-        clearVisuals();
-        surface.style.transition = '';
-        surface.style.transform = '';
-        surface.style.opacity = '';
-        dropReadReader();
-      }, 175);
-    } else {
-      // Swipe right: reserved for saving paragraph locally
-      snapBack();
-      saveReadParagraph();
-    }
+  return {
+    get busy() { return Boolean(motion); },
+    open(paginated) {
+      enabled = paginated;
+      width = height = stride = page = 0;
+      pageCount = 1;
+      paragraph.style.transform = '';
+      surface.classList.toggle('is-paginated', enabled);
+      controls.classList.toggle('hidden', !enabled);
+      refresh();
+    },
+    refresh,
+    stop
   };
-
-  surface.addEventListener('pointerup', (e) => finish(e, false));
-  surface.addEventListener('pointercancel', (e) => finish(e, true));
 };
 
 const initReadView = () => {
-  const ta = document.getElementById('read-textarea');
-  if (ta) {
-    ta.addEventListener('paste', () => {
-      readJustPasted = true;
-    });
-    // Prevent double-tapping an empty textarea from selecting the whole app on iOS/mobile
-    const clearStraySelection = () => {
-      if (ta.value) return;
-      try {
-        const sel = window.getSelection?.();
-        if (sel && !sel.isCollapsed) sel.removeAllRanges();
-      } catch (_) {}
-    };
-    ta.addEventListener('dblclick', (e) => {
-      if (!ta.value) {
-        e.preventDefault();
-        clearStraySelection();
-      }
-    });
-    document.addEventListener('selectionchange', () => {
-      if (document.activeElement === ta && !ta.value) {
-        clearStraySelection();
-      }
-    });
-  }
-  initReadHomeSwipe();
-  initReadInputSwipe();
-  initReadReaderSwipe();
+  readPagination = initReadPagination();
   initReadStudyCardSwipe();
   initReadParagraphInteractions();
-  onReadTextareaInput();
-  setReadHomePage('input', { animate: false });
+  const openEditor = initReadEditor();
+  document.getElementById('read-add-btn').addEventListener('click', () => openEditor());
+  document.getElementById('read-close-btn').addEventListener('click', () => closeReadReader());
+  document.getElementById('read-saved-list').addEventListener('click', (event) => {
+    const action = event.target.closest('button[data-action]');
+    const item = action && readSavedTexts.find((entry) => entry.id === action.dataset.id);
+    if (!item) return;
+    if (action.dataset.action === 'open') openSavedReadText(item);
+    if (action.dataset.action === 'edit') openEditor(item);
+    if (action.dataset.action === 'delete') deleteSavedReadText(item);
+  });
 };

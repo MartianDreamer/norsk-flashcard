@@ -211,6 +211,9 @@ const applySettingsToUI = (settings) => {
     setSegmentedValue('read-max-phrase-len', normalizeReadMaxPhraseLen(settings.readMaxPhraseLen));
   }
   setSegmentedValue('read-hold-speed', settings.readHoldSpeed ?? 'normal');
+  setSegmentedValue('read-layout', settings.readLayout ?? 'continuous');
+  setSegmentedValue('read-font', settings.readFont ?? 'system');
+  setSegmentedValue('read-font-size', settings.readFontSize ?? '17');
   setSegmentedValue('daily-word-goal', settings.dailyWordGoal);
   setSegmentedValue('daily-review-goal', settings.dailyReviewGoal);
   syncSwipeSoundRowState();
@@ -260,7 +263,10 @@ const saveSettings = (patch) => {
     norskFrontPercent: normalizeMixedNorskPercent(document.getElementById('norsk-front-percent')?.value),
     themeMode: normalizeThemeMode(document.getElementById('theme-mode')?.value || currentThemeMode),
     readMaxPhraseLen: normalizeReadMaxPhraseLen(document.getElementById('read-max-phrase-len')?.value),
-    readHoldSpeed: document.getElementById('read-hold-speed').value
+    readHoldSpeed: document.getElementById('read-hold-speed').value,
+    readLayout: document.getElementById('read-layout').value,
+    readFont: document.getElementById('read-font').value,
+    readFontSize: document.getElementById('read-font-size').value
   })
     .then(() => {
       setSyncBadge('saved', 'Saved', 'settings');
@@ -293,6 +299,12 @@ const selectReadMaxPhraseLen = (val) => {
   if (typeof onReadMaxPhraseLenChanged === 'function') {
     onReadMaxPhraseLenChanged();
   }
+};
+
+const selectReadOption = (id, value) => {
+  if (document.getElementById(id).value === value) return;
+  setSegmentedValue(id, value);
+  saveSettings();
 };
 
 const selectReadHoldSpeed = (speed) => {
