@@ -1014,8 +1014,13 @@
               </div>
               <span id="gemini-key-status-dot" class="api-status-dot checking" aria-label="Checking API key" title="Checking API key"></span>
             </div>
+            <p id="gemini-key-help" class="setting-desc gemini-key-help">
+              Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio’s API Keys page</a>
+              and sign in with your Google account. Copy an existing key or choose <strong>Create API key</strong>.
+              Paste the key below and select <strong>Submit</strong>.
+            </p>
             <div class="archive-controls">
-              <input type="password" id="gemini-key-input" class="archive-input" placeholder="Paste new Gemini API key" autocomplete="off" spellcheck="false" />
+              <input type="password" id="gemini-key-input" class="archive-input" placeholder="Paste new Gemini API key" aria-label="Gemini API key" aria-describedby="gemini-key-help" autocomplete="off" spellcheck="false" />
               <button type="button" id="gemini-key-btn" class="btn-archive" onclick="handleRotateGeminiKey()">Submit</button>
             </div>
             <div id="gemini-key-toast" class="toast hidden"></div>
@@ -1294,15 +1299,15 @@
     </div>
   </div>
 
-  <script src="%BASE_URL%ui/audioengine.js?v=4"></script>
-  <script src="%BASE_URL%ui/core.js?v=2"></script>
-  <script src="%BASE_URL%ui/settings.js?v=3"></script>
-  <script src="%BASE_URL%ui/study.js?v=2"></script>
-  <script src="%BASE_URL%ui/swipe.js?v=4"></script>
-  <script src="%BASE_URL%ui/read.js?v=3"></script>
-  <script src="%BASE_URL%ui/words.js"></script>
-  <script src="%BASE_URL%ui/addword.js?v=2"></script>
-  <script src="%BASE_URL%ui/achievements.js?v=2"></script>
+  <script src="/ui/audioengine.js?v=4"></script>
+  <script src="/ui/core.js?v=2"></script>
+  <script src="/ui/settings.js?v=3"></script>
+  <script src="/ui/study.js?v=2"></script>
+  <script src="/ui/swipe.js?v=4"></script>
+  <script src="/ui/read.js?v=4"></script>
+  <script src="/ui/words.js"></script>
+  <script src="/ui/addword.js?v=2"></script>
+  <script src="/ui/achievements.js?v=4"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -111,6 +111,18 @@
   color: #64748b;
   line-height: 1.35;
 }
+.gemini-key-help {
+  margin: 0;
+}
+.gemini-key-help a {
+  color: inherit;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  #data-toast {
+    animation: none;
+  }
+}
 
 /* Segmented Controls inside Settings */
 .setting-segmented {

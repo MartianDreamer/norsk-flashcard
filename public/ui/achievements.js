@@ -2,6 +2,8 @@ let achievementRequest = 0;
 let achievementDayTimer;
 let achievementData;
 let calendarMonth;
+let calendarMonthAnimation;
+let calendarHeightAnimation;
 let calendarPointer;
 let calendarSwiped = false;
 
@@ -87,8 +89,28 @@ const renderAchievementCalendar = () => {
 const moveCalendarMonth = (offset) => {
   const next = shiftCalendarMonth(calendarMonth, offset);
   if (next > currentMonth()) return;
+  const animate = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const fromHeight = animate ? achievementCalendar.getBoundingClientRect().height : 0;
+  calendarHeightAnimation?.cancel();
+  calendarMonthAnimation?.cancel();
   calendarMonth = next;
   renderAchievementCalendar();
+  if (!animate) return;
+
+  const toHeight = achievementCalendar.getBoundingClientRect().height;
+  const timing = {
+    duration: 220 * ANIM_SPEED_SCALES[currentAnimSpeed],
+    easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+  };
+  if (fromHeight !== toHeight) {
+    calendarHeightAnimation = achievementCalendar.animate({
+      height: [`${fromHeight}px`, `${toHeight}px`]
+    }, timing);
+  }
+  calendarMonthAnimation = calendarDays.animate({
+    opacity: [0, 1],
+    transform: [`translateX(${offset * 14}px)`, 'translateX(0)']
+  }, timing);
 };
 
 const calendarWeekdays = document.getElementById('achievement-calendar-weekdays');
@@ -132,6 +154,8 @@ calendarGrid.addEventListener('click', event => {
   if (date) selectCalendarStreak(achievementData.streaks.find(streak => streak.start === date.dataset.streak));
 });
 achievementCalendar.addEventListener('close', () => {
+  calendarHeightAnimation?.cancel();
+  calendarMonthAnimation?.cancel();
   calendarPointer = null;
   calendarSwiped = false;
 });

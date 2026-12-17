@@ -171,9 +171,39 @@ export async function restoreData(data) {
 export function initBackupControls() {
   const input = document.getElementById('data-file');
   const toast = document.getElementById('data-toast');
+  let toastTimer;
+  let toastFade;
+  const hideToast = () => {
+    toast.classList.add('hidden');
+    toast.textContent = '';
+  };
   const show = (message, error = false) => {
+    clearTimeout(toastTimer);
+    toastFade?.cancel();
+    toastFade = null;
     toast.textContent = message;
     toast.className = 'toast ' + (error ? 'toast-err' : 'toast-ok');
+    if (!error) {
+      toastTimer = setTimeout(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          hideToast();
+          return;
+        }
+        const speed = Number(getComputedStyle(toast).getPropertyValue('--anim-scale')) || 1.55;
+        const fade = toast.animate({ opacity: [1, 0] }, {
+          duration: 180 * speed,
+          easing: 'ease-in-out',
+          fill: 'forwards'
+        });
+        toastFade = fade;
+        fade.onfinish = () => {
+          if (toastFade !== fade) return;
+          hideToast();
+          fade.cancel();
+          toastFade = null;
+        };
+      }, 4000);
+    }
   };
   document.getElementById('export-data').addEventListener('click', async () => {
     try {

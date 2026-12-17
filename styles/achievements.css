@@ -353,3 +353,40 @@ html[data-theme="dark"] .achievement-day-mark {
 html[data-theme="dark"] .achievement-recent-day.is-complete .achievement-day-mark {
   color: #0b1120;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .achievement-content > section,
+  .achievement-calendar[open] {
+    animation: achievement-enter calc(0.19s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .achievement-content > .achievement-challenge {
+    animation-delay: calc(0.035s * var(--anim-scale, 1.55));
+  }
+  .achievement-calendar[open]::backdrop {
+    animation: achievement-backdrop-enter calc(0.16s * var(--anim-scale, 1.55)) ease-out;
+  }
+  .achievement-calendar-link span,
+  .achievement-calendar-button {
+    transition: transform calc(0.12s * var(--anim-scale, 1.55)) ease-out;
+  }
+  .achievement-calendar-open:is(:hover, :focus-visible) .achievement-calendar-link span {
+    transform: translateX(3px);
+  }
+  .achievement-calendar-button:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+  .achievement-calendar-grid td button {
+    transition: background-color calc(0.12s * var(--anim-scale, 1.55)) ease-out,
+      color calc(0.12s * var(--anim-scale, 1.55)) ease-out;
+  }
+}
+
+@keyframes achievement-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes achievement-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

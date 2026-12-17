@@ -15,7 +15,7 @@ export function asCard(word, now = Date.now()) {
   }
   return {
     sheet, row, english: values[0], norsk: values[1], details,
-    avgScore: state.avgScore,
+    avgScore: state.avgScore, lastScore: state.lastScore,
     daysSinceVisit: state.lastDttmMs
       ? Math.max(0, Math.floor((now - state.lastDttmMs) / FsrsScheduler.DAY_MS)) : 99999,
     isOverdue: FsrsScheduler.metrics(state, now).overdueRatio >= 1.2,

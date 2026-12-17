@@ -5,6 +5,7 @@ import { openDB } from 'idb';
 import { FsrsScheduler } from '../src/scheduler.js';
 import { getInitialState, logBatch, archiveProgress, restoreProgressArchive } from '../src/study.js';
 import { exportData, restoreData } from '../src/backup.js';
+import { VocabRepository } from '../src/vocabulary.js';
 
 test('resets legacy progress, schedules FSRS reviews, and preserves new backups', async () => {
   const legacy = await openDB('norsk-flashkort', 1, { upgrade(db) {
@@ -20,6 +21,7 @@ test('resets legacy progress, schedules FSRS reviews, and preserves new backups'
   const initial = await getInitialState();
   assert.equal(initial.progressSummary.activeReviews, 0);
   assert.equal(initial.progressSummary.archives.length, 0);
+  assert.equal((await VocabRepository.lookupWords('by')).cards['noun:2'].lastScore, 0);
   const now = Date.now();
   await logBatch([{ sheet: 'noun', row: 2, score: 3, dttmMs: now }]);
   const data = await exportData();
@@ -28,7 +30,9 @@ test('resets legacy progress, schedules FSRS reviews, and preserves new backups'
   await restoreData(JSON.parse(JSON.stringify(data)));
   await logBatch([{ sheet: 'noun', row: 2, score: 1, dttmMs: now + 1000 }]);
   assert.equal((await exportData()).words[0].state.reps, 2);
+  assert.equal((await VocabRepository.lookupWords('by')).cards['noun:2'].lastScore, 1);
   const archive = await archiveProgress('test');
+  assert.equal((await VocabRepository.lookupWords('by')).cards['noun:2'].lastScore, 0);
   await restoreProgressArchive(archive.archiveName, 'replace');
   assert.equal((await exportData()).words[0].state.reps, 2);
 });
