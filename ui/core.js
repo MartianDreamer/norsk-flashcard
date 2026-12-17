@@ -518,6 +518,7 @@ const syncBottomDock = () => {
 };
 
 const switchTab = (tab) => {
+  const previousTab = currentTab;
   currentTab = tab;
   const tabs = ['study', 'read', 'words', 'achievements', 'settings'];
   for (const name of tabs) {
@@ -548,7 +549,7 @@ const switchTab = (tab) => {
     refreshGeminiKeyStatus();
     renderArchiveUI();
     refreshProgressSummary();
-  } else if (tab === 'study' && deck[currentIndex]) {
+  } else if (tab === 'study' && previousTab !== 'study' && deck[currentIndex]) {
     if (!isRevealed) startRevealTimer();
   }
 };
