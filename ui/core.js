@@ -519,6 +519,9 @@ const syncBottomDock = () => {
 
 const switchTab = (tab) => {
   const previousTab = currentTab;
+  if (tab === 'study' && previousTab !== 'study') {
+    document.getElementById('flashcard')?.classList.remove('card-enter');
+  }
   currentTab = tab;
   const tabs = ['study', 'read', 'words', 'achievements', 'settings'];
   for (const name of tabs) {
