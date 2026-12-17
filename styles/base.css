@@ -210,6 +210,7 @@ body.sheet-open .bottom-dock {
 }
 .nav-tab {
   position: relative;
+  touch-action: manipulation;
   z-index: 1;
   min-height: 42px;
   padding: 4px 6px;
