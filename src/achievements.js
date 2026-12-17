@@ -3,6 +3,7 @@ import { read } from './db.js';
 const WORD_GOALS = [3, 4, 5];
 const REVIEW_GOALS = [10, 15, 20];
 const DAY_MS = 24 * 60 * 60 * 1000;
+const STATISTICS_MONTHS = new Map([['1m', 1], ['3m', 3], ['6m', 6], ['1y', 12]]);
 
 export function normalizeDailyGoals(settings = {}) {
   const words = Number(settings.dailyWordGoal);
@@ -20,6 +21,41 @@ export function localDay(timestamp = Date.now()) {
 
 // Step through calendar dates in UTC so a daylight saving change cannot skip a day.
 const shiftDay = (day, offset) => new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
+
+function shiftMonth(day, offset) {
+  const date = new Date(day);
+  const originalDay = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
+  date.setUTCDate(Math.min(originalDay, date.getUTCDate()));
+  return date.toISOString().slice(0, 10);
+}
+
+function dailyStatistics(counts, days) {
+  counts.sort((a, b) => a - b);
+  const missingDays = days - counts.length;
+  // Unrecorded days are zeros at the beginning of the sorted sample.
+  const middle = (days - 1) / 2;
+  const lower = counts[Math.floor(middle) - missingDays] ?? 0;
+  const upper = counts[Math.ceil(middle) - missingDays] ?? 0;
+  return {
+    mean: counts.reduce((total, count) => total + count, 0) / days,
+    median: (lower + upper) / 2
+  };
+}
+
+export function summarizeDailyActivity(activity, today, range = '1w') {
+  const { start, end } = typeof range === 'string' ? {
+    start: range === '1w' ? shiftDay(today, -6) : shiftDay(shiftMonth(today, -STATISTICS_MONTHS.get(range)), 1),
+    end: today
+  } : range;
+  const days = (Date.parse(end) - Date.parse(start)) / DAY_MS + 1;
+  const selected = activity.filter(({ day }) => day >= start && day <= end);
+  return {
+    start, end,
+    added: dailyStatistics(selected.map(({ added }) => added), days),
+    reviewed: dailyStatistics(selected.map(({ reviewed }) => reviewed), days)
+  };
+}
 
 const emptyChallenge = (day, goals) => ({ day, ...goals, added: 0, reviewed: [], completed: false });
 const meetsGoals = challenge => challenge.added >= challenge.dailyWordGoal &&
@@ -68,6 +104,7 @@ export function getAchievements() {
       currentStreak: latest && latest.end >= shiftDay(today, -1) ? latest.days : 0,
       longestStreak: streaks.reduce((longest, streak) => Math.max(longest, streak.days), 0),
       streaks,
+      activity: history.map(({ day, added, reviewed }) => ({ day, added, reviewed: reviewed.length })),
       challenge: {
         added: challenge.added,
         reviewed: challenge.reviewed.length,

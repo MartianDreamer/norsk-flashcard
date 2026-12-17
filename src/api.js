@@ -4,7 +4,7 @@ import { addWord, saveRate } from './cards.js';
 import { SimilarityMatcher, VocabRepository } from './vocabulary.js';
 import { SettingsStore } from './settings.js';
 import { GeminiClient } from './gemini.js';
-import { getAchievements } from './achievements.js';
+import { getAchievements, summarizeDailyActivity } from './achievements.js';
 
 export const AppApi = Object.freeze({
   getInitialState: study.getInitialState,
@@ -20,6 +20,7 @@ export const AppApi = Object.freeze({
   rotateGeminiApiKey: GeminiClient.rotateApiKey,
   getProgressSummary: study.getProgressSummary,
   getAchievements,
+  summarizeDailyActivity,
   archiveProgress: study.archiveProgress,
   restoreProgressArchive: study.restoreProgressArchive,
   deleteProgressArchive: study.deleteProgressArchive,

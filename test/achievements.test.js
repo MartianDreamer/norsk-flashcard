@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { addWord } from '../src/cards.js';
-import { getAchievements } from '../src/achievements.js';
+import { getAchievements, summarizeDailyActivity } from '../src/achievements.js';
 import { archiveProgress, getInitialState, logBatch } from '../src/study.js';
 import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backup.js';
 import { FsrsScheduler } from '../src/scheduler.js';
@@ -74,6 +74,10 @@ test('completes challenges once per local day and preserves streaks through goal
   assert.equal(achievements.longestStreak, 2);
   assert.deepEqual(achievements.recentDays.filter(day => day.completed).map(day => day.day), ['2026-03-07', '2026-03-08']);
   assert.deepEqual(achievements.streaks, [{ start: '2026-03-07', end: '2026-03-08', days: 2 }]);
+  assert.deepEqual(summarizeDailyActivity(achievements.activity, achievements.today), {
+    start: '2026-03-04', end: '2026-03-10',
+    added: { mean: 8 / 7, median: 0 }, reviewed: { mean: 25 / 7, median: 0 }
+  });
 });
 
 test('groups consecutive completed days across months and starts a new streak after a gap', async t => {
@@ -91,4 +95,32 @@ test('groups consecutive completed days across months and starts a new streak af
     { start: '2026-04-29', end: '2026-05-01', days: 3 },
     { start: '2026-05-03', end: '2026-05-04', days: 2 }
   ]);
+});
+
+test('uses inclusive dates and counts days without activity in both daily metrics', () => {
+  const today = '2026-03-31';
+  const activity = [
+    { day: '2026-02-28', added: 20, reviewed: 20 },
+    { day: '2026-03-29', added: 3, reviewed: 10 },
+    { day: today, added: 1, reviewed: 2 },
+    { day: '2026-04-01', added: 7, reviewed: 15 }
+  ];
+  assert.deepEqual(summarizeDailyActivity(activity, today, { start: '2026-03-28', end: today }), {
+    start: '2026-03-28', end: today,
+    added: { mean: 1, median: 0.5 }, reviewed: { mean: 3, median: 1 }
+  });
+  assert.deepEqual(summarizeDailyActivity(activity, today, { start: today, end: today }), {
+    start: today, end: today,
+    added: { mean: 1, median: 1 }, reviewed: { mean: 2, median: 2 }
+  });
+  assert.deepEqual(summarizeDailyActivity(activity, today, '1m'), {
+    start: '2026-03-01', end: today,
+    added: { mean: 4 / 31, median: 0 }, reviewed: { mean: 12 / 31, median: 0 }
+  });
+  assert.equal(summarizeDailyActivity(activity, today, '3m').start, '2026-01-01');
+  assert.equal(summarizeDailyActivity(activity, today, '6m').start, '2025-10-01');
+  assert.deepEqual(summarizeDailyActivity([], '2024-02-29', '1y'), {
+    start: '2023-03-01', end: '2024-02-29',
+    added: { mean: 0, median: 0 }, reviewed: { mean: 0, median: 0 }
+  });
 });
