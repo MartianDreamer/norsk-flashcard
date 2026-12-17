@@ -149,7 +149,7 @@ body {
 
 /* Filter Chip Active Colors */
 .words-filter-pill.filter-chip-all,
-.filter-chip-all { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+.filter-chip-all { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 .words-filter-pill.filter-chip-noun,
 .filter-chip-noun { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
 .words-filter-pill.filter-chip-verb,
@@ -567,9 +567,9 @@ html[data-theme="dark"] .badge-overdue {
 }
 html[data-theme="dark"] .words-filter-pill.filter-chip-all,
 html[data-theme="dark"] .filter-chip-all {
-  background: #e2e8f0;
-  color: #0f172a;
-  border-color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.45);
 }
 html[data-theme="dark"] .words-filter-pill.filter-chip-noun,
 html[data-theme="dark"] .filter-chip-noun {
