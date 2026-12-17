@@ -232,7 +232,7 @@
   cursor: pointer;
   padding: 2px 0;
   border-radius: 0;
-  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  transition: background-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease;
 }
 .read-word {
   display: inline;
@@ -241,7 +241,7 @@
   border-radius: 7px;
   cursor: pointer;
   outline: none;
-  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+  transition: background-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -293,6 +293,11 @@
   color: #1e3a8a;
   box-shadow: 0 0 0 2px #2563eb;
   border-radius: 6px;
+}
+.read-word.is-hold-selected,
+.read-word.is-holding,
+.read-sep.is-phrase-sep.is-holding {
+  transition-duration: 0.08s;
 }
 .read-word.is-phrase-start {
   padding-right: 0;
@@ -942,7 +947,8 @@ html[data-theme="dark"] .read-match-picker-rated.is-rated-4 { background: rgba(9
 
 @media (prefers-reduced-motion: reduce) {
   .read-pane, .read-saved-card, .read-saved-card.is-updated, .read-toast,
-  .read-editor[open] .read-editor-form, .read-editor::backdrop, .read-match-picker-modal, #read-close-btn {
+  .read-editor[open] .read-editor-form, .read-editor::backdrop, .read-match-picker-modal, #read-close-btn,
+  .read-word, .read-sep.is-phrase-sep {
     animation: none;
     transition: none;
   }
