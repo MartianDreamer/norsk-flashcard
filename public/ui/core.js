@@ -520,7 +520,11 @@ const syncBottomDock = () => {
 
 const switchTab = (tab) => {
   const previousTab = currentTab;
-  if (previousTab === 'read' && tab !== 'read') closeReadReader(false);
+  if (previousTab === 'read' && tab !== 'read') {
+    closeReadMatchPicker();
+    if (isReadStudyOpen) closeReadStudySheet();
+    document.getElementById('read-reader-panel')?.dispatchEvent(new Event('readclose'));
+  }
   if (tab === 'study' && previousTab !== 'study') {
     document.getElementById('flashcard')?.classList.remove('card-enter');
   }
