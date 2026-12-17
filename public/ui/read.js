@@ -239,20 +239,7 @@ const resolveReadWordElFromTarget = (target, container) => {
 };
 
 const setSelectedReadWordEl = (el) => {
-  const container = document.getElementById('read-paragraph');
-  if (container) {
-    for (const prev of container.querySelectorAll('.read-word.is-selected, .read-sep.is-selected')) {
-      prev.classList.remove('is-selected');
-    }
-  } else if (selectedReadWordEl) {
-    selectedReadWordEl.classList.remove('is-selected');
-  }
   selectedReadWordEl = el || null;
-  if (selectedReadWordEl) {
-    for (const node of getReadPhraseSpanNodes(selectedReadWordEl)) {
-      node.classList?.add('is-selected');
-    }
-  }
 };
 
 const renderReadParagraphTokens = (tokens) => {
@@ -774,6 +761,7 @@ const initReadParagraphInteractions = () => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const wordEl = resolveReadWordElFromTarget(e.target, container);
     if (!wordEl) return;
+    if (e.pointerType === 'touch') e.preventDefault();
 
     clearHoldSelection();
     resetGesture();
@@ -846,7 +834,6 @@ const initReadParagraphInteractions = () => {
     const shouldTap = !moved && !longPressFired;
     resetGesture();
     if (shouldTap) {
-      // Show the selection while the timer distinguishes single and multiple taps.
       setSelectedReadWordEl(target);
       const now = Date.now();
       if (target === lastTappedWordEl && (now - lastTapTime <= MULTI_TAP_WINDOW_MS)) {
