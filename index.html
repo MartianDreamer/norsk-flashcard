@@ -228,41 +228,7 @@
         <div id="read-toast" class="read-toast toast-info hidden" role="status"></div>
       </div>
 
-      <dialog id="read-editor" class="read-editor" aria-label="Add text">
-        <form id="read-editor-form" class="read-editor-form add-sheet" tabindex="-1" autofocus>
-          <header class="add-sheet-header">
-            <div class="sheet-grabber" aria-hidden="true"></div>
-            <div class="add-sheet-header-row">
-              <div class="add-sheet-heading">
-                <span id="read-editor-heading" class="add-sheet-title">Add Text</span>
-                <span class="add-sheet-subtitle">Add a text to your reading library</span>
-              </div>
-              <button type="button" id="read-editor-close" class="btn-sheet-close" aria-label="Close text editor" title="Close">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
-              </button>
-            </div>
-          </header>
-          <div id="read-editor-body" class="read-editor-body add-sheet-body">
-            <div class="form-section-card read-editor-title">
-            <div class="field-group">
-              <label for="read-editor-title">Title</label>
-              <input id="read-editor-title" type="text" placeholder="Optional">
-            </div>
-            </div>
-            <div class="form-section-card read-editor-content">
-            <div class="field-group read-editor-text-field">
-              <label for="read-editor-text">Text</label>
-              <textarea id="read-editor-text" placeholder="Paste or type your text…" required></textarea>
-            </div>
-            </div>
-          </div>
-          <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>
-          <footer class="read-editor-actions add-sheet-footer">
-            <button type="button" id="read-editor-cancel" class="btn-sheet-clear">Cancel</button>
-            <button type="submit" id="read-editor-save" class="btn-primary btn-sheet-save">Save</button>
-          </footer>
-        </form>
-      </dialog>
+
 
       <div id="read-match-picker-modal" class="read-match-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" onclick="if (event.target === this) closeReadMatchPicker();">
         <div class="read-match-picker-dialog">
@@ -1130,6 +1096,38 @@
     </div>
   </div>
 </div>
+      <form id="read-editor" class="add-sheet hidden" aria-label="Add text" tabindex="-1">
+          <header class="add-sheet-header">
+            <div class="sheet-grabber" aria-hidden="true"></div>
+            <div class="add-sheet-header-row">
+              <div class="add-sheet-heading">
+                <span id="read-editor-heading" class="add-sheet-title">Add Text</span>
+                <span class="add-sheet-subtitle">Add a text to your reading library</span>
+              </div>
+              <button type="button" id="read-editor-close" class="btn-sheet-close" aria-label="Close text editor" title="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+              </button>
+            </div>
+          </header>
+          <div id="read-editor-body" class="read-editor-body add-sheet-body">
+            <div class="form-section-card read-editor-fields">
+            <div class="field-group">
+              <label for="read-editor-title">Title</label>
+              <input id="read-editor-title" type="text" placeholder="Optional">
+            </div>
+            <div class="field-group read-editor-content">
+              <label for="read-editor-text">Text</label>
+              <textarea id="read-editor-text" placeholder="Paste or type your text…" required></textarea>
+            </div>
+            </div>
+          </div>
+          <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>
+          <footer class="read-editor-actions add-sheet-footer">
+            <button type="button" id="read-editor-cancel" class="btn-sheet-clear">Cancel</button>
+            <button type="submit" id="read-editor-save" class="btn-primary btn-sheet-save">Save</button>
+          </footer>
+      </form>
+
           <!-- Global Slide-Up Add Word Sheet (usable from Words & Read tabs) -->
       <form id="add-word-sheet" class="add-sheet hidden" onsubmit="submitNewWord(event)" novalidate>
         <div id="add-sheet-header" class="add-sheet-header">
@@ -1321,11 +1319,11 @@
   </div>
 
   <script src="/ui/audioengine.js?v=4"></script>
-  <script src="/ui/core.js?v=5"></script>
+  <script src="/ui/core.js?v=6"></script>
   <script src="/ui/settings.js?v=5"></script>
   <script src="/ui/study.js?v=2"></script>
   <script src="/ui/swipe.js?v=4"></script>
-  <script src="/ui/read.js?v=14"></script>
+  <script src="/ui/read.js?v=15"></script>
   <script src="/ui/words.js"></script>
   <script src="/ui/addword.js?v=2"></script>
   <script src="/ui/achievements.js?v=8"></script>

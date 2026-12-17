@@ -19,13 +19,14 @@ const clearPrefetchedNextDeck = () => {
 
 let progressSummary = { activeReviews: 0, archives: [] };
 let isAddSheetOpen = false;
+let isReadEditorOpen = false;
 let isWordDetailOpen = false;
 let isReadStudyOpen = false;
 
 const syncSheetOpenBodyClass = () => {
   document.body.classList.toggle(
     'sheet-open',
-    isAddSheetOpen ||
+    isAddSheetOpen || isReadEditorOpen ||
     (currentTab === 'words' && isWordDetailOpen) ||
     (currentTab === 'read' && isReadStudyOpen)
   );
@@ -690,7 +691,7 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (currentTab === 'read' && e.key === 'Escape' && !document.getElementById('read-editor').open) {
+  if (currentTab === 'read' && e.key === 'Escape' && !isReadEditorOpen) {
     closeReadReader();
   }
   if (currentTab !== 'study' || document.getElementById('app').classList.contains('hidden')) return;
