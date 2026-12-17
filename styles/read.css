@@ -578,10 +578,10 @@
   animation: fadeIn 180ms ease-out;
 }
 .read-editor .read-editor-form {
-  position: relative;
-  inset: auto;
-  width: min(100%, 640px);
-  height: min(100%, max(300px, 93%), 710px);
+  position: absolute;
+  inset: var(--editor-sheet-top) auto auto var(--editor-sheet-left);
+  width: var(--editor-sheet-width);
+  height: var(--editor-sheet-height);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -620,10 +620,6 @@
   overflow: auto;
   overscroll-behavior-y: contain;
 }
-.read-editor-fields {
-  flex: 1;
-  min-height: 0;
-}
 .read-editor-title {
   flex-shrink: 0;
 }
@@ -632,7 +628,11 @@
 }
 .read-editor-content {
   flex: 1;
-  min-height: 115px;
+  min-height: 180px;
+}
+.read-editor-text-field {
+  flex: 1;
+  min-height: 0;
 }
 .read-editor .field-group textarea {
   flex: 1;
@@ -992,3 +992,5 @@ html[data-theme="dark"] .read-match-picker-rated.is-rated-4 { background: rgba(9
     transition: none;
   }
 }
+
+.read-editor .add-sheet-header { touch-action: auto; }
