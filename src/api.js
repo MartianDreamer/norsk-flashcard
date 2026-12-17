@@ -5,6 +5,7 @@ import { SimilarityMatcher, VocabRepository } from './vocabulary.js';
 import { SettingsStore } from './settings.js';
 import { GeminiClient } from './gemini.js';
 import { getAchievements, summarizeDailyActivity } from './achievements.js';
+import { bokmalImperatives } from './imperative.js';
 
 export const AppApi = Object.freeze({
   getInitialState: study.getInitialState,
@@ -13,6 +14,7 @@ export const AppApi = Object.freeze({
   saveWordSpeechRate: saveRate,
   getVocabularyWordsPage: VocabRepository.getWordsPage,
   findSimilarVocabularyWords: SimilarityMatcher.findSimilar,
+  calculateImperative: infinitive => bokmalImperatives(infinitive).join(' / '),
   addNewVocabularyWord: addWord,
   saveAppSettings: SettingsStore.save,
   generateWordWithGemini: GeminiClient.generateWord,

@@ -1,3 +1,5 @@
+import { matchesCalculatedImperative } from './imperative.js';
+
 const keyName = 'norsk_flashkort_gemini_key';
 const modelsUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -43,6 +45,7 @@ export class GeminiClient {
       'You are a Norwegian Bokmål lexicographer creating vocabulary flashcards.',
       `Analyze the input: "${query}" (which may be in English or Norwegian Bokmål).`,
       'Choose the best category from: "noun", "verb", "adjective", "misc".',
+      'For a verb, return its Bokmål command form in the separate "imperative" property, for example "kom" for "å komme". Include particles and use " / " between valid variants. Use an empty string if there is no imperative. Keep the fields array in the order below.',
       'For the Example field in EVERY category, format it as TWO lines separated by \\n: Line 1 is a natural Norwegian Bokmål sentence, and Line 2 is its English translation.',
       'Follow these exact formatting styles and examples:',
       '- noun (7 strings): [English, Indefinite Singular (with en/ei/et — if the noun is feminine, prioritize the feminine form with "ei" and "-a" definite ending), Definite Singular, Indefinite Plural (e.g. "byer" or "postkontor / postkontorer"), Definite Plural, Pronunciation (IPA + phonetic hint in parentheses), "Norwegian Bokmål example\\nEnglish translation"]',
@@ -71,12 +74,13 @@ export class GeminiClient {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 320,
+        maxOutputTokens: 384,
         responseMimeType: 'application/json',
         responseSchema: {
           type: 'OBJECT',
           properties: {
             category: { type: 'STRING', enum: ['noun', 'verb', 'adjective', 'misc'] },
+            imperative: { type: 'STRING' },
             fields: {
               type: 'ARRAY',
               items: { type: 'STRING' }
@@ -100,6 +104,10 @@ export class GeminiClient {
     const expectedLen = parsed.category === 'misc' ? 6 : 7;
     parsed.fields = (parsed.fields ?? []).slice(0, expectedLen);
     while (parsed.fields.length < expectedLen) parsed.fields.push('');
+    if (parsed.category === 'verb' && typeof parsed.imperative === 'string'
+        && matchesCalculatedImperative(parsed.imperative, parsed.fields[1])) {
+      delete parsed.imperative;
+    }
     return parsed;
   }
 }

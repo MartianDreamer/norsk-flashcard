@@ -1,5 +1,6 @@
 import { categories } from './config.js';
 import { asCard, listWords, wordId } from './cards.js';
+import { bokmalImperatives, imperativeColumn } from './imperative.js';
 
 export class SimilarityMatcher {
   static normalize(val) {
@@ -300,10 +301,12 @@ export class VocabRepository {
         recordHit(token, word, 1, 'norsk', form);
       }
 
+      const storedImperativeCol = imperativeColumn(word);
       // Priority 2: Norwegian inflected forms (Cols C, D, E for noun/verb/adjective)
       if (sheetName === 'noun' || sheetName === 'verb' || sheetName === 'adjective') {
         const maxFormCol = Math.min(4, rowVals.length - 1);
         for (let c = 2; c <= maxFormCol; c++) {
+          if (c === storedImperativeCol) continue;
           const formOpts = sheetName === 'noun'
             ? { stripNoArticle: true, maxPhraseLen: maxLen }
             : (sheetName === 'verb' && c === 4)
@@ -312,6 +315,15 @@ export class VocabRepository {
           for (const { token, form } of VocabRepository.extractMatchTokens_(rowVals[c], formOpts)) {
             recordHit(token, word, 2, 'norsk', form);
           }
+        }
+      }
+
+      if (sheetName === 'verb') {
+        const imperatives = String(word.imperative ?? '').trim()
+          || String(rowVals[storedImperativeCol] ?? '').trim()
+          || bokmalImperatives(nor).join(' / ');
+        for (const { token } of VocabRepository.extractMatchTokens_(imperatives, { maxPhraseLen: maxLen })) {
+          recordHit(token, word, 2, 'norsk', '');
         }
       }
 

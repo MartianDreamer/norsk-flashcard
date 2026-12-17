@@ -2,6 +2,7 @@ import { categories, fields } from './config.js';
 import { FsrsScheduler } from './scheduler.js';
 import { read, write } from './db.js';
 import { localDay, recordDailyActivity } from './achievements.js';
+import { imperativeColumn, matchesCalculatedImperative } from './imperative.js';
 
 export const wordKey = word => [word.sheet, word.row];
 export const wordId = word => wordKey(word).join(':');
@@ -10,8 +11,9 @@ export function asCard(word, now = Date.now()) {
   const { sheet, row, values, state, rate } = word;
   const labels = word.labels ?? fields[sheet];
   const details = [];
+  const hiddenColumn = imperativeColumn(word);
   for (let i = 2; i < values.length; i++) {
-    if (values[i]) details.push({ label: labels[i] || `Field ${i + 1}`, value: values[i] });
+    if (i !== hiddenColumn && values[i]) details.push({ label: labels[i] || `Field ${i + 1}`, value: values[i] });
   }
   return {
     sheet, row, english: values[0], norsk: values[1], details,
@@ -33,16 +35,21 @@ export function listWords(category) {
   });
 }
 
-export async function addWord(sheet, input) {
+export async function addWord(sheet, input, { imperative } = {}) {
   if (!categories.includes(sheet)) throw new Error('Unknown category.');
   const values = fields[sheet].map((_, i) => String(input?.[i] ?? '').trim());
   if (!values[0] || !values[1]) throw new Error('Enter both English and Norwegian.');
+  const imperativeOverride = sheet === 'verb' ? String(imperative ?? '').trim() : '';
   const day = localDay();
   return write(['words', 'settings', 'dailyChallenges'], async db => {
     const { words } = db;
     const last = await words.openKeyCursor(categoryRange(sheet), 'prev');
     const row = last ? last.key[1] + 1 : 2;
-    await words.add({ sheet, row, values, rate: null, state: FsrsScheduler.emptyState() });
+    const word = { sheet, row, values, rate: null, state: FsrsScheduler.emptyState() };
+    if (imperativeOverride && !matchesCalculatedImperative(imperativeOverride, values[1])) {
+      word.imperative = imperativeOverride;
+    }
+    await words.add(word);
     await recordDailyActivity(db, day, { added: 1 });
     return { sheet, row };
   });
