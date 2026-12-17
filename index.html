@@ -20,8 +20,8 @@
       } catch (_) {}
     })();
   </script>
-  <script type="module" crossorigin src="/norsk-flashcard/assets/index-D2i2wOFN.js"></script>
-  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-Cn7L6mgW.css">
+  <script type="module" crossorigin src="/norsk-flashcard/assets/index-De6KVXh7.js"></script>
+  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-DV8_GeWr.css">
 </head>
 <body>
   <div class="views-host">
@@ -224,8 +224,21 @@
       </div>
 
       <dialog id="read-editor" class="read-editor" aria-label="Add text">
-        <form id="read-editor-form" class="read-editor-form" tabindex="-1" autofocus>
-          <div id="read-editor-body" class="read-editor-body">
+        <form id="read-editor-form" class="read-editor-form add-sheet" tabindex="-1" autofocus>
+          <header class="add-sheet-header">
+            <div class="sheet-grabber" aria-hidden="true"></div>
+            <div class="add-sheet-header-row">
+              <div class="add-sheet-heading">
+                <span id="read-editor-heading" class="add-sheet-title">Add Text</span>
+                <span class="add-sheet-subtitle">Add a text to your reading library</span>
+              </div>
+              <button type="button" id="read-editor-close" class="btn-sheet-close" aria-label="Close text editor" title="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+              </button>
+            </div>
+          </header>
+          <div id="read-editor-body" class="read-editor-body add-sheet-body">
+            <div class="form-section-card read-editor-fields">
             <div class="field-group read-editor-title">
               <label for="read-editor-title">Title</label>
               <input id="read-editor-title" type="text" placeholder="Optional">
@@ -234,9 +247,10 @@
               <label for="read-editor-text">Text</label>
               <textarea id="read-editor-text" placeholder="Paste or type your text…" required></textarea>
             </div>
+            </div>
           </div>
           <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>
-          <footer class="read-editor-actions">
+          <footer class="read-editor-actions add-sheet-footer">
             <button type="button" id="read-editor-cancel" class="btn-sheet-clear">Cancel</button>
             <button type="submit" id="read-editor-save" class="btn-primary btn-sheet-save">Save</button>
           </footer>

@@ -1561,6 +1561,7 @@ const initReadEditor = () => {
     title.value = item?.title ?? '';
     text.value = item?.text ?? '';
     dialog.setAttribute('aria-label', item ? 'Edit text' : 'Add text');
+    document.getElementById('read-editor-heading').textContent = item ? 'Edit Text' : 'Add Text';
     dialog.showModal();
     sizeDialog();
     body.scrollTop = 0;
@@ -1588,6 +1589,7 @@ const initReadEditor = () => {
   viewport?.addEventListener('scroll', sizeDialog);
   dialog.addEventListener('cancel', dismiss);
   cancel.addEventListener('click', dismiss);
+  document.getElementById('read-editor-close').addEventListener('click', dismiss);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
