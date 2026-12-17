@@ -1544,6 +1544,11 @@ const initReadEditor = () => {
     const dockTop = dock.getBoundingClientRect().top - top;
     // Leave space above the tab bar when it is visible and the editor has room.
     const dockClearance = dockTop > 420 && dockTop < height ? height - dockTop + 22 : 0;
+    const bounds = document.querySelector('.views-host').getBoundingClientRect();
+    dialog.style.setProperty('--editor-sheet-top', `${bounds.top - top}px`);
+    dialog.style.setProperty('--editor-sheet-left', `${bounds.left}px`);
+    dialog.style.setProperty('--editor-sheet-width', `${bounds.width}px`);
+    dialog.style.setProperty('--editor-sheet-height', `${Math.min(bounds.height, height - Math.max(0, bounds.top - top))}px`);
     dialog.style.setProperty('--read-editor-height', `${height}px`);
     dialog.style.setProperty('--read-editor-top', `${top}px`);
     dialog.style.setProperty('--read-editor-dock-clearance', `${dockClearance}px`);
@@ -1572,13 +1577,12 @@ const initReadEditor = () => {
     closing = true;
     document.activeElement.blur();
     dialog.classList.add('is-closing');
-    const motion = form.getAnimations();
-    Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
+    setTimeout(() => {
       dialog.close();
       dialog.classList.remove('is-closing');
       closing = false;
       restoreFocus?.();
-    });
+    }, 180);
   };
   const dismiss = (event) => {
     event.preventDefault();
