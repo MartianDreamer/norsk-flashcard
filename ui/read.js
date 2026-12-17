@@ -91,7 +91,7 @@ const loadReadWordChoicesForText = () => {
       if (seq !== readWordChoicesLoadSeq) return;
       // Local choices made while the request was in flight take priority over the saved copy
       readWordChoices = Object.assign({}, (map && typeof map === 'object') ? map : {}, readWordChoices);
-      if (readWordRatings.size > 0) {
+      if (Object.keys(readWordChoices).length > 0 && Object.keys(readWordMap).length > 0) {
         applyReadMatchHighlights();
       }
     })
@@ -768,6 +768,11 @@ const clearReadWordPhraseMeta = (el) => {
   el.classList.remove('is-phrase-start', 'is-phrase-mid', 'is-phrase-end');
 };
 
+const getReadCardRating = (cardKey) => {
+  const score = readWordRatings.get(cardKey) ?? Number(readCardsByKey[cardKey]?.lastScore);
+  return Object.hasOwn(READ_RATING_LABELS, score) ? score : 0;
+};
+
 const getReadOccurrenceRatedScore = (entries, occKey) => {
   if (!Array.isArray(entries) || entries.length === 0) return 0;
   let resolvedCardKey = '';
@@ -779,7 +784,23 @@ const getReadOccurrenceRatedScore = (entries, occKey) => {
       resolvedCardKey = savedKey;
     }
   }
-  return resolvedCardKey ? (readWordRatings.get(resolvedCardKey) || 0) : 0;
+  return resolvedCardKey ? getReadCardRating(resolvedCardKey) : 0;
+};
+
+const setReadHighlight = (el, matched, score) => {
+  el.classList.toggle('is-matched', matched && !score);
+  for (let rating = 1; rating <= 4; rating++) {
+    el.classList.toggle(`is-rated-${rating}`, score === rating);
+  }
+  if (!el.classList.contains('read-word')) return;
+  if (score) {
+    const description = `Last rating · ${READ_RATING_LABELS[score]}`;
+    el.title = description;
+    el.setAttribute('aria-label', `${el.dataset.word} · ${description}`);
+  } else {
+    el.removeAttribute('title');
+    el.removeAttribute('aria-label');
+  }
 };
 
 const applyReadMatchHighlights = () => {
@@ -839,22 +860,14 @@ const applyReadMatchHighlights = () => {
         el.classList.toggle('is-phrase-start', k === 0);
         el.classList.toggle('is-phrase-mid', k > 0 && k < spanEls.length - 1);
         el.classList.toggle('is-phrase-end', k === spanEls.length - 1);
-        el.classList.toggle('is-matched', !ratedScore);
-        el.classList.toggle('is-rated-1', ratedScore === 1);
-        el.classList.toggle('is-rated-2', ratedScore === 2);
-        el.classList.toggle('is-rated-3', ratedScore === 3);
-        el.classList.toggle('is-rated-4', ratedScore === 4);
+        setReadHighlight(el, true, ratedScore);
       }
       let sepCur = spanEls[0].nextSibling;
       const lastSpanEl = spanEls[spanEls.length - 1];
       while (sepCur && sepCur !== lastSpanEl) {
         if (sepCur.classList?.contains('read-sep')) {
           sepCur.classList.add('is-phrase-sep');
-          sepCur.classList.toggle('is-matched', !ratedScore);
-          sepCur.classList.toggle('is-rated-1', ratedScore === 1);
-          sepCur.classList.toggle('is-rated-2', ratedScore === 2);
-          sepCur.classList.toggle('is-rated-3', ratedScore === 3);
-          sepCur.classList.toggle('is-rated-4', ratedScore === 4);
+          setReadHighlight(sepCur, true, ratedScore);
         }
         sepCur = sepCur.nextSibling;
       }
@@ -866,11 +879,7 @@ const applyReadMatchHighlights = () => {
       const isMatched = matchedLen === 1;
       const occKey = buildReadWordChoiceKey(textHash, el);
       const ratedScore = isMatched ? getReadOccurrenceRatedScore(matchedEntries, occKey) : 0;
-      el.classList.toggle('is-matched', isMatched && !ratedScore);
-      el.classList.toggle('is-rated-1', ratedScore === 1);
-      el.classList.toggle('is-rated-2', ratedScore === 2);
-      el.classList.toggle('is-rated-3', ratedScore === 3);
-      el.classList.toggle('is-rated-4', ratedScore === 4);
+      setReadHighlight(el, isMatched, ratedScore);
       if (isMatched) matchedUnique.add(matchedNorm);
       i += 1;
     }
@@ -1559,7 +1568,7 @@ const openReadMatchPicker = (entries, sourceWord, wordEl = null) => {
           (example.translation ? `<div class="read-match-picker-example-en">${escapeHtml(example.translation)}</div>` : '') +
         `</div>`
       : '';
-    const ratedScore = readWordRatings.get(entry.key) || 0;
+    const ratedScore = getReadCardRating(entry.key);
     const ratedLabel = ratedScore ? (READ_RATING_LABELS[ratedScore] || '') : '';
     const isCurrent = currentKey && entry.key === currentKey;
 
@@ -1606,9 +1615,7 @@ const selectReadMatchPickerItem = (idx) => {
   if (!Array.isArray(entries) || idx < 0 || idx >= entries.length) return;
   if (wordEl && entries[idx] && entries[idx].key) {
     setSavedReadWordChoice(wordEl, entries[idx].key);
-    if (readWordRatings.size > 0) {
-      applyReadMatchHighlights();
-    }
+    applyReadMatchHighlights();
   }
   openReadStudySheet(entries, sourceWord, idx, wordEl);
 };
@@ -1740,6 +1747,7 @@ const rateReadStudyCard = (score) => {
   const cardKey = `${card.sheet}:${card.row}`;
   // Record the rating against the card so all occurrences resolving to this card highlight
   readWordRatings.set(cardKey, score);
+  card.lastScore = score;
   card.daysSinceVisit = 0;
   card.isOverdue = false;
 
