@@ -20,8 +20,8 @@
       } catch (_) {}
     })();
   </script>
-  <script type="module" crossorigin src="/norsk-flashcard/assets/index-BRMIOLdG.js"></script>
-  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-BnezAIlE.css">
+  <script type="module" crossorigin src="/norsk-flashcard/assets/index-vlHSEoYi.js"></script>
+  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-CVCqNhiO.css">
 </head>
 <body>
   <div class="views-host">
@@ -223,7 +223,22 @@
         <div id="read-toast" class="read-toast toast-info hidden" role="status"></div>
       </div>
 
-
+      <dialog id="read-word-menu" aria-label="Word actions">
+        <div class="read-word-actions">
+          <button type="button" class="btn-read-chip" data-action="add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add word
+          </button>
+          <button type="button" class="btn-read-chip" data-action="context">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h6m8-5v8m-4-4h8"/></svg>
+            Add with context
+          </button>
+          <button type="button" class="btn-read-chip" data-action="speak">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-5 4H2v6h4l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+            Read sentence
+          </button>
+        </div>
+      </dialog>
 
       <div id="read-match-picker-modal" class="read-match-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" onclick="if (event.target === this) closeReadMatchPicker();">
         <div class="read-match-picker-dialog">
@@ -779,7 +794,7 @@
           <div class="setting-item setting-item-col">
             <div class="setting-info">
               <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
-              <span class="setting-desc">How soon a hold selects words or closes a study card</span>
+              <span class="setting-desc">How soon a hold opens word actions or closes a study card</span>
             </div>
             <input type="hidden" id="read-hold-speed" value="normal" />
             <div id="read-hold-speed-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="read-hold-speed-label">
