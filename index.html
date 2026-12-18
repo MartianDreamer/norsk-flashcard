@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" class="standalone-web" data-beasties-container>
+<html lang="en" class="standalone-web">
 <head>
   <meta charset="utf-8">
-  <base href="/norsk-flashcard/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="same-origin">
   <title>Norsk Flashkort</title>
@@ -21,8 +20,1407 @@
       } catch (_) {}
     })();
   </script>
-<style>:root{--anim-scale:1.55;--scroll-fade-page:#f8fafc;--scroll-fade-card:#ffffff;color-scheme:light}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:none;-ms-overflow-style:none}*::-webkit-scrollbar{display:none;width:0;height:0}html,body{height:100%;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}body{font-family:-apple-system,BlinkMacSystemFont,Inter,Segoe UI,Roboto,sans-serif;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#f8fafc;color:#0f172a;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-font-smoothing:antialiased;overflow:hidden}@media(min-width:600px)and (hover:hover)and (pointer:fine){html.standalone-web body{width:100%;max-width:412px;height:100%;max-height:820px;margin:0;padding:18px 16px 16px;border:1px solid #cbd5e1;border-radius:34px;box-shadow:0 24px 55px #0f172a1f}}</style><link rel="stylesheet" href="styles-MVMKUQEB.css" media="print" data-beasties-media="all"><noscript><link rel="stylesheet" href="styles-MVMKUQEB.css"></noscript></head>
+  <script type="module" crossorigin src="/norsk-flashcard/assets/index-DvBsa-6H.js"></script>
+  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-CZ6TLKNM.css">
+</head>
 <body>
-  <app-root></app-root>
-<script src="main-RZGZX5KY.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+  <div class="views-host">
+      <!-- Study View -->
+  <div id="view-study" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <!-- Shimmer Skeleton Loader -->
+    <div id="loading" class="skeleton-view">
+      <div class="progress-track"><div class="progress-fill" style="width: 18%;"></div></div>
+      <div class="skeleton-header">
+        <div class="skeleton-box" style="width: 68px; height: 22px; border-radius: 999px;"></div>
+        <div class="skeleton-box" style="width: 38px; height: 16px;"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-box" style="width: 150px; height: 32px; border-radius: 12px;"></div>
+        <div class="skeleton-box" style="width: 190px; height: 22px; border-radius: 999px;"></div>
+      </div>
+    </div>
+
+    <!-- Active Study Deck -->
+    <div id="app" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="header">
+        <div class="header-badges">
+          <span id="card-type" class="badge badge-type">noun</span>
+          <span id="card-overdue" class="badge badge-overdue hidden">Overdue</span>
+        </div>
+        <div class="header-right">
+          <button id="hide-answer-btn" type="button" class="btn-hide-answer hidden" onclick="hideAnswer()" aria-label="Hide answer and show navigation" title="Hide answer (Esc)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Hide</span>
+          </button>
+          <div id="progress">1 / 10</div>
+        </div>
+      </div>
+
+      <div id="card-stage" class="card-stage">
+        <div class="card-stack-layer stack-back-2" aria-hidden="true"></div>
+        <div class="card-stack-layer stack-back-1" aria-hidden="true"></div>
+        <div id="swipe-stamp" class="swipe-stamp" aria-hidden="true"></div>
+        <div class="scroll-wrap scroll-rounded" style="--scroll-fade-bg: var(--scroll-fade-card);">
+          <div id="flashcard" class="card" onclick="revealAnswer()">
+            <div id="reveal-countdown-bar" class="reveal-countdown-bar hidden" aria-hidden="true">
+              <div id="reveal-countdown-fill" class="reveal-countdown-fill"></div>
+            </div>
+            <div id="reveal-countdown" class="reveal-countdown hidden" aria-live="off" aria-label="Auto-reveal countdown">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 14"></polyline>
+              </svg>
+              <span id="reveal-countdown-text">10s</span>
+            </div>
+            <div class="card-front">
+              <div id="english-word" class="prompt-word">city</div>
+              <div id="card-stats" class="sub-meta">Avg score: 0 · Last visit: Never</div>
+            </div>
+
+            <div id="reveal-hint" class="reveal-hint" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>Tap card to reveal</span>
+            </div>
+
+            <div id="answer-box" class="answer-section hidden">
+              <div id="hero-answer-btn" class="hero-answer" title="Tap to listen (R)" onclick="event.stopPropagation(); speakPrimaryWord();">
+                <div class="norsk-row">
+                  <div id="norsk-word" class="norsk-word">en by</div>
+                  <span id="primary-speak-pill" class="speak-pill" aria-hidden="true"></span>
+                </div>
+                <div id="ipa-text" class="ipa-pill hidden"></div>
+                <div id="cat-tag" class="cat-tag hidden"></div>
+              </div>
+
+              <div id="word-rate-bar" class="word-rate-bar" onclick="event.stopPropagation();">
+                <div class="word-rate-summary">
+                  <button type="button" id="word-rate-toggle" class="word-rate-toggle" onclick="toggleWordRateDrawer()" aria-expanded="false" aria-controls="word-rate-drawer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 14l4-4"></path>
+                      <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+                    </svg>
+                    <span class="word-rate-label">Speed</span>
+                    <span id="word-rate-badge" class="word-rate-badge">Default (1.00x)</span>
+                    <svg class="word-rate-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                  <button type="button" id="word-rate-reset" class="word-rate-reset hidden" title="Reset to default speed" onclick="resetWordRate()">Reset</button>
+                </div>
+
+                <div id="word-rate-drawer" class="word-rate-drawer hidden">
+                  <div class="word-rate-presets">
+                    <button type="button" class="rate-step-btn" onclick="stepWordRate(-0.05)" aria-label="Slower">−</button>
+                    <button type="button" class="rate-preset-btn" data-rate="0.75" onclick="setWordRatePreset(0.75)">0.75x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="0.85" onclick="setWordRatePreset(0.85)">0.85x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="1" onclick="setWordRatePreset(1)">1.0x</button>
+                    <button type="button" class="rate-preset-btn" data-rate="1.25" onclick="setWordRatePreset(1.25)">1.25x</button>
+                    <button type="button" class="rate-step-btn" onclick="stepWordRate(0.05)" aria-label="Faster">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="details-list" class="forms-grid"></div>
+              <div id="example-list" style="width:100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ready to Start Gate (ensures iOS Safari audio unlocks on tap) -->
+    <div id="study-start" class="done-card start-card hidden" role="button" tabindex="0"
+         onclick="startStudySession()"
+         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); startStudySession(); }"
+         aria-label="Start study session">
+      <div class="start-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="8 5 20 12 8 19 8 5"></polygon>
+        </svg>
+      </div>
+      <div class="start-title">Tap to start</div>
+      <p id="study-start-msg" class="start-subtitle">Your cards are ready</p>
+    </div>
+
+    <!-- Session Complete -->
+    <div id="done" class="done-card hidden" role="button" tabindex="-1" aria-disabled="true"
+         onclick="handleDoneCardTap(event)"
+         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleDoneCardTap(event); }"
+         aria-label="Study next batch">
+      <div id="done-spinner" class="spinner-lg"></div>
+      <div id="done-check" class="done-icon hidden">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 800;">Session Complete</h3>
+      <p id="done-msg" style="margin: 0; font-size: 13px; color: #64748b; max-width: 260px; line-height: 1.45;">Saving final responses...</p>
+    </div>
+  </div>
+      <!-- Paragraph Reader View -->
+  <div id="view-read" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <div class="read-shell">
+      <div class="read-container">
+        <section id="read-home-panel" class="read-pane read-saved-panel is-visible" aria-labelledby="read-saved-heading">
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-saved-heading">Texts</h2>
+              <p id="read-saved-count" class="read-saved-sub" aria-live="polite"></p>
+            </div>
+            <button type="button" id="read-add-btn" class="btn-add-word" aria-label="Add new text">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              Add
+            </button>
+          </header>
+          <div id="read-saved-list" class="read-saved-list"></div>
+        </section>
+
+        <section id="read-reader-panel" class="read-pane" aria-labelledby="read-reader-title" inert>
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-reader-title" tabindex="-1"></h2>
+              <span id="read-stats-pill" class="read-stats-pill">
+                <span class="read-stats-dot" aria-hidden="true"></span>
+                <span id="read-stats-text" role="status"></span>
+              </span>
+            </div>
+            <button type="button" id="read-close-btn" class="btn-sheet-close" aria-label="Close" title="Close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18"></path>
+              </svg>
+            </button>
+          </header>
+          <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text">
+            <div id="read-page-viewport" class="read-page-viewport">
+              <div id="read-paragraph" class="read-paragraph"></div>
+            </div>
+          </div>
+          <nav id="read-pagination" class="read-pagination hidden" aria-label="Reading pages">
+            <button type="button" id="read-prev-page" class="btn-read-chip" aria-label="Previous page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+            </button>
+            <span id="read-page-count" class="read-saved-sub" role="status"></span>
+            <button type="button" id="read-next-page" class="btn-read-chip" aria-label="Next page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </nav>
+        </section>
+        <div id="read-toast" class="read-toast toast-info hidden" role="status"></div>
+      </div>
+
+      <dialog id="read-word-menu" aria-label="Word actions">
+        <div class="read-word-actions">
+          <button type="button" class="btn-read-chip" data-action="add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add word
+          </button>
+          <button type="button" class="btn-read-chip" data-action="context">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h6m8-5v8m-4-4h8"/></svg>
+            Add with context
+          </button>
+          <button type="button" class="btn-read-chip" data-action="speak">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-5 4H2v6h4l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+            Read sentence
+          </button>
+        </div>
+      </dialog>
+
+      <div id="read-match-picker-modal" class="read-match-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" onclick="if (event.target === this) closeReadMatchPicker();">
+        <div class="read-match-picker-dialog">
+          <div class="read-save-dialog-head">
+            <div class="read-match-picker-heading">
+              <div id="read-match-picker-title" class="read-save-dialog-title">Choose a card</div>
+              <div id="read-match-picker-sub" class="read-match-picker-sub"></div>
+            </div>
+            <span id="read-match-picker-count" class="read-word-count-pill">2 matches</span>
+          </div>
+          <div id="read-match-picker-list" class="read-match-picker-list" role="listbox" aria-label="Matching cards"></div>
+          <div class="read-save-actions">
+            <button type="button" class="btn-read-modal btn-read-modal-cancel" onclick="closeReadMatchPicker()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Height Study Card Overlay (Identical to Study View card — swipe to unfold/rate, hold to close) -->
+      <div id="read-study-sheet" class="study-card-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="read-study-prompt">
+        <div class="header" style="margin-bottom: 8px;">
+          <div class="header-badges">
+            <span id="read-study-type" class="badge badge-type">noun</span>
+            <span id="read-study-overdue" class="badge badge-overdue hidden">Overdue</span>
+            <button type="button" id="read-study-switcher" class="read-study-switcher hidden"
+                    onclick="openReadMatchPickerFromStudy()" title="Choose matching card">1 / 2</button>
+          </div>
+          <div id="read-study-context" class="read-study-context hidden"></div>
+        </div>
+
+        <div id="read-card-stage" class="card-stage">
+          <div id="read-study-swipe-stamp" class="swipe-stamp" aria-hidden="true"></div>
+          <div class="scroll-wrap scroll-rounded" style="--scroll-fade-bg: var(--scroll-fade-card);">
+            <div id="read-study-card" class="card" onclick="revealReadStudyAnswer()">
+              <div id="read-reveal-countdown-bar" class="reveal-countdown-bar hidden" aria-hidden="true">
+                <div id="read-reveal-countdown-fill" class="reveal-countdown-fill"></div>
+              </div>
+              <div id="read-reveal-countdown" class="reveal-countdown hidden" aria-live="off" aria-label="Auto-reveal countdown">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15 14"></polyline>
+                </svg>
+                <span id="read-reveal-countdown-text">10s</span>
+              </div>
+
+              <div class="card-front">
+                <div id="read-study-prompt" class="prompt-word"></div>
+                <div id="read-study-stats" class="sub-meta"></div>
+              </div>
+
+              <div id="read-study-reveal-hint" class="reveal-hint" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span>Tap or swipe down · Hold to close</span>
+              </div>
+
+              <div id="read-study-answer" class="answer-section hidden">
+                <div id="read-study-hero" class="hero-answer" title="Tap to listen (R)" onclick="event.stopPropagation(); speakReadStudyPrimary();">
+                  <div class="norsk-row">
+                    <div id="read-study-no" class="norsk-word"></div>
+                    <span id="read-study-speak-pill" class="speak-pill" aria-hidden="true"></span>
+                  </div>
+                  <div id="read-study-ipa" class="ipa-pill hidden"></div>
+                  <div id="read-study-cat" class="cat-tag hidden"></div>
+                </div>
+
+                <div id="read-word-rate-bar" class="word-rate-bar" onclick="event.stopPropagation();">
+                  <div class="word-rate-summary">
+                    <button type="button" id="read-word-rate-toggle" class="word-rate-toggle" onclick="toggleReadWordRateDrawer()" aria-expanded="false" aria-controls="read-word-rate-drawer">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 14l4-4"></path>
+                        <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+                      </svg>
+                      <span class="word-rate-label">Speed</span>
+                      <span id="read-word-rate-badge" class="word-rate-badge">Default (1.00x)</span>
+                      <svg class="word-rate-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+                    <button type="button" id="read-word-rate-reset" class="word-rate-reset hidden" title="Reset to default speed" onclick="resetReadWordRate()">Reset</button>
+                  </div>
+
+                  <div id="read-word-rate-drawer" class="word-rate-drawer hidden">
+                    <div class="word-rate-presets">
+                      <button type="button" class="rate-step-btn" onclick="stepReadWordRate(-0.05)" aria-label="Slower">−</button>
+                      <button type="button" class="rate-preset-btn" data-rate="0.75" onclick="setReadWordRatePreset(0.75)">0.75x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="0.85" onclick="setReadWordRatePreset(0.85)">0.85x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="1" onclick="setReadWordRatePreset(1)">1.0x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="1.25" onclick="setReadWordRatePreset(1.25)">1.25x</button>
+                      <button type="button" class="rate-step-btn" onclick="stepReadWordRate(0.05)" aria-label="Faster">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="read-study-forms" class="forms-grid"></div>
+                <div id="read-study-examples" style="width:100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+      <!-- All Words Browser View -->
+  <div id="view-words" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+    <div class="words-shell">
+      <div class="words-container">
+        <div class="words-toolbar">
+          <div class="words-search-wrap">
+            <svg class="words-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="words-search-input" type="search" placeholder="Search words..."
+                   autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+                   oninput="onWordsSearchInput()" />
+            <button type="button" id="words-search-clear" class="words-search-clear hidden"
+                    onclick="clearWordsSearch()" aria-label="Clear search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <button type="button" id="words-refresh-btn" class="btn-words-icon"
+                  onclick="refreshWordsList()" aria-label="Refresh words" title="Refresh">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+          </button>
+          <button type="button" class="btn-add-word" onclick="openAddWordSheet()" aria-label="Add new word">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add</span>
+          </button>
+        </div>
+
+        <div id="words-filter-bar" class="words-filter-bar" role="tablist" aria-label="Filter by category">
+          <button type="button" class="words-filter-pill filter-chip-all" data-cat="all" role="tab" aria-selected="true" onclick="setWordsCategoryFilter('all')">All</button>
+          <button type="button" class="words-filter-pill" data-cat="noun" role="tab" aria-selected="false" onclick="setWordsCategoryFilter('noun')">Nouns</button>
+          <button type="button" class="words-filter-pill" data-cat="verb" role="tab" aria-selected="false" onclick="setWordsCategoryFilter('verb')">Verbs</button>
+          <button type="button" class="words-filter-pill" data-cat="adjective" role="tab" aria-selected="false" onclick="setWordsCategoryFilter('adjective')">Adj</button>
+          <button type="button" class="words-filter-pill" data-cat="misc" role="tab" aria-selected="false" onclick="setWordsCategoryFilter('misc')">Misc</button>
+        </div>
+
+        <div class="words-meta-bar">
+          <span id="words-count-label" class="words-count-label"><span class="skeleton-box" style="display:inline-block; width:112px; height:12px; border-radius:999px; vertical-align:middle;"></span></span>
+          <span class="words-tap-hint">Tap for details</span>
+        </div>
+
+        <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
+          <div id="all-words-list" class="words-list"></div>
+        </div>
+
+        <div id="words-pager" class="words-pager hidden">
+          <button type="button" id="words-prev-btn" class="btn-pager" onclick="changeWordsPage(-1)" disabled aria-label="Previous page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Prev</span>
+          </button>
+          <span id="words-page-info" class="words-page-info">1 / 1</span>
+          <button type="button" id="words-next-btn" class="btn-pager" onclick="changeWordsPage(1)" disabled aria-label="Next page">
+            <span>Next</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Height Word Detail Overlay (Always unfolded, read-only — hold to close) -->
+      <div id="word-detail-sheet" class="study-card-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="word-detail-en">
+        <div class="header" style="margin-bottom: 8px;">
+          <div class="header-badges">
+            <span id="word-detail-type" class="badge badge-type">noun</span>
+            <span id="word-detail-overdue" class="badge badge-overdue hidden">Overdue</span>
+          </div>
+          <span class="word-detail-close-hint" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span>Hold to close</span>
+          </span>
+        </div>
+
+        <div id="word-detail-stage" class="card-stage">
+          <div id="word-detail-swipe-stamp" class="swipe-stamp" aria-hidden="true"></div>
+          <div class="scroll-wrap scroll-rounded" style="--scroll-fade-bg: var(--scroll-fade-card);">
+            <div id="word-detail-card" class="card is-revealed">
+              <div class="card-front">
+                <div id="word-detail-en" class="prompt-word"></div>
+                <div id="word-detail-stats" class="sub-meta"></div>
+              </div>
+
+              <div class="answer-section">
+                <div id="word-detail-hero" class="hero-answer" title="Tap to listen (R)" onclick="event.stopPropagation(); speakWordDetailPrimary();">
+                  <div class="norsk-row">
+                    <div id="word-detail-no" class="norsk-word"></div>
+                    <span id="word-detail-speak-pill" class="speak-pill" aria-hidden="true"></span>
+                  </div>
+                  <div id="word-detail-ipa" class="ipa-pill hidden"></div>
+                  <div id="word-detail-cat" class="cat-tag hidden"></div>
+                </div>
+
+                <div id="words-word-rate-bar" class="word-rate-bar" onclick="event.stopPropagation();">
+                  <div class="word-rate-summary">
+                    <button type="button" id="words-word-rate-toggle" class="word-rate-toggle" onclick="toggleWordsWordRateDrawer()" aria-expanded="false" aria-controls="words-word-rate-drawer">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 14l4-4"></path>
+                        <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+                      </svg>
+                      <span class="word-rate-label">Speed</span>
+                      <span id="words-word-rate-badge" class="word-rate-badge">Default (1.00x)</span>
+                      <svg class="word-rate-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+                    <button type="button" id="words-word-rate-reset" class="word-rate-reset hidden" title="Reset to default speed" onclick="resetWordsWordRate()">Reset</button>
+                  </div>
+
+                  <div id="words-word-rate-drawer" class="word-rate-drawer hidden">
+                    <div class="word-rate-presets">
+                      <button type="button" class="rate-step-btn" onclick="stepWordsWordRate(-0.05)" aria-label="Slower">−</button>
+                      <button type="button" class="rate-preset-btn" data-rate="0.75" onclick="setWordsWordRatePreset(0.75)">0.75x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="0.85" onclick="setWordsWordRatePreset(0.85)">0.85x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="1" onclick="setWordsWordRatePreset(1)">1.0x</button>
+                      <button type="button" class="rate-preset-btn" data-rate="1.25" onclick="setWordsWordRatePreset(1.25)">1.25x</button>
+                      <button type="button" class="rate-step-btn" onclick="stepWordsWordRate(0.05)" aria-label="Faster">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="word-detail-forms" class="forms-grid"></div>
+                <div id="word-detail-examples" style="width:100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <section id="view-achievements" class="achievements-view hidden" role="tabpanel" aria-labelledby="tab-achievements">
+      <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
+        <div class="panel-container achievements-panel">
+          <h1>Achievements</h1>
+          <p id="achievements-status" class="achievement-status" role="status">Loading progress…</p>
+          <div id="achievements-content" class="achievement-content hidden">
+            <section class="achievement-streak" aria-labelledby="achievement-streak-title">
+              <div class="achievement-streak-summary">
+                <div>
+                  <h2 id="achievement-streak-title">Current streak</h2>
+                  <p id="achievement-current-streak" class="achievement-current-streak"></p>
+                </div>
+                <div class="achievement-best">
+                  <span>Longest streak</span>
+                  <strong id="achievement-longest-streak"></strong>
+                </div>
+              </div>
+              <button id="achievement-calendar-open" type="button" class="achievement-calendar-open" aria-haspopup="dialog" aria-controls="achievement-calendar">
+                <span class="achievement-calendar-link">Calendar <span aria-hidden="true">›</span></span>
+                <span id="achievement-recent-days" class="achievement-recent-days" aria-hidden="true"></span>
+              </button>
+            </section>
+            <section class="settings-card achievement-challenge" aria-labelledby="achievement-challenge-title">
+              <div class="achievement-challenge-heading">
+                <h2 id="achievement-challenge-title">Today’s challenge</h2>
+                <span id="achievement-completed" class="achievement-completed hidden" role="status">Complete</span>
+              </div>
+              <div class="achievement-goal">
+                <div class="achievement-goal-label">
+                  <label for="achievement-added-progress">Learned</label>
+                  <span id="achievement-added-count"></span>
+                </div>
+                <progress id="achievement-added-progress"></progress>
+              </div>
+              <div class="achievement-goal">
+                <div class="achievement-goal-label">
+                  <label for="achievement-reviewed-progress">Reviewed</label>
+                  <span id="achievement-reviewed-count"></span>
+                </div>
+                <progress id="achievement-reviewed-progress"></progress>
+              </div>
+            </section>
+            <section class="settings-card achievement-statistics" aria-labelledby="achievement-statistics-title">
+              <h2 id="achievement-statistics-title">Statistics</h2>
+              <div id="achievement-statistics-ranges" class="achievement-statistics-ranges" role="group" aria-label="Statistics date range">
+                <button type="button" data-range="1w" aria-pressed="true" aria-label="Last 7 days">1W</button>
+                <button type="button" data-range="1m" aria-pressed="false" aria-label="Last month">1M</button>
+                <button type="button" data-range="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
+                <button type="button" data-range="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
+                <button type="button" data-range="1y" aria-pressed="false" aria-label="Last year">1Y</button>
+                <button type="button" data-range="custom" aria-pressed="false" aria-haspopup="dialog" aria-controls="achievement-statistics-custom">Custom</button>
+              </div>
+              <div id="achievement-statistics-results" aria-live="polite" aria-atomic="true">
+                <p id="achievement-statistics-period" class="achievement-statistics-period"></p>
+                <table class="achievement-statistics-table" aria-label="Daily word activity">
+                  <thead>
+                    <tr><th scope="col">Activity</th><th scope="col">Mean</th><th scope="col">Median</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Reviewed</th>
+                      <td id="achievement-statistics-reviewed-mean"></td>
+                      <td id="achievement-statistics-reviewed-median"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Learned</th>
+                      <td id="achievement-statistics-added-mean"></td>
+                      <td id="achievement-statistics-added-median"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="achievement-statistics-note">Mean and median are per day. Days without recorded activity count as zero.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+      <dialog id="achievement-calendar" class="achievement-calendar" aria-labelledby="achievement-calendar-title">
+        <div class="achievement-calendar-header">
+          <h2 id="achievement-calendar-title">Streak calendar</h2>
+          <form method="dialog">
+            <button type="submit" class="achievement-calendar-button" aria-label="Close calendar" autofocus>×</button>
+          </form>
+        </div>
+        <div class="achievement-calendar-stats">
+          <div><span>Current streak</span><strong id="calendar-current-streak"></strong></div>
+          <div><span>Longest streak</span><strong id="calendar-longest-streak"></strong></div>
+        </div>
+        <div class="achievement-calendar-controls">
+          <button id="achievement-calendar-prev" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
+          <h3 id="achievement-calendar-month" aria-live="polite"></h3>
+          <button id="achievement-calendar-next" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
+        </div>
+        <table id="achievement-calendar-grid" class="achievement-calendar-grid achievement-streak-grid" aria-labelledby="achievement-calendar-month">
+          <thead><tr id="achievement-calendar-weekdays"></tr></thead>
+          <tbody id="achievement-calendar-dates"></tbody>
+        </table>
+        <div id="achievement-calendar-selection" class="achievement-calendar-selection" role="status">
+          <time id="calendar-study-date"></time>
+          <dl class="achievement-calendar-counts">
+            <div><dt>Learned</dt><dd id="calendar-learned-count"></dd></div>
+            <div><dt>Reviewed</dt><dd id="calendar-reviewed-count"></dd></div>
+          </dl>
+          <p id="calendar-study-note"></p>
+        </div>
+      </dialog>
+      <dialog id="achievement-statistics-custom" class="achievement-calendar achievement-date-picker" aria-labelledby="achievement-date-picker-title">
+        <div class="achievement-calendar-header">
+          <h2 id="achievement-date-picker-title">Custom range</h2>
+          <form method="dialog">
+            <button type="submit" class="achievement-calendar-button" aria-label="Close date picker">×</button>
+          </form>
+        </div>
+        <div id="achievement-date-picker-endpoints" class="achievement-date-picker-endpoints" role="group" aria-label="Date range endpoints">
+          <button type="button" data-endpoint="start" aria-pressed="true" autofocus>
+            <span>Start date</span><strong></strong>
+          </button>
+          <button type="button" data-endpoint="end" aria-pressed="false">
+            <span>End date</span><strong></strong>
+          </button>
+        </div>
+        <div class="achievement-calendar-controls">
+          <button id="achievement-date-picker-prev" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
+          <h3 id="achievement-date-picker-month" aria-live="polite"></h3>
+          <button id="achievement-date-picker-next" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
+        </div>
+        <table id="achievement-date-picker-grid" class="achievement-calendar-grid" aria-labelledby="achievement-date-picker-month">
+          <thead><tr id="achievement-date-picker-weekdays"></tr></thead>
+          <tbody id="achievement-date-picker-days"></tbody>
+        </table>
+        <footer class="achievement-date-picker-footer">
+          <button id="achievement-date-picker-apply" type="button">Apply range</button>
+        </footer>
+      </dialog>
+    </section>
+    <div id="view-settings" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+  <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
+    <div class="panel-container">
+
+      <!-- General Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-general">
+        <h2 id="settings-heading-general" class="settings-section-title">General</h2>
+        <div class="settings-card">
+
+          <!-- Theme -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-indigo" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Theme</span>
+                  <span class="setting-desc">Follow system setting or choose manually</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="theme-mode" value="system" />
+            <div id="theme-mode-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Theme">
+              <button type="button" class="seg-btn active" data-value="system" role="radio" aria-checked="true" onclick="selectThemeMode('system')">System</button>
+              <button type="button" class="seg-btn" data-value="light" role="radio" aria-checked="false" onclick="selectThemeMode('light')">Light</button>
+              <button type="button" class="seg-btn" data-value="dark" role="radio" aria-checked="false" onclick="selectThemeMode('dark')">Dark</button>
+            </div>
+          </div>
+
+          <!-- Animation speed -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-indigo" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Animation speed</span>
+                  <span class="setting-desc">Card and UI transition pacing</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="anim-speed" value="default" />
+            <div id="anim-speed-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Animation speed">
+              <button type="button" class="seg-btn" data-value="slow" role="radio" aria-checked="false" onclick="selectAnimSpeed('slow')">Slow</button>
+              <button type="button" class="seg-btn active" data-value="default" role="radio" aria-checked="true" onclick="selectAnimSpeed('default')">Default</button>
+              <button type="button" class="seg-btn" data-value="fast" role="radio" aria-checked="false" onclick="selectAnimSpeed('fast')">Fast</button>
+            </div>
+          </div>
+
+          <!-- Swipe to rate -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-indigo" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Swipe to rate</span>
+                  <span class="setting-desc">↑ Easy · ↓ Again · ← Hard · → Good</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="swipe-enabled" value="on" />
+            <div id="swipe-enabled-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Swipe to rate">
+              <button type="button" class="seg-btn" data-value="off" role="radio" aria-checked="false" onclick="selectToggle('swipe-enabled', 'off')">Off</button>
+              <button type="button" class="seg-btn active" data-value="on" role="radio" aria-checked="true" onclick="selectToggle('swipe-enabled', 'on')">On</button>
+            </div>
+          </div>
+
+          <!-- Breeze sound -->
+          <div id="swipe-sound-row" class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-emerald" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.59 4.59A2 2 0 1 1 11 8H2"></path>
+                    <path d="M12.59 19.41A2 2 0 1 0 14 16H2"></path>
+                    <path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Breeze sound</span>
+                  <span class="setting-desc">Play breeze effect when swiping cards</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="swipe-sound" value="on" />
+            <div id="swipe-sound-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Breeze sound">
+              <button type="button" class="seg-btn" data-value="off" role="radio" aria-checked="false" onclick="selectToggle('swipe-sound', 'off')">Off</button>
+              <button type="button" class="seg-btn active" data-value="on" role="radio" aria-checked="true" onclick="selectToggle('swipe-sound', 'on')">On</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Read Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-read">
+        <h2 id="settings-heading-read" class="settings-section-title">Read</h2>
+        <div class="settings-card">
+
+          <!-- Phrase length -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16"></path>
+                    <path d="M4 12h12"></path>
+                    <path d="M4 17h8"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Phrase length</span>
+                  <span class="setting-desc">Max words matched together in Read tab</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="read-max-phrase-len" value="3" />
+            <div id="read-max-phrase-len-segmented" class="setting-segmented cols-4" role="radiogroup" aria-label="Phrase length">
+              <button type="button" class="seg-btn" data-value="1" role="radio" aria-checked="false" onclick="selectReadMaxPhraseLen('1')">1</button>
+              <button type="button" class="seg-btn" data-value="2" role="radio" aria-checked="false" onclick="selectReadMaxPhraseLen('2')">2</button>
+              <button type="button" class="seg-btn active" data-value="3" role="radio" aria-checked="true" onclick="selectReadMaxPhraseLen('3')">3</button>
+              <button type="button" class="seg-btn" data-value="4" role="radio" aria-checked="false" onclick="selectReadMaxPhraseLen('4')">4</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title" id="read-layout-label">Reading layout</span>
+                  <span class="setting-desc">Scroll vertically or swipe between pages</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="read-layout" value="continuous">
+            <div id="read-layout-segmented" class="setting-segmented cols-2" role="radiogroup" aria-labelledby="read-layout-label">
+              <button type="button" class="seg-btn active" data-value="continuous" role="radio" aria-checked="true" onclick="selectReadOption('read-layout', 'continuous')">Continuous</button>
+              <button type="button" class="seg-btn" data-value="paginated" role="radio" aria-checked="false" onclick="selectReadOption('read-layout', 'paginated')">Paginated</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 5l6 14M6 15h8M17 10h4m-2-2v11"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title" id="read-font-label">Font</span>
+                  <span class="setting-desc" id="read-font-description">System uses the same font as the rest of the app</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="read-font" value="system">
+            <div id="read-font-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="read-font-label" aria-describedby="read-font-description">
+              <button type="button" class="seg-btn active" data-value="system" role="radio" aria-checked="true" onclick="selectReadOption('read-font', 'system')">System</button>
+              <button type="button" class="seg-btn" data-value="serif" role="radio" aria-checked="false" onclick="selectReadOption('read-font', 'serif')">Serif</button>
+              <button type="button" class="seg-btn" data-value="mono" role="radio" aria-checked="false" onclick="selectReadOption('read-font', 'mono')">Mono</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l4-10 4 10M5 15h4M13 18l4-12 4 12m-6-4h4"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title" id="read-font-size-label">Text size</span>
+                  <span class="setting-desc" id="read-font-size-description">Medium is the default. Larger sizes fit fewer words per page.</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="read-font-size" value="17">
+            <div id="read-font-size-segmented" class="setting-segmented cols-4" role="radiogroup" aria-labelledby="read-font-size-label" aria-describedby="read-font-size-description">
+              <button type="button" class="seg-btn" data-value="15" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '15')">Small</button>
+              <button type="button" class="seg-btn active" data-value="17" role="radio" aria-checked="true" onclick="selectReadOption('read-font-size', '17')">Medium</button>
+              <button type="button" class="seg-btn" data-value="20" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '20')">Large</button>
+              <button type="button" class="seg-btn" data-value="24" role="radio" aria-checked="false" onclick="selectReadOption('read-font-size', '24')">XL</button>
+            </div>
+          </div>
+
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
+                  <span class="setting-desc">How soon a hold opens word actions or closes a study card</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="read-hold-speed" value="normal" />
+            <div id="read-hold-speed-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="read-hold-speed-label">
+              <button type="button" class="seg-btn" data-value="fast" role="radio" aria-checked="false" onclick="selectReadHoldSpeed('fast')">Fast</button>
+              <button type="button" class="seg-btn active" data-value="normal" role="radio" aria-checked="true" onclick="selectReadHoldSpeed('normal')">Normal</button>
+              <button type="button" class="seg-btn" data-value="slow" role="radio" aria-checked="false" onclick="selectReadHoldSpeed('slow')">Slow</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Card Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-card">
+        <h2 id="settings-heading-card" class="settings-section-title">Card</h2>
+        <div class="settings-card">
+
+          <!-- Cards per session -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="5" width="14" height="16" rx="3"></rect>
+                    <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Cards per session</span>
+                  <span class="setting-desc">Due cards loaded in each batch</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="card-limit" value="10" />
+            <div id="card-limit-segmented" class="setting-segmented cols-5" role="radiogroup" aria-label="Cards per session">
+              <button type="button" class="seg-btn" data-value="5" role="radio" aria-checked="false" onclick="selectCardLimit('5')">5</button>
+              <button type="button" class="seg-btn active" data-value="10" role="radio" aria-checked="true" onclick="selectCardLimit('10')">10</button>
+              <button type="button" class="seg-btn" data-value="20" role="radio" aria-checked="false" onclick="selectCardLimit('20')">20</button>
+              <button type="button" class="seg-btn" data-value="50" role="radio" aria-checked="false" onclick="selectCardLimit('50')">50</button>
+              <button type="button" class="seg-btn" data-value="9999" role="radio" aria-checked="false" onclick="selectCardLimit('9999')">All</button>
+            </div>
+          </div>
+
+          <!-- Auto-reveal timer -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-amber" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="13" r="8"></circle>
+                    <path d="M12 9v4l2.5 1.5"></path>
+                    <path d="M9 2h6"></path>
+                    <path d="M12 2v3"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Auto-reveal timer</span>
+                  <span class="setting-desc">Automatically reveal card after countdown</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="reveal-timer" value="0" />
+            <div id="reveal-timer-segmented" class="setting-segmented cols-5" role="radiogroup" aria-label="Auto-reveal timer">
+              <button type="button" class="seg-btn active" data-value="0" role="radio" aria-checked="true" onclick="selectRevealTimer('0')">Off</button>
+              <button type="button" class="seg-btn" data-value="5" role="radio" aria-checked="false" onclick="selectRevealTimer('5')">5s</button>
+              <button type="button" class="seg-btn" data-value="10" role="radio" aria-checked="false" onclick="selectRevealTimer('10')">10s</button>
+              <button type="button" class="seg-btn" data-value="15" role="radio" aria-checked="false" onclick="selectRevealTimer('15')">15s</button>
+              <button type="button" class="seg-btn" data-value="20" role="radio" aria-checked="false" onclick="selectRevealTimer('20')">20s</button>
+            </div>
+          </div>
+
+          <!-- Card front language -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m5 8 6 6"></path>
+                    <path d="m4 14 6-6 2-3"></path>
+                    <path d="M2 5h12"></path>
+                    <path d="M7 2h1"></path>
+                    <path d="m22 22-5-10-5 10"></path>
+                    <path d="M14 18h6"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Card front</span>
+                  <span class="setting-desc">Language shown on card front in study</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="card-front-mode" value="english" />
+            <div id="card-front-mode-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Card front language">
+              <button type="button" class="seg-btn active" data-value="english" role="radio" aria-checked="true" onclick="selectCardFrontMode('english')">English</button>
+              <button type="button" class="seg-btn" data-value="norwegian" role="radio" aria-checked="false" onclick="selectCardFrontMode('norwegian')">Norwegian</button>
+              <button type="button" class="seg-btn" data-value="mixed" role="radio" aria-checked="false" onclick="selectCardFrontMode('mixed')">Mixed</button>
+            </div>
+            <div id="card-front-mixed-row" class="hidden" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+              <span class="custom-timer-label">Norwegian share</span>
+              <input type="hidden" id="norsk-front-percent" value="30" />
+              <div id="norsk-front-percent-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Norwegian share">
+                <button type="button" class="seg-btn active" data-value="30" role="radio" aria-checked="true" onclick="selectMixedNorskPercent('30')">30%</button>
+                <button type="button" class="seg-btn" data-value="50" role="radio" aria-checked="false" onclick="selectMixedNorskPercent('50')">50%</button>
+                <button type="button" class="seg-btn" data-value="70" role="radio" aria-checked="false" onclick="selectMixedNorskPercent('70')">70%</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Audio & Speech Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-audio">
+        <h2 id="settings-heading-audio" class="settings-section-title">Audio &amp; Speech</h2>
+        <div class="settings-card">
+
+          <!-- Auto-speak answer -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Auto-speak answer</span>
+                  <span class="setting-desc">Read Norwegian aloud when revealed</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="auto-speak" value="on" />
+            <div id="auto-speak-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Auto-speak answer">
+              <button type="button" class="seg-btn" data-value="off" role="radio" aria-checked="false" onclick="selectToggle('auto-speak', 'off')">Off</button>
+              <button type="button" class="seg-btn active" data-value="on" role="radio" aria-checked="true" onclick="selectToggle('auto-speak', 'on')">On</button>
+            </div>
+          </div>
+
+          <!-- Browser text-to-speech -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-amber" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Browser voice first</span>
+                  <span class="setting-desc">Fallback to Google Translate if unavailable</span>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="browser-tts" value="off" />
+            <div id="browser-tts-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Browser voice first">
+              <button type="button" class="seg-btn active" data-value="off" role="radio" aria-checked="true" onclick="selectToggle('browser-tts', 'off')">Off</button>
+              <button type="button" class="seg-btn" data-value="on" role="radio" aria-checked="false" onclick="selectToggle('browser-tts', 'on')">On</button>
+            </div>
+          </div>
+
+          <!-- Default audio speed -->
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-emerald" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 14l4-4"></path>
+                    <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Default audio speed</span>
+                  <span class="setting-desc">Applied unless customized per word</span>
+                </div>
+              </div>
+              <span id="default-rate-badge" class="rate-badge">1.00x</span>
+            </div>
+            <div class="slider-control">
+              <input type="range" id="default-rate" class="rate-slider" min="0.5" max="1.5" step="0.05" value="1"
+                     oninput="onDefaultRateInput(this.value)" onchange="onDefaultRateChange(this.value)" />
+            </div>
+            <div id="default-rate-ticks" class="rate-ticks" aria-label="Quick audio speed presets">
+              <button type="button" class="rate-tick-btn" data-rate="0.5" onclick="setDefaultRatePreset(0.5)">0.5x</button>
+              <button type="button" class="rate-tick-btn" data-rate="0.75" onclick="setDefaultRatePreset(0.75)">0.75x</button>
+              <button type="button" class="rate-tick-btn active" data-rate="1" onclick="setDefaultRatePreset(1)">1.0x</button>
+              <button type="button" class="rate-tick-btn" data-rate="1.25" onclick="setDefaultRatePreset(1.25)">1.25x</button>
+              <button type="button" class="rate-tick-btn" data-rate="1.5" onclick="setDefaultRatePreset(1.5)">1.5x</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- AI Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-ai">
+        <h2 id="settings-heading-ai" class="settings-section-title">AI</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-amber" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Gemini API key</span>
+                  <span class="setting-desc">Optional for auto-fill. Saved on this device.</span>
+                </div>
+              </div>
+              <span id="gemini-key-status-dot" class="api-status-dot checking" aria-label="Checking API key" title="Checking API key"></span>
+            </div>
+            <p id="gemini-key-help" class="setting-desc gemini-key-help">
+              Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio’s API Keys page</a>
+              and sign in with your Google account. Copy an existing key or choose <strong>Create API key</strong>.
+              Paste the key below and select <strong>Submit</strong>.
+            </p>
+            <div class="archive-controls">
+              <input type="password" id="gemini-key-input" class="archive-input" placeholder="Paste new Gemini API key" aria-label="Gemini API key" aria-describedby="gemini-key-help" autocomplete="off" spellcheck="false" />
+              <button type="button" id="gemini-key-btn" class="btn-archive" onclick="handleRotateGeminiKey()">Submit</button>
+            </div>
+            <div id="gemini-key-toast" class="toast hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="settings-heading-daily-challenge">
+        <h2 id="settings-heading-daily-challenge" class="settings-section-title">Daily Challenge</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span id="daily-word-goal-label" class="setting-title">New words to add</span>
+                  <span class="setting-desc">Reach both goals on the same day to extend your streak. Goal changes apply to today until it’s complete.</span>
+                </div>
+              </div>
+            </div>
+            <input id="daily-word-goal" type="hidden" value="3">
+            <div id="daily-word-goal-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="daily-word-goal-label">
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-value="3" onclick="selectDailyGoal('daily-word-goal', 3)">3</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="4" onclick="selectDailyGoal('daily-word-goal', 4)">4</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="5" onclick="selectDailyGoal('daily-word-goal', 5)">5</button>
+            </div>
+          </div>
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5 9a7 7 0 0 1 12-2l3 5M4 12l3 5a7 7 0 0 0 12-2"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span id="daily-review-goal-label" class="setting-title">Words to review</span>
+                  <span class="setting-desc">Each word counts once per day across Study and Read.</span>
+                </div>
+              </div>
+            </div>
+            <input id="daily-review-goal" type="hidden" value="10">
+            <div id="daily-review-goal-segmented" class="setting-segmented cols-3" role="radiogroup" aria-labelledby="daily-review-goal-label">
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-value="10" onclick="selectDailyGoal('daily-review-goal', 10)">10</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="15" onclick="selectDailyGoal('daily-review-goal', 15)">15</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="20" onclick="selectDailyGoal('daily-review-goal', 20)">20</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Progress & Archives Section -->
+      <section class="settings-section" aria-labelledby="settings-heading-archives">
+        <h2 id="settings-heading-archives" class="settings-section-title">Progress &amp; Archives</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-slate" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="5" rx="2"></rect>
+                    <path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path>
+                    <path d="M10 13h4"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Backup &amp; Reset Progress</span>
+                  <span id="active-progress-desc" class="setting-desc">Active progress: 0 reviews</span>
+                </div>
+              </div>
+            </div>
+            <div class="archive-controls">
+              <input type="text" id="archive-label-input" class="archive-input" placeholder="Optional label (e.g. Week 1)" maxlength="40" />
+              <button type="button" id="archive-btn" class="btn-archive" onclick="handleArchiveProgress()">Archive</button>
+            </div>
+            <div id="archive-toast" class="toast hidden"></div>
+            <div id="archive-list" class="archive-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="settings-heading-data">
+        <h2 id="settings-heading-data" class="settings-section-title">Local data</h2>
+        <div class="settings-card">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13l3 3v13H4z"></path><path d="M8 4v6h8V4M8 20v-6h8v6"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Back up your flashcards</span>
+                  <span class="setting-desc">Export a local copy, import a Sheets workbook (.xlsx), or restore a backup.</span>
+                </div>
+              </div>
+            </div>
+            <div class="archive-controls data-controls">
+              <button class="btn-archive" id="export-data" type="button">Export</button>
+              <button class="btn-archive" id="import-data" type="button">Import</button>
+              <input type="file" id="data-file" accept=".xlsx,.json,.jsonl.gz,.gz,application/gzip,application/x-gzip" hidden>
+            </div>
+            <div id="data-toast" class="toast hidden" role="status"></div>
+          </div>
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 18H6a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.5-1.6A4.8 4.8 0 0 1 18 18h-1"></path>
+                    <path d="M12 21v-8m-3 3 3-3 3 3"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Google Drive sync</span>
+                  <span class="setting-desc">Use the same Google account on each device.</span>
+                </div>
+              </div>
+              <button class="btn-mini btn-mini-neutral drive-sync-button" id="sync-drive" type="button" disabled>Sync now</button>
+            </div>
+            <input type="hidden" id="drive-sync-mode" value="manual">
+            <div id="drive-sync-mode-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Google Drive sync mode">
+              <button type="button" class="seg-btn active" data-value="manual" role="radio" aria-checked="true" tabindex="0" disabled>Manual</button>
+              <button type="button" class="seg-btn" data-value="automatic" role="radio" aria-checked="false" tabindex="-1" disabled>Automatic</button>
+            </div>
+            <span class="setting-desc" id="drive-status" role="status"></span>
+            <div id="drive-conflict" hidden>
+              <div class="archive-controls drive-conflict-actions">
+                <select class="archive-input" id="drive-copy" aria-label="Copy to keep"></select>
+                <button class="btn-archive" id="apply-drive-copy" type="button" disabled>Use selected copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+      <form id="read-editor" class="add-sheet hidden" aria-label="Add text" tabindex="-1">
+          <header class="add-sheet-header">
+            <div class="sheet-grabber" aria-hidden="true"></div>
+            <div class="add-sheet-header-row">
+              <div class="add-sheet-heading">
+                <span id="read-editor-heading" class="add-sheet-title">Add Text</span>
+                <span class="add-sheet-subtitle">Add a text to your reading library</span>
+              </div>
+              <button type="button" id="read-editor-close" class="btn-sheet-close" aria-label="Close text editor" title="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+              </button>
+            </div>
+          </header>
+          <div id="read-editor-body" class="read-editor-body add-sheet-body">
+            <div class="read-editor-fields">
+              <div class="read-editor-title-row">
+                <label for="read-editor-title">Title <span>(optional)</span></label>
+                <input id="read-editor-title" type="text" placeholder="Give your text a name" autocomplete="off">
+              </div>
+              <div class="read-editor-content">
+                <label for="read-editor-text">Text</label>
+                <textarea id="read-editor-text" placeholder="Paste or start writing here…" required></textarea>
+              </div>
+            </div>
+          </div>
+          <p id="read-editor-error" class="add-toast toast-err hidden" role="alert"></p>
+          <footer class="read-editor-actions add-sheet-footer">
+            <button type="button" id="read-editor-cancel" class="btn-sheet-clear">Cancel</button>
+            <button type="submit" id="read-editor-save" class="btn-primary btn-sheet-save">Save</button>
+          </footer>
+      </form>
+
+          <!-- Global Slide-Up Add Word Sheet (usable from Words & Read tabs) -->
+      <form id="add-word-sheet" class="add-sheet hidden" onsubmit="submitNewWord(event)" novalidate>
+        <div id="add-sheet-header" class="add-sheet-header">
+          <div class="sheet-grabber" aria-hidden="true"></div>
+          <div class="add-sheet-header-row">
+            <div class="add-sheet-heading">
+              <span class="add-sheet-title">Add Word</span>
+              <span class="add-sheet-subtitle">AI quick-fill or type manually</span>
+            </div>
+            <button type="button" class="btn-sheet-close" onclick="closeAddWordSheet()" aria-label="Close add word sheet" title="Close">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="scroll-wrap" style="--scroll-fade-bg: var(--scroll-fade-page);">
+          <div id="add-sheet-body" class="add-sheet-body">
+            <!-- Gemini AI Quick-Fill Card -->
+            <div class="ai-fill-card">
+              <div class="ai-fill-top">
+                <span class="ai-fill-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                    <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"></path>
+                  </svg>
+                  AI Quick Fill
+                </span>
+                <span class="ai-fill-pill">EN · NO</span>
+              </div>
+              <div class="ai-input-row">
+                <div class="ai-input-wrap">
+                  <input id="gemini-word-input" type="text"
+                         placeholder="e.g. utvikler, to come, liten..."
+                         autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+                         oninput="updateGeminiClearBtn()"
+                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); autoFillWithGemini(); }" />
+                  <button type="button" id="gemini-clear-btn" class="btn-input-clear hidden" onclick="clearGeminiInput()" aria-label="Clear search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <button type="button" id="gemini-fill-btn" class="btn-ai-fill" onclick="autoFillWithGemini()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                  </svg>
+                  <span>Fill</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Segmented Control -->
+            <div class="category-picker-wrap">
+              <input type="hidden" id="word-category" value="noun" />
+              <div id="category-segmented" class="category-segmented" role="tablist" aria-label="Word category">
+                <button type="button" class="cat-seg-btn active" data-cat="noun" role="tab" aria-selected="true" onclick="selectAddCategory('noun')">Noun</button>
+                <button type="button" class="cat-seg-btn" data-cat="verb" role="tab" aria-selected="false" onclick="selectAddCategory('verb')">Verb</button>
+                <button type="button" class="cat-seg-btn" data-cat="adjective" role="tab" aria-selected="false" onclick="selectAddCategory('adjective')">Adj</button>
+                <button type="button" class="cat-seg-btn" data-cat="misc" role="tab" aria-selected="false" onclick="selectAddCategory('misc')">Misc</button>
+              </div>
+            </div>
+
+            <!-- Grouped Dynamic Fields -->
+            <div id="dynamic-fields" class="dynamic-fields-stack"></div>
+
+            <!-- Similar Words Warning Banner -->
+            <div id="similar-word-box" class="similar-alert hidden" role="alert">
+              <div class="similar-alert-head">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span>Similar words already in your sheet</span>
+              </div>
+              <div id="similar-word-list" class="similar-list"></div>
+              <div class="similar-actions">
+                <button type="button" class="btn-similar-cancel" onclick="cancelSimilarWordSave()">Edit</button>
+                <button type="button" id="force-save-word-btn" class="btn-similar-force" onclick="confirmSaveWordAnyway()">Save Anyway</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pinned Feedback Toast (always visible above footer) -->
+        <div id="add-toast" class="add-toast hidden" role="status" aria-live="polite"></div>
+
+        <div class="add-sheet-footer">
+          <button type="button" class="btn-sheet-clear" onclick="resetAddWordForm(false)" title="Clear all fields">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Clear</span>
+          </button>
+          <button id="save-word-btn" type="submit" class="btn-primary btn-sheet-save">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Save Word</span>
+          </button>
+        </div>
+      </form>
+  </div>
+
+  <!-- Unified Bottom Dock: Morphs between Tab Bar and Study Rating Controls -->
+  <div id="bottom-dock" class="bottom-dock">
+    <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" style="--active-tab-index: 0;">
+      <div class="nav-tab-indicator" aria-hidden="true"></div>
+      <button id="tab-study" type="button" class="nav-tab active" role="tab" aria-selected="true" onclick="switchTab('study')">
+        <span class="tab-sync-dot" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="14" height="16" rx="3"></rect>
+          <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
+        </svg>
+        <span class="nav-tab-label">Study</span>
+      </button>
+      <button id="tab-read" type="button" class="nav-tab" role="tab" aria-selected="false" onclick="switchTab('read')">
+        <span class="tab-sync-dot" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="13" y2="17"></line>
+        </svg>
+        <span class="nav-tab-label">Read</span>
+      </button>
+      <button id="tab-words" type="button" class="nav-tab" role="tab" aria-selected="false" onclick="switchTab('words')">
+        <span class="tab-sync-dot" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+        </svg>
+        <span class="nav-tab-label">Words</span>
+      </button>
+      <button id="tab-achievements" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-achievements" onclick="switchTab('achievements')">
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"></path>
+        </svg>
+        <span class="nav-tab-label">Streak</span>
+      </button>
+      <button id="tab-settings" type="button" class="nav-tab" role="tab" aria-selected="false" onclick="switchTab('settings')">
+        <span class="tab-sync-dot" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span class="nav-tab-label">Settings</span>
+      </button>
+    </nav>
+
+    <div id="rating-buttons" class="rating-grid hidden" role="group" aria-label="Rate your recall">
+      <button id="rate-btn-1" type="button" class="btn-rate r-1" onclick="rateCard(1)" aria-label="Again (1)" title="Again (1)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span class="rate-label">Again</span>
+      </button>
+      <button id="rate-btn-2" type="button" class="btn-rate r-2" onclick="rateCard(2)" aria-label="Hard (2)" title="Hard (2)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="rate-label">Hard</span>
+      </button>
+      <button id="rate-btn-3" type="button" class="btn-rate r-3" onclick="rateCard(3)" aria-label="Good (3)" title="Good (3)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span class="rate-label">Good</span>
+      </button>
+      <button id="rate-btn-4" type="button" class="btn-rate r-4" onclick="rateCard(4)" aria-label="Easy (4)" title="Easy (4)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span class="rate-label">Easy</span>
+      </button>
+    </div>
+  </div>
+
+  <script src="/norsk-flashcard/ui/audioengine.js?v=4"></script>
+  <script src="/norsk-flashcard/ui/core.js?v=6"></script>
+  <script src="/norsk-flashcard/ui/settings.js?v=5"></script>
+  <script src="/norsk-flashcard/ui/study.js?v=2"></script>
+  <script src="/norsk-flashcard/ui/swipe.js?v=4"></script>
+  <script src="/norsk-flashcard/ui/read.js?v=15"></script>
+  <script src="/norsk-flashcard/ui/words.js"></script>
+  <script src="/norsk-flashcard/ui/addword.js?v=2"></script>
+  <script src="/norsk-flashcard/ui/achievements.js?v=9"></script>
+</body>
 </html>
