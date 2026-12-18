@@ -1,4 +1,4 @@
-/* Paragraph Reader: Word-Level Tokenizer, Lookup, Tap-to-Study & Long-Press-to-Add */
+/* Paragraph Reader: Word-Level Tokenizer, Lookup, Tap-to-Study & Word Actions */
 let readRawText = '';
 let readTokens = [];
 let readUniqueWords = [];
@@ -30,7 +30,6 @@ let pendingReadMatchWordEl = null;
 let isReadStudyRevealed = false;
 let isReadStudyTransitioning = false;
 let selectedReadWordEl = null;
-let isReadHoldSelecting = false;
 
 // choiceKey -> cardKey for the paragraph currently open (mirrors IndexedDB)
 let readWordChoices = {};
@@ -164,7 +163,7 @@ const tokenizeParagraphToWords = (text) => {
       tokens.push({ type: 'sep', text: text.slice(lastIdx, m.index) });
     }
     const word = m[0];
-    tokens.push({ type: 'word', text: word, norm: word.toLowerCase() });
+    tokens.push({ type: 'word', text: word, norm: word.toLowerCase(), offset: m.index });
     lastIdx = m.index + word.length;
   }
   if (lastIdx < text.length) {
@@ -197,30 +196,6 @@ const hideReadToast = () => {
     readToastTimer = null;
   }
   document.getElementById('read-toast')?.classList.add('hidden');
-};
-
-const getReadPhraseSpanNodes = (wordEl) => {
-  if (!wordEl) return [];
-  const startIdx = wordEl.getAttribute('data-phrase-start-idx');
-  const phraseNorm = wordEl.getAttribute('data-phrase-norm');
-  if (!startIdx || !phraseNorm) return [wordEl];
-  const container = wordEl.parentElement;
-  if (!container) return [wordEl];
-
-  const phraseWords = Array.from(container.querySelectorAll('.read-word')).filter(
-    (el) => el.getAttribute('data-phrase-start-idx') === startIdx && el.getAttribute('data-phrase-norm') === phraseNorm
-  );
-  if (phraseWords.length <= 1) return [wordEl];
-
-  const nodes = [];
-  let cur = phraseWords[0];
-  const last = phraseWords[phraseWords.length - 1];
-  while (cur) {
-    nodes.push(cur);
-    if (cur === last) break;
-    cur = cur.nextSibling;
-  }
-  return nodes;
 };
 
 const resolveReadWordElFromTarget = (target, container) => {
@@ -491,436 +466,172 @@ const handleReadWordTap = (wordEl) => {
       openReadStudySheet(entries, wordText, 0, wordEl);
     }
   } else {
-    showReadToast(`"${wordText}" is not in your deck — hold word to add`, 'info', 2600);
+    showReadToast(`"${wordText}" is not in your deck · Hold for word actions`, 'info', 2600);
   }
 };
 
-const handleReadWordTripleTap = (wordEl) => {
-  if (!wordEl) return;
-  setSelectedReadWordEl(wordEl);
-
-  const { text: wordText, norm: wordNorm } = getReadWordTargetMeta(wordEl);
-  const entries = readWordMap[wordNorm];
-
-  if (Array.isArray(entries) && entries.length > 1) {
-    hideReadToast();
-    openReadMatchPicker(entries, wordText, wordEl);
-  } else if (Array.isArray(entries) && entries.length === 1) {
-    hideReadToast();
-    openReadStudySheet(entries, wordText, 0, wordEl);
-  } else {
-    showReadToast(`"${wordText}" is not in your deck — hold word to add`, 'info', 2600);
+const getReadSentence = (wordEl) => {
+  const { offset } = readTokens[Number(wordEl.dataset.idx)];
+  if (Intl.Segmenter) {
+    const locale = readParagraphLanguage === 'english' ? 'en' : 'nb';
+    const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(readRawText);
+    return sentences.containing(offset).segment.trim();
   }
+  const before = readRawText.slice(0, offset).split(/[.!?\n]/).pop();
+  const after = readRawText.slice(offset).match(/^[^.!?\n]*[.!?]*/)[0];
+  return (before + after).trim();
 };
 
-const extractSentenceForWordEl = (wordEl, { full = false } = {}) => {
-  if (!wordEl) return '';
-  const END_RE = /[.!?\n]/;
-  const getNodeText = (node) => {
-    if (!node) return '';
-    if (!node.querySelector?.('br')) return node.textContent || '';
-    return Array.from(node.childNodes)
-      .map((ch) => (ch.nodeName === 'BR' ? '\n' : (ch.textContent || '')))
-      .join('');
+const initReadWordMenu = () => {
+  const menu = document.getElementById('read-word-menu');
+  const panel = menu.querySelector('.read-word-actions');
+  let word = null;
+  let pressedInMenu = false;
+  let closing = false;
+
+  const close = () => {
+    word?.classList.remove('is-holding');
+    word = null;
+    closing = false;
+    menu.close();
   };
 
-  // Collect text before wordEl back to the nearest sentence boundary
-  const beforeParts = [];
-  let cur = wordEl.previousSibling;
-  while (cur) {
-    const txt = getNodeText(cur);
-    if (cur.classList?.contains('read-sep') && END_RE.test(txt)) {
-      const lastIdx = Math.max(
-        txt.lastIndexOf('.'),
-        txt.lastIndexOf('!'),
-        txt.lastIndexOf('?'),
-        txt.lastIndexOf('\n')
-      );
-      const tail = txt.slice(lastIdx + 1);
-      if (tail) beforeParts.push(tail);
-      break;
+  const dismiss = async (action) => {
+    if (!word || closing) return;
+    closing = true;
+    const source = word;
+    const text = source.dataset.word;
+    const sentence = action === 'context' || action === 'speak' ? getReadSentence(source) : '';
+    if (action === 'speak') {
+      showReadToast('Reading sentence…', 'info', 1800);
+      speakText(sentence, null, readParagraphLanguage);
     }
-    beforeParts.push(txt);
-    cur = cur.previousSibling;
-  }
-  beforeParts.reverse();
 
-  // Collect text from wordEl forward to the nearest sentence boundary
-  const afterParts = [wordEl.textContent || ''];
-  cur = wordEl.nextSibling;
-  while (cur) {
-    const txt = getNodeText(cur);
-    if (cur.classList?.contains('read-sep') && END_RE.test(txt)) {
-      const match = txt.match(/[.!?\n]/);
-      if (match && typeof match.index === 'number') {
-        const endChar = match[0];
-        const head = endChar === '\n' ? txt.slice(0, match.index) : txt.slice(0, match.index + 1);
-        if (head) afterParts.push(head);
-      }
-      break;
+    menu.classList.add('is-closing');
+    await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
+    if (word !== source || !closing) return;
+    close();
+    if (action === 'add' || action === 'context') {
+      openAddWordSheet({ word: text, sentence, language: readParagraphLanguage });
     }
-    afterParts.push(txt);
-    cur = cur.nextSibling;
-  }
+  };
 
-  const beforeStr = beforeParts.join('');
-  const fullStr = beforeStr + afterParts.join('');
-  if (full) {
-    return fullStr.replace(/\s+/g, ' ').trim();
-  }
+  menu.addEventListener('pointerdown', () => { pressedInMenu = true; });
+  menu.addEventListener('click', (event) => {
+    // A browser may retarget the click from the opening hold to this dialog.
+    if (event.detail && !pressedInMenu) return;
+    pressedInMenu = false;
+    const button = event.target.closest('button[data-action]');
+    if (button || event.target === menu) dismiss(button?.dataset.action);
+  });
+  menu.addEventListener('keydown', event => event.stopPropagation());
+  menu.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dismiss();
+  });
 
-  // Cap the context to a window around the word so long unpunctuated text never floods the sheet
-  const SIDE_CHARS = 150;
-  const wordStart = beforeStr.length;
-  const wordEnd = wordStart + (wordEl.textContent || '').length;
-  let start = Math.max(0, wordStart - SIDE_CHARS);
-  let end = Math.min(fullStr.length, wordEnd + SIDE_CHARS);
-  if (start > 0) {
-    const sp = fullStr.slice(start).search(/\s/);
-    if (sp !== -1 && start + sp < wordStart) start += sp + 1;
-  }
-  if (end < fullStr.length) {
-    const seg = fullStr.slice(wordEnd, end);
-    const lastSp = seg.search(/\s\S*$/);
-    if (lastSp !== -1) end = wordEnd + lastSp;
-  }
-  const prefix = start > 0 ? '… ' : '';
-  const suffix = end < fullStr.length ? ' …' : '';
-  return (prefix + fullStr.slice(start, end) + suffix).replace(/\s+/g, ' ').trim();
-};
+  const open = (wordEl, x, y) => {
+    if (menu.open) return;
+    readPagination.cancelPendingDrag();
+    hideReadToast();
+    word = wordEl;
+    word.classList.add('is-holding');
+    pressedInMenu = false;
+    menu.setAttribute('aria-label', `Actions for ${word.dataset.word}`);
+    menu.classList.remove('is-closing');
+    menu.showModal();
 
-const handleReadWordDoubleTap = (wordEl) => {
-  if (!wordEl) return;
-  setSelectedReadWordEl(wordEl);
-  const sentence = extractSentenceForWordEl(wordEl, { full: true });
-  if (!sentence) return;
-  try { navigator.vibrate?.(12); } catch (_) {}
-  showReadToast('Reading sentence…', 'info', 1800);
-  speakText(sentence);
-};
-
-const handleReadWordLongPress = (wordEl, includeSentence = false, customText = '') => {
-  if (!wordEl) return;
-  try { window.getSelection?.()?.removeAllRanges(); } catch (_) {}
-  setSelectedReadWordEl(wordEl);
-  const wordText = (customText || '').trim() || wordEl.getAttribute('data-word') || '';
-  if (!wordText) return;
-
-  let prefill = wordText;
-  if (includeSentence) {
-    const sentence = extractSentenceForWordEl(wordEl);
-    if (sentence) {
-      const label = /\s/.test(wordText) ? 'the phrase' : 'the word';
-      prefill = `${label} "${wordText}" in the sentence "${sentence}"`;
-    }
-  }
-
-  hideReadToast();
-  openAddWordSheet(prefill);
-  setTimeout(() => {
-    try { window.getSelection?.()?.removeAllRanges(); } catch (_) {}
-  }, 60);
+    const gap = 8;
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? menu.clientWidth;
+    const height = viewport?.height ?? menu.clientHeight;
+    panel.style.maxWidth = `${width - 2 * gap}px`;
+    panel.style.maxHeight = `${height - 2 * gap}px`;
+    const maxX = left + width - panel.offsetWidth - gap;
+    const maxY = top + height - panel.offsetHeight - gap;
+    panel.style.left = `${Math.max(left + gap, Math.min(x, maxX))}px`;
+    const preferredY = y + gap <= maxY ? y + gap : y - gap - panel.offsetHeight;
+    panel.style.top = `${Math.max(top + gap, Math.min(preferredY, maxY))}px`;
+  };
+  window.visualViewport?.addEventListener('resize', close);
+  window.visualViewport?.addEventListener('scroll', close);
+  window.addEventListener('resize', close);
+  return { open, close };
 };
 
 const initReadParagraphInteractions = () => {
   const container = document.getElementById('read-paragraph');
   const scrollEl = document.getElementById('read-paragraph-scroll');
-  if (!container || !scrollEl) return;
+  const menu = initReadWordMenu();
+  let press = null;
+  let tappedWord = null;
+  let holdTimer;
 
-  // Strictly block any native text selection, drag, or long-press context menu
-  const blockEvent = (e) => {
-    e.preventDefault();
-    return false;
+  const cancelPress = () => {
+    clearTimeout(holdTimer);
+    press?.word.classList.remove('is-holding');
+    press = null;
+    tappedWord = null;
   };
-  scrollEl.addEventListener('selectstart', blockEvent);
-  scrollEl.addEventListener('contextmenu', blockEvent);
-  scrollEl.addEventListener('dragstart', blockEvent);
-
-  let activeWordEl = null;
-  let activePointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let moved = false;
-  let longPressFired = false;
-  let holdTimer = null;
-  let holdAnchorWordEl = null;
-  let holdCurrentWordEl = null;
-  let holdIncludeSentence = false;
-  let holdSelectedEls = [];
-  let lastTappedWordEl = null;
-  let lastTapTime = 0;
-  let tapCount = 0;
-  let tapTimer = null;
-  const TAP_THEN_HOLD_WINDOW_MS = 600;
-  const MULTI_TAP_WINDOW_MS = 320;
-
-  const clearTapTimer = () => {
-    if (tapTimer) {
-      clearTimeout(tapTimer);
-      tapTimer = null;
-    }
+  const reset = () => {
+    cancelPress();
+    menu.close();
+  };
+  const openMenu = (word, x, y) => {
+    cancelPress();
+    menu.open(word, x, y);
   };
 
-  const clearHoldSelection = () => {
-    for (const el of holdSelectedEls) {
-      el.classList.remove('is-hold-selected');
-    }
-    holdSelectedEls = [];
-    isReadHoldSelecting = false;
-    holdAnchorWordEl = null;
-    holdCurrentWordEl = null;
-    holdIncludeSentence = false;
-  };
-
-  const updateHoldSelection = (anchorEl, currentEl) => {
-    for (const el of holdSelectedEls) {
-      el.classList.remove('is-hold-selected');
-    }
-    holdSelectedEls = [];
-    if (!anchorEl || !currentEl) return;
-
-    const allWords = Array.from(container.querySelectorAll('.read-word'));
-    const aIdx = allWords.indexOf(anchorEl);
-    const bIdx = allWords.indexOf(currentEl);
-    if (aIdx === -1 || bIdx === -1) return;
-
-    const maxLen = getActiveReadMaxPhraseLen();
-    const clampedBIdx = bIdx >= aIdx
-      ? Math.min(bIdx, aIdx + maxLen - 1)
-      : Math.max(bIdx, aIdx - (maxLen - 1));
-    const start = Math.min(aIdx, clampedBIdx);
-    const end = Math.max(aIdx, clampedBIdx);
-    holdSelectedEls = allWords.slice(start, end + 1);
-    for (const el of holdSelectedEls) {
-      el.classList.add('is-hold-selected');
-    }
-  };
-
-  const extractSelectedPhraseText = (wordEls) => {
-    if (!Array.isArray(wordEls) || wordEls.length === 0) return '';
-    if (wordEls.length === 1) return wordEls[0].getAttribute('data-word') || '';
-    const first = wordEls[0];
-    const last = wordEls[wordEls.length - 1];
-    const parts = [];
-    let cur = first;
-    while (cur) {
-      parts.push(cur.textContent || '');
-      if (cur === last) break;
-      cur = cur.nextSibling;
-    }
-    return parts.join('').replace(/\s+/g, ' ').trim();
-  };
-
-  // Prevent iOS Safari's double-tap-and-hold magnifier loupe without breaking normal scrolling
-  container.addEventListener('touchstart', (e) => {
-    const wordEl = resolveReadWordElFromTarget(e.target, container);
-    if (!wordEl) return;
-    if (wordEl === lastTappedWordEl && (Date.now() - lastTapTime <= TAP_THEN_HOLD_WINDOW_MS)) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  container.addEventListener('touchmove', (e) => {
-    if (longPressFired || isReadHoldSelecting) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  const clearHold = () => {
-    if (holdTimer) {
-      clearTimeout(holdTimer);
-      holdTimer = null;
-    }
-    for (const el of container.querySelectorAll('.read-word.is-holding, .read-sep.is-holding')) {
-      el.classList.remove('is-holding');
-    }
-  };
-
-  const resetGesture = () => {
-    clearHold();
-    activeWordEl = null;
-    activePointerId = null;
-    moved = false;
-    longPressFired = false;
-  };
-
-  const finishHoldSelection = () => {
-    const selectedEls = holdSelectedEls.slice();
-    const anchor = holdAnchorWordEl;
-    const includeSentence = holdIncludeSentence;
-    clearHoldSelection();
-    resetGesture();
-    if (anchor && selectedEls.length > 0) {
-      const phraseText = extractSelectedPhraseText(selectedEls);
-      handleReadWordLongPress(anchor, includeSentence, phraseText);
-    }
-  };
-
-  container.addEventListener('pointerdown', (e) => {
-    if (readPagination.busy || !e.isPrimary) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const wordEl = resolveReadWordElFromTarget(e.target, container);
-    if (!wordEl) return;
-    if (e.pointerType === 'touch') e.preventDefault();
-
-    clearHoldSelection();
-    resetGesture();
-    clearTapTimer();
-    activeWordEl = wordEl;
-    activePointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    moved = false;
-    longPressFired = false;
-
-    const isTapThenHold = wordEl === lastTappedWordEl && (Date.now() - lastTapTime <= TAP_THEN_HOLD_WINDOW_MS);
-
-    for (const node of getReadPhraseSpanNodes(wordEl)) {
-      node.classList?.add('is-holding');
-    }
-    holdTimer = setTimeout(() => {
-      holdTimer = null;
-      if (!activeWordEl || moved) return;
-      longPressFired = true;
-      isReadHoldSelecting = true;
-      holdAnchorWordEl = activeWordEl;
-      holdCurrentWordEl = activeWordEl;
-      holdIncludeSentence = isTapThenHold;
-      lastTappedWordEl = null;
-      lastTapTime = 0;
-      tapCount = 0;
-      for (const el of container.querySelectorAll('.read-word.is-holding, .read-sep.is-holding')) {
-        el.classList.remove('is-holding');
-      }
-      try { navigator.vibrate?.(18); } catch (_) {}
-      try { window.getSelection?.()?.removeAllRanges(); } catch (_) {}
-      updateHoldSelection(holdAnchorWordEl, holdCurrentWordEl);
-      const maxLen = getActiveReadMaxPhraseLen();
-      showReadToast(
-        maxLen > 1 ? `Slide to select up to ${maxLen} words, release to add` : 'Release to add word',
-        'info',
-        2200
-      );
-    }, getReadHoldDelay());
+  container.addEventListener('pointerdown', (event) => {
+    cancelPress();
+    if (!event.isPrimary || event.button !== 0 || readPagination.busy) return;
+    const word = resolveReadWordElFromTarget(event.target, container);
+    if (!word) return;
+    const { clientX: x, clientY: y, pointerId } = event;
+    press = { word, x, y, pointerId };
+    word.classList.add('is-holding');
+    holdTimer = setTimeout(() => openMenu(word, x, y), getReadHoldDelay());
   });
-
-  container.addEventListener('pointermove', (e) => {
-    if (!activeWordEl || e.pointerId !== activePointerId) return;
-    if (isReadHoldSelecting) {
-      e.preventDefault();
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const hitWord = hit?.closest?.('.read-word');
-      if (hitWord && container.contains(hitWord) && hitWord !== holdCurrentWordEl) {
-        holdCurrentWordEl = hitWord;
-        updateHoldSelection(holdAnchorWordEl, holdCurrentWordEl);
-      }
-      return;
-    }
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    if (Math.hypot(dx, dy) > READ_MOVE_SLOP_PX) {
-      moved = true;
-      clearHold();
-    }
+  window.addEventListener('pointermove', (event) => {
+    if (press?.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > READ_MOVE_SLOP_PX) cancelPress();
   });
-
-  container.addEventListener('pointerup', (e) => {
-    if (!activeWordEl || e.pointerId !== activePointerId) return;
-    if (isReadHoldSelecting) {
-      finishHoldSelection();
-      return;
-    }
-    const target = activeWordEl;
-    const shouldTap = !moved && !longPressFired;
-    resetGesture();
-    if (shouldTap) {
-      setSelectedReadWordEl(target);
-      const now = Date.now();
-      if (target === lastTappedWordEl && (now - lastTapTime <= MULTI_TAP_WINDOW_MS)) {
-        tapCount += 1;
-      } else {
-        tapCount = 1;
-      }
-      lastTappedWordEl = target;
-      lastTapTime = now;
-      clearTapTimer();
-
-      if (tapCount >= 3) {
-        tapCount = 0;
-        lastTappedWordEl = null;
-        lastTapTime = 0;
-        handleReadWordTripleTap(target);
-      } else if (tapCount === 2) {
-        const { norm: wordNorm } = getReadWordTargetMeta(target);
-        const hasMultipleMatches = Array.isArray(readWordMap[wordNorm]) && readWordMap[wordNorm].length > 1;
-        if (hasMultipleMatches) {
-          tapTimer = setTimeout(() => {
-            tapTimer = null;
-            if (tapCount === 2) {
-              tapCount = 0;
-              lastTappedWordEl = null;
-              lastTapTime = 0;
-              handleReadWordDoubleTap(target);
-            }
-          }, MULTI_TAP_WINDOW_MS);
-        } else {
-          tapCount = 0;
-          lastTappedWordEl = null;
-          lastTapTime = 0;
-          handleReadWordDoubleTap(target);
-        }
-      } else {
-        tapTimer = setTimeout(() => {
-          tapTimer = null;
-          if (tapCount === 1) {
-            tapCount = 0;
-            handleReadWordTap(target);
-          }
-        }, MULTI_TAP_WINDOW_MS);
-      }
-    }
+  window.addEventListener('pointerup', (event) => {
+    if (press?.pointerId !== event.pointerId) return;
+    const { word } = press;
+    cancelPress();
+    tappedWord = word;
   });
+  window.addEventListener('pointercancel', cancelPress);
+  window.addEventListener('blur', cancelPress);
+  scrollEl.addEventListener('scroll', cancelPress);
+  scrollEl.addEventListener('readpagechange', reset);
+  document.getElementById('read-reader-panel').addEventListener('readclose', reset);
 
-  container.addEventListener('pointercancel', (e) => {
-    if (e.pointerId !== activePointerId) return;
-    clearHoldSelection();
-    resetGesture();
+  container.addEventListener('click', (event) => {
+    const word = resolveReadWordElFromTarget(event.target, container);
+    if (word && (!event.detail || tappedWord === word)) handleReadWordTap(word);
+    tappedWord = null;
   });
-
-  window.addEventListener('pointerup', (e) => {
-    if (activeWordEl && e.pointerId === activePointerId) {
-      if (isReadHoldSelecting) {
-        finishHoldSelection();
-      } else {
-        resetGesture();
-      }
-    }
+  container.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    const word = resolveReadWordElFromTarget(event.target, container);
+    if (word && event.button === 2 && !readPagination.busy) openMenu(word, event.clientX, event.clientY);
   });
-
-  window.addEventListener('pointercancel', (e) => {
-    if (activeWordEl && e.pointerId === activePointerId) {
-      clearHoldSelection();
-      resetGesture();
-    }
-  });
-
-  const cancelWordGesture = () => {
-    clearTapTimer();
-    clearHoldSelection();
-    resetGesture();
-    lastTappedWordEl = null;
-    lastTapTime = 0;
-    tapCount = 0;
-  };
-  scrollEl.addEventListener('readpagechange', cancelWordGesture);
-  document.getElementById('read-reader-panel').addEventListener('readclose', cancelWordGesture);
-
-  container.addEventListener('keydown', (e) => {
-    const wordEl = e.target?.closest?.('.read-word');
-    if (!wordEl) return;
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleReadWordTap(wordEl);
+  container.addEventListener('keydown', (event) => {
+    if (isReadStudyOpen || isReadMatchPickerOpen || isAddSheetOpen) return;
+    const word = resolveReadWordElFromTarget(event.target, container);
+    if (!word || event.repeat) return;
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault();
+      const { left, bottom } = word.getBoundingClientRect();
+      openMenu(word, left, bottom);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      handleReadWordTap(word);
     }
   });
 };
@@ -1456,6 +1167,7 @@ const openSavedReadText = (item) => {
   if (activeSavedReadId) return;
   hideReadToast();
   readRawText = item.text;
+  readParagraphLanguage = 'norsk';
   readTokens = tokenizeParagraphToWords(item.text);
   readUniqueWords = getReadWords(readTokens);
   readCardsByKey = {};
@@ -1728,10 +1440,6 @@ const initReadPagination = () => {
   });
   surface.addEventListener('pointermove', (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (isReadHoldSelecting) {
-      drag = null;
-      return;
-    }
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!drag.locked) {
@@ -1766,7 +1474,8 @@ const initReadPagination = () => {
   });
 
   return {
-    get busy() { return Boolean(motion); },
+    get busy() { return Boolean(motion || drag?.locked); },
+    cancelPendingDrag() { if (!drag?.locked) drag = null; },
     open(paginated) {
       enabled = paginated;
       width = height = stride = page = 0;
