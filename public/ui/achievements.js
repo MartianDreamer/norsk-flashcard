@@ -2,8 +2,10 @@ let achievementRequest = 0;
 let achievementDayTimer;
 let achievementData;
 let calendarMonth;
+let calendarDay;
 let calendarMonthAnimation;
 let calendarHeightAnimation;
+let calendarSelectionAnimation;
 let statisticsPreset = '1w';
 let statisticsCustomDates;
 let statisticsResult;
@@ -18,7 +20,12 @@ const formatStreak = days => `${days} ${days === 1 ? 'day' : 'days'}`;
 const achievementCalendar = document.getElementById('achievement-calendar');
 const calendarGrid = document.getElementById('achievement-calendar-grid');
 const calendarDays = document.getElementById('achievement-calendar-dates');
+const calendarNext = document.getElementById('achievement-calendar-next');
 const calendarSelection = document.getElementById('achievement-calendar-selection');
+const calendarStudyDate = document.getElementById('calendar-study-date');
+const calendarLearnedCount = document.getElementById('calendar-learned-count');
+const calendarReviewedCount = document.getElementById('calendar-reviewed-count');
+const calendarStudyNote = document.getElementById('calendar-study-note');
 const monthOf = day => new Date(`${day.slice(0, 7)}-01`);
 const dayKey = date => date.toISOString().slice(0, 10);
 const currentMonth = () => monthOf(achievementData.today);
@@ -62,51 +69,74 @@ const animateCalendarDays = (body, direction) => body.animate({
   easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
 });
 
-const selectCalendarStreak = (streak) => {
-  for (const button of calendarDays.querySelectorAll('button[data-streak]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.streak === streak?.start));
+const selectCalendarDay = (day, animate = false) => {
+  calendarDay = day;
+  for (const button of calendarDays.querySelectorAll('button:enabled')) {
+    button.setAttribute('aria-pressed', String(button.dataset.day === day));
   }
-  if (!streak) {
-    calendarSelection.textContent = 'No completed challenges this month.';
-    return;
+
+  const { activity, streaks } = achievementData;
+  const { added = 0, reviewed = 0 } = activity.find(entry => entry.day === day) ?? {};
+  const streak = streaks.find(entry => entry.start <= day && entry.end >= day);
+  calendarStudyDate.dateTime = day;
+  calendarStudyDate.textContent = achievementDate.format(new Date(day));
+  calendarLearnedCount.textContent = added;
+  calendarReviewedCount.textContent = reviewed;
+  calendarStudyNote.textContent = streak
+    ? `${streak.days}-day streak · ${achievementRange.formatRange(new Date(streak.start), new Date(streak.end))}`
+    : added || reviewed ? '' : 'No study activity.';
+
+  calendarSelectionAnimation?.cancel();
+  if (animate && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    calendarSelectionAnimation = calendarSelection.animate({ opacity: [0.7, 1] }, {
+      duration: 120 * ANIM_SPEED_SCALES[currentAnimSpeed],
+      easing: 'ease-out'
+    });
   }
-  const length = document.createElement('strong');
-  length.textContent = `${streak.days}-day streak`;
-  const dates = achievementRange.formatRange(new Date(streak.start), new Date(streak.end));
-  calendarSelection.replaceChildren(length, dates);
 };
 
 const renderAchievementCalendar = () => {
   const { today, currentStreak, longestStreak, streaks } = achievementData;
+  const latestMonth = currentMonth();
+  if (calendarMonth > latestMonth) calendarMonth = latestMonth;
+
+  const focusedDate = calendarDays.contains(document.activeElement) ? document.activeElement : null;
+  const focusNext = calendarNext.matches(':focus-visible') && calendarMonth >= latestMonth;
   document.getElementById('calendar-current-streak').textContent = formatStreak(currentStreak);
   document.getElementById('calendar-longest-streak').textContent = formatStreak(longestStreak);
   document.getElementById('achievement-calendar-month').textContent = achievementMonth.format(calendarMonth);
-  document.getElementById('achievement-calendar-next').disabled = calendarMonth >= currentMonth();
+  calendarNext.disabled = calendarMonth >= latestMonth;
 
   const firstDay = dayKey(calendarMonth);
   const lastDay = dayKey(lastDayOfMonth(calendarMonth));
+  const lastEligibleDay = lastDay < today ? lastDay : today;
+  const selectedDay = calendarDay >= firstDay && calendarDay <= lastEligibleDay ? calendarDay : lastEligibleDay;
   const visibleStreaks = streaks.filter(streak => streak.end >= firstDay && streak.start <= lastDay);
-  const previouslySelected = calendarDays.querySelector('[aria-pressed="true"]')?.dataset.streak;
-  const selected = visibleStreaks.find(streak => streak.start === previouslySelected) ?? visibleStreaks.at(-1);
+  let dateToFocus;
   renderCalendarDays(calendarDays, calendarMonth, (cell, day, number, column, lastNumber) => {
     const streak = visibleStreaks.find(entry => entry.start <= day && entry.end >= day);
-    const date = document.createElement(streak ? 'button' : 'span');
+    const date = document.createElement('button');
+    const label = document.createElement('span');
     const description = achievementDate.format(new Date(day));
-    date.textContent = number;
+    date.type = 'button';
+    date.disabled = day > today;
+    date.dataset.day = day;
+    date.setAttribute('aria-label', streak ? `${description} · Complete` : description);
+    label.textContent = number;
+    date.append(label);
     if (day === today) date.setAttribute('aria-current', 'date');
-    if (day > today) cell.classList.add('is-future');
     if (streak) {
-      date.type = 'button';
-      date.dataset.streak = streak.start;
-      date.setAttribute('aria-label', `${description} · Complete`);
+      cell.classList.add('is-complete');
       cell.classList.toggle('is-start', number === 1 || column === 0 || streak.start === day);
       cell.classList.toggle('is-end', number === lastNumber || column === 6 || streak.end === day);
-    } else {
-      cell.setAttribute('aria-label', description);
     }
+    if (!date.disabled && day === focusedDate?.dataset.day) dateToFocus = date;
     cell.append(date);
   });
-  selectCalendarStreak(selected);
+  selectCalendarDay(selectedDay);
+  if (focusedDate || focusNext) {
+    (dateToFocus ?? calendarDays.querySelector('[aria-pressed="true"]')).focus({ preventScroll: true });
+  }
 };
 
 const moveCalendarMonth = (offset) => {
@@ -147,12 +177,12 @@ renderCalendarWeekdays(document.getElementById('achievement-calendar-weekdays'))
 document.getElementById('achievement-calendar-open').addEventListener('click', () => {
   if (!achievementData) return;
   calendarMonth = currentMonth();
-  calendarDays.replaceChildren();
+  calendarDay = achievementData.today;
   renderAchievementCalendar();
   achievementCalendar.showModal();
 });
 document.getElementById('achievement-calendar-prev').addEventListener('click', () => moveCalendarMonth(-1));
-document.getElementById('achievement-calendar-next').addEventListener('click', () => moveCalendarMonth(1));
+calendarNext.addEventListener('click', () => moveCalendarMonth(1));
 
 const bindCalendarDismiss = dialog => {
   let backdropPress;
@@ -244,12 +274,13 @@ const bindCalendarGrid = (dialog, grid, moveMonth, selectDate) => {
 };
 
 bindCalendarGrid(achievementCalendar, calendarGrid, moveCalendarMonth, event => {
-  const date = event.target.closest('button[data-streak]');
-  if (date) selectCalendarStreak(achievementData.streaks.find(streak => streak.start === date.dataset.streak));
+  const day = event.target.closest('button:enabled')?.dataset.day;
+  if (day && day !== calendarDay) selectCalendarDay(day, true);
 });
 achievementCalendar.addEventListener('close', () => {
   calendarHeightAnimation?.cancel();
   calendarMonthAnimation?.cancel();
+  calendarSelectionAnimation?.cancel();
 });
 
 const renderAchievementGoal = (id, count, goal) => {
