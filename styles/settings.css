@@ -258,6 +258,19 @@
   display: flex;
   gap: 8px;
 }
+.drive-conflict-actions {
+  flex-wrap: wrap;
+}
+#drive-status:empty {
+  display: none;
+}
+#drive-sync-mode-segmented .seg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.drive-conflict-actions select {
+  min-width: 12rem;
+}
 .archive-input {
   flex: 1;
   min-width: 0;
@@ -386,6 +399,11 @@
   background: #ffffff;
   color: #475569;
   border-color: #cbd5e1;
+}
+.drive-sync-button {
+  flex-shrink: 0;
+  min-height: 36px;
+  white-space: nowrap;
 }
 .archive-empty {
   font-size: 12px;

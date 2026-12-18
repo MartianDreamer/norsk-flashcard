@@ -3,8 +3,8 @@ import { categories } from './config.js';
 import { FsrsScheduler } from './scheduler.js';
 import { isValidDailyChallenge } from './achievements.js';
 
-export async function exportData() {
-  return read(stores, async db => ({
+export async function readBackup(db) {
+  return {
     format: 'norsk-flashkort', version: 1,
     words: await db.words.getAll(),
     settings: await db.settings.get('app') ?? {},
@@ -12,7 +12,11 @@ export async function exportData() {
     texts: await db.texts.getAll(),
     choices: await db.choices.getAll(),
     dailyChallenges: await db.dailyChallenges.getAll()
-  }));
+  };
+}
+
+export function exportData() {
+  return read(stores, readBackup);
 }
 
 const recordStores = { word: 'words', archive: 'archives', text: 'texts', choice: 'choices', dailyChallenge: 'dailyChallenges' };
@@ -153,19 +157,21 @@ export function workbookData(sheets) {
   return { format: 'norsk-flashkort', version: 1, words, settings, archives: [], texts, choices };
 }
 
-export async function restoreData(data) {
+export async function replaceBackup(db, data) {
   validateBackup(data);
-  return write(stores, async db => {
-    await Promise.all(stores.map(name => db[name].clear()));
-    await db.settings.put(data.settings, 'app');
-    for (const name of stores.filter(name => name !== 'settings')) {
-      for (const item of data[name] ?? []) {
-        if (name === 'words' && item.state.version !== 2) item.state = FsrsScheduler.emptyState();
-        if (name === 'archives' && item.entries.some(entry => entry.state?.version !== 2)) continue;
-        await db[name].add(item);
-      }
+  await Promise.all(stores.map(name => db[name].clear()));
+  await db.settings.put(data.settings, 'app');
+  for (const name of stores.filter(name => name !== 'settings')) {
+    for (const item of data[name] ?? []) {
+      if (name === 'words' && item.state.version !== 2) item.state = FsrsScheduler.emptyState();
+      if (name === 'archives' && item.entries.some(entry => entry.state?.version !== 2)) continue;
+      await db[name].add(item);
     }
-  });
+  }
+}
+
+export function restoreData(data) {
+  return write(stores, db => replaceBackup(db, data));
 }
 
 export function initBackupControls() {

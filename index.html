@@ -1103,7 +1103,7 @@
           <div class="setting-item setting-item-col">
             <div class="setting-info">
               <span class="setting-title">Back up your flashcards</span>
-              <span class="setting-desc">Data stays in this browser. Clearing site data removes it. Import a Sheets workbook (.xlsx) or restore a JSON backup.</span>
+              <span class="setting-desc">Export a local copy, import a Sheets workbook (.xlsx), or restore a backup.</span>
             </div>
             <div class="archive-controls">
               <button class="btn-archive" id="export-data" type="button">Export backup</button>
@@ -1111,6 +1111,35 @@
               <input type="file" id="data-file" accept=".xlsx,.json,.jsonl.gz,.gz,application/gzip,application/x-gzip" hidden>
             </div>
             <div id="data-toast" class="toast hidden" role="status"></div>
+          </div>
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 18H6a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.5-1.6A4.8 4.8 0 0 1 18 18h-1"></path>
+                    <path d="M12 21v-8m-3 3 3-3 3 3"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Google Drive sync</span>
+                  <span class="setting-desc">Use the same Google account on each device.</span>
+                </div>
+              </div>
+              <button class="btn-mini btn-mini-neutral drive-sync-button" id="sync-drive" type="button" disabled>Sync now</button>
+            </div>
+            <input type="hidden" id="drive-sync-mode" value="manual">
+            <div id="drive-sync-mode-segmented" class="setting-segmented cols-2" role="radiogroup" aria-label="Google Drive sync mode">
+              <button type="button" class="seg-btn active" data-value="manual" role="radio" aria-checked="true" tabindex="0" disabled>Manual</button>
+              <button type="button" class="seg-btn" data-value="automatic" role="radio" aria-checked="false" tabindex="-1" disabled>Automatic</button>
+            </div>
+            <span class="setting-desc" id="drive-status" role="status"></span>
+            <div id="drive-conflict" hidden>
+              <div class="archive-controls drive-conflict-actions">
+                <select class="archive-input" id="drive-copy" aria-label="Copy to keep"></select>
+                <button class="btn-archive" id="apply-drive-copy" type="button" disabled>Use selected copy</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
