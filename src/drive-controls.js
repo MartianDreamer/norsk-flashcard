@@ -112,6 +112,8 @@ export function initDriveControls({ reviewsSaved, inSettings }) {
     running = true;
     clearTimeout(autoTimer);
     syncButton.disabled = true;
+    syncButton.classList.add('is-syncing');
+    syncButton.setAttribute('aria-busy', 'true');
     setModeDisabled(true);
     applyButton.disabled = true;
     copySelect.disabled = true;
@@ -164,6 +166,8 @@ export function initDriveControls({ reviewsSaved, inSettings }) {
       running = false;
       nextCheck = Date.now() + autoInterval;
       syncButton.disabled = false;
+      syncButton.classList.remove('is-syncing');
+      syncButton.removeAttribute('aria-busy');
       setModeDisabled(false);
       copySelect.disabled = false;
       applyButton.disabled = !copySelect.value;
