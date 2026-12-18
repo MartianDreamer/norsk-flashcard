@@ -100,7 +100,7 @@ const getLayout = (cat) => (Object.hasOwn(CATEGORY_LAYOUTS, cat) ? CATEGORY_LAYO
 
 const SINGLE_FIELD_SELECTOR = '#dynamic-fields input[data-field-index]';
 
-const openAddWordSheet = (prefillWord) => {
+const openAddWordSheet = ({ word, sentence, language } = {}) => {
   const sheet = document.getElementById('add-word-sheet');
   if (!sheet) return;
   isAddSheetOpen = true;
@@ -114,10 +114,15 @@ const openAddWordSheet = (prefillWord) => {
     renderCategoryFields();
   }
 
-  if (typeof prefillWord === 'string' && prefillWord.trim()) {
+  if (word) {
     resetAddWordForm(false);
-    const aiInput = document.getElementById('gemini-word-input');
-    if (aiInput) aiInput.value = prefillWord.trim();
+    document.getElementById('gemini-word-input').value = sentence
+      ? `the word "${word}" in the sentence "${sentence}". Use this sentence as the example.`
+      : word;
+    const english = language === 'english';
+    document.getElementById(english ? 'f-0' : 'f-1').value = word;
+    if (sentence) document.getElementById(english ? 'f-ex-en' : 'f-ex-no').value = sentence;
+    updatePreviewSpeakBtn();
   }
 
   updateGeminiClearBtn();
@@ -190,7 +195,13 @@ const selectAddCategory = (cat) => {
   const prev = catInput ? catInput.value : '';
   syncCategoryButtons(cat);
   if (prev !== cat || document.getElementById('dynamic-fields').children.length === 0) {
+    // The word and example from the reader apply to every part of speech.
+    const shared = currentTab === 'read'
+      ? Array.from(document.querySelectorAll('#f-0, #f-1, #f-ex-no, #f-ex-en'), input => [input.id, input.value])
+      : [];
     renderCategoryFields();
+    for (const [id, value] of shared) document.getElementById(id).value = value;
+    updatePreviewSpeakBtn();
   }
 };
 
