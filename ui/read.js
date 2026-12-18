@@ -482,7 +482,7 @@ const getReadSentence = (wordEl) => {
   return (before + after).trim();
 };
 
-const initReadWordMenu = (scrollEl) => {
+const initReadWordMenu = (reader) => {
   const menu = document.getElementById('read-word-menu');
   const panel = menu.querySelector('.read-word-actions');
   let word = null;
@@ -512,7 +512,7 @@ const initReadWordMenu = (scrollEl) => {
     if (word !== source || !closing) return;
     close();
     // Closing a modal restores its previous focus, which WebKit may outline after a tap.
-    if (pointerDismissal && scrollEl.contains(document.activeElement)) {
+    if (pointerDismissal && reader.contains(document.activeElement)) {
       document.activeElement.blur();
     }
     if (action === 'add' || action === 'context') {
@@ -568,7 +568,8 @@ const initReadWordMenu = (scrollEl) => {
 const initReadParagraphInteractions = () => {
   const container = document.getElementById('read-paragraph');
   const scrollEl = document.getElementById('read-paragraph-scroll');
-  const menu = initReadWordMenu(scrollEl);
+  const reader = document.getElementById('read-reader-panel');
+  const menu = initReadWordMenu(reader);
   let press = null;
   let tappedWord = null;
   let holdTimer;
@@ -618,7 +619,7 @@ const initReadParagraphInteractions = () => {
       event.preventDefault();
     }
   });
-  document.getElementById('read-reader-panel').addEventListener('readclose', reset);
+  reader.addEventListener('readclose', reset);
 
   container.addEventListener('click', (event) => {
     const word = resolveReadWordElFromTarget(event.target, container);
@@ -1185,14 +1186,15 @@ const openSavedReadText = (item) => {
   readWordRatings.clear();
   activeSavedReadId = item.id;
   lastReadMatchedCount = Number(item.matchedWords) || 0;
-  document.getElementById('read-reader-title').textContent = item.title || buildReadDefaultTitle(item.text);
+  const title = document.getElementById('read-reader-title');
+  title.textContent = item.title || buildReadDefaultTitle(item.text);
   const paragraph = document.getElementById('read-paragraph');
   paragraph.dataset.font = document.getElementById('read-font').value;
   paragraph.dataset.fontSize = document.getElementById('read-font-size').value;
   setReadPanel(true);
   renderReadParagraphTokens(readTokens);
   readPagination.open(document.getElementById('read-layout').value === 'paginated');
-  document.getElementById('read-close-btn').focus({ preventScroll: true });
+  title.focus({ preventScroll: true });
   fetchReadWordMatches();
 };
 
