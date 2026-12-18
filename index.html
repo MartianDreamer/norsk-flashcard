@@ -20,8 +20,8 @@
       } catch (_) {}
     })();
   </script>
-  <script type="module" crossorigin src="/norsk-flashcard/assets/index-BmwJjLtK.js"></script>
-  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-De6R1oPN.css">
+  <script type="module" crossorigin src="/norsk-flashcard/assets/index-84XRoV1-.js"></script>
+  <link rel="stylesheet" crossorigin href="/norsk-flashcard/assets/index-DYSXmVhh.css">
 </head>
 <body>
   <div class="views-host">
@@ -581,11 +581,18 @@
           <h3 id="achievement-calendar-month" aria-live="polite"></h3>
           <button id="achievement-calendar-next" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
         </div>
-        <table id="achievement-calendar-grid" class="achievement-calendar-grid" aria-labelledby="achievement-calendar-month">
+        <table id="achievement-calendar-grid" class="achievement-calendar-grid achievement-streak-grid" aria-labelledby="achievement-calendar-month">
           <thead><tr id="achievement-calendar-weekdays"></tr></thead>
           <tbody id="achievement-calendar-dates"></tbody>
         </table>
-        <p id="achievement-calendar-selection" class="achievement-calendar-selection" role="status"></p>
+        <div id="achievement-calendar-selection" class="achievement-calendar-selection" role="status">
+          <time id="calendar-study-date"></time>
+          <dl class="achievement-calendar-counts">
+            <div><dt>Learned</dt><dd id="calendar-learned-count"></dd></div>
+            <div><dt>Reviewed</dt><dd id="calendar-reviewed-count"></dd></div>
+          </dl>
+          <p id="calendar-study-note"></p>
+        </div>
       </dialog>
       <dialog id="achievement-statistics-custom" class="achievement-calendar achievement-date-picker" aria-labelledby="achievement-date-picker-title">
         <div class="achievement-calendar-header">
@@ -1336,6 +1343,6 @@
   <script src="/norsk-flashcard/ui/read.js?v=15"></script>
   <script src="/norsk-flashcard/ui/words.js"></script>
   <script src="/norsk-flashcard/ui/addword.js?v=2"></script>
-  <script src="/norsk-flashcard/ui/achievements.js?v=8"></script>
+  <script src="/norsk-flashcard/ui/achievements.js?v=9"></script>
 </body>
 </html>
