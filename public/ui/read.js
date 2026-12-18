@@ -482,7 +482,7 @@ const getReadSentence = (wordEl) => {
   return (before + after).trim();
 };
 
-const initReadWordMenu = () => {
+const initReadWordMenu = (scrollEl) => {
   const menu = document.getElementById('read-word-menu');
   const panel = menu.querySelector('.read-word-actions');
   let word = null;
@@ -496,7 +496,7 @@ const initReadWordMenu = () => {
     menu.close();
   };
 
-  const dismiss = async (action) => {
+  const dismiss = async (action, pointerDismissal = false) => {
     if (!word || closing) return;
     closing = true;
     const source = word;
@@ -511,6 +511,10 @@ const initReadWordMenu = () => {
     await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
     if (word !== source || !closing) return;
     close();
+    // Closing a modal restores its previous focus, which WebKit may outline after a tap.
+    if (pointerDismissal && scrollEl.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
     if (action === 'add' || action === 'context') {
       openAddWordSheet({ word: text, sentence, language: readParagraphLanguage });
     }
@@ -522,7 +526,7 @@ const initReadWordMenu = () => {
     if (event.detail && !pressedInMenu) return;
     pressedInMenu = false;
     const button = event.target.closest('button[data-action]');
-    if (button || event.target === menu) dismiss(button?.dataset.action);
+    if (button || event.target === menu) dismiss(button?.dataset.action, event.detail > 0);
   });
   menu.addEventListener('keydown', event => event.stopPropagation());
   menu.addEventListener('cancel', (event) => {
@@ -564,7 +568,7 @@ const initReadWordMenu = () => {
 const initReadParagraphInteractions = () => {
   const container = document.getElementById('read-paragraph');
   const scrollEl = document.getElementById('read-paragraph-scroll');
-  const menu = initReadWordMenu();
+  const menu = initReadWordMenu(scrollEl);
   let press = null;
   let tappedWord = null;
   let holdTimer;
@@ -608,6 +612,12 @@ const initReadParagraphInteractions = () => {
   window.addEventListener('blur', cancelPress);
   scrollEl.addEventListener('scroll', cancelPress);
   scrollEl.addEventListener('readpagechange', reset);
+  scrollEl.addEventListener('selectstart', event => event.preventDefault());
+  scrollEl.addEventListener('mousedown', (event) => {
+    if (event.button === 0 && !resolveReadWordElFromTarget(event.target, container)) {
+      event.preventDefault();
+    }
+  });
   document.getElementById('read-reader-panel').addEventListener('readclose', reset);
 
   container.addEventListener('click', (event) => {
