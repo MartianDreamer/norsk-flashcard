@@ -46,6 +46,7 @@
   overflow-wrap: anywhere;
 }
 #read-reader-title {
+  outline: none;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
