@@ -214,14 +214,13 @@ const stopCurrentAudio = () => {
 
 // Request only the phrase being played. A media element can play cross-origin
 // audio directly without a proxy or a JavaScript download of the audio bytes.
-const speakWithGoogleTranslate = (text, reqId, language) => {
+const speakWithGoogleTranslate = (text, reqId) => {
   if (reqId !== speakRequestId) return;
   const url = new URL('https://translate.google.com/translate_tts');
-  url.search = new URLSearchParams({ ie: 'UTF-8', client: 'tw-ob', tl: language });
-  // The online service accepts short clips. Keep one media element for the whole sentence.
-  const chunks = text.match(/.{1,200}(?:\s+|$)|.{1,200}/gsu);
-  const audio = new Audio();
+  url.search = new URLSearchParams({ ie: 'UTF-8', client: 'tw-ob', tl: 'no', q: text });
+  const audio = new Audio(url.href);
   currentHtmlAudio = audio;
+  audio.playbackRate = getEffectiveSpeechRate();
   setSpeakerState('loading');
   const finish = () => {
     if (currentHtmlAudio !== audio) return;
@@ -241,7 +240,7 @@ const speakWithGoogleTranslate = (text, reqId, language) => {
     htmlAudioProgressTimer = setTimeout(() => {
       if (currentHtmlAudio !== audio) return;
       if (audio.ended || audio.paused) {
-        if (!chunks.length) finish();
+        finish();
       } else if (audio.currentTime - position >= 0.01) {
         showPlayback();
       } else {
@@ -253,24 +252,12 @@ const speakWithGoogleTranslate = (text, reqId, language) => {
 
   let previousTimeUpdate = 0;
   audio.onplaying = showPlayback;
-  const playNext = () => {
-    if (currentHtmlAudio !== audio) return;
-    const chunk = chunks.shift();
-    if (!chunk) { finish(); return; }
-    url.searchParams.set('q', chunk.trim());
-    previousTimeUpdate = 0;
-    audio.src = url.href;
-    audio.playbackRate = getEffectiveSpeechRate();
-    audio.play().catch(() => audio.onerror());
-  };
-  audio.onended = playNext;
-  audio.onpause = () => {
-    if (audio.paused && !audio.ended) finish();
-  };
+  audio.onended = finish;
+  audio.onpause = finish;
   audio.ontimeupdate = () => {
     if (currentHtmlAudio !== audio) return;
     const position = audio.currentTime;
-    if (!chunks.length && Number.isFinite(audio.duration) && audio.duration > 0 && position >= audio.duration) {
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && position >= audio.duration) {
       finish();
     } else if (position - previousTimeUpdate >= 0.01) {
       previousTimeUpdate = position;
@@ -282,10 +269,10 @@ const speakWithGoogleTranslate = (text, reqId, language) => {
     finish();
     setSyncBadge('error', 'Audio unavailable', currentTab);
   };
-  playNext();
+  audio.play().catch(() => audio.onerror());
 };
 
-const speakText = (rawText, speakerEl, paragraphLanguage = 'norsk') => {
+const speakText = (rawText, speakerEl) => {
   unlockWebAudio();
   const text = normalizeTtsText(rawText);
   if (!text) return;
@@ -293,15 +280,11 @@ const speakText = (rawText, speakerEl, paragraphLanguage = 'norsk') => {
   stopCurrentAudio();
   const reqId = speakRequestId;
   activeSpeakerEl = speakerEl || null;
-  const language = paragraphLanguage === 'english' ? 'en' : 'no';
 
   const useBrowserTts = isToggleOn('browser-tts');
   if (useBrowserTts && 'speechSynthesis' in window) {
     if (!preferredVoice) pickNorwegianVoice();
-    const voice = language === 'en'
-      ? window.speechSynthesis.getVoices().find(v => /^en(?:-|$)/i.test(v.lang))
-      : preferredVoice;
-    if (voice) {
+    if (preferredVoice) {
       try {
         if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       } catch (_) {}
@@ -312,7 +295,7 @@ const speakText = (rawText, speakerEl, paragraphLanguage = 'norsk') => {
         if (fellBack || reqId !== speakRequestId) return;
         fellBack = true;
         clearTimeout(watchdog);
-        speakWithGoogleTranslate(text, reqId, language);
+        speakWithGoogleTranslate(text, reqId);
       };
       // If the browser voice never starts, fall back to the online clip.
       const watchdog = setTimeout(() => {
@@ -323,8 +306,8 @@ const speakText = (rawText, speakerEl, paragraphLanguage = 'norsk') => {
       }, 850);
 
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice;
-      u.lang = voice.lang;
+      u.voice = preferredVoice;
+      u.lang = preferredVoice.lang || 'nb-NO';
       u.rate = getEffectiveSpeechRate();
       u.onstart = () => {
         started = true;
@@ -369,7 +352,7 @@ const speakText = (rawText, speakerEl, paragraphLanguage = 'norsk') => {
     }
   }
 
-  speakWithGoogleTranslate(text, reqId, language);
+  speakWithGoogleTranslate(text, reqId);
 };
 
 const speakPrimaryWord = () => {

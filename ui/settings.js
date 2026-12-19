@@ -65,7 +65,6 @@ const normalizeAnimSpeed = (speed) => (isValidAnimSpeed(speed) ? speed : 'defaul
 
 let currentAnimSpeed = 'default';
 let geminiKeyBusy = false;
-let geminiToastTimer;
 let archiveBusy = false;
 /** sheetName -> 'restore' | 'delete' (pending inline confirmation) */
 const archiveConfirmState = new Map();
@@ -75,16 +74,9 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const showSettingsToast = (toastId, msg, isError) => {
   const toast = document.getElementById(toastId);
   if (!toast) return;
-  if (toastId === 'gemini-key-toast') clearTimeout(geminiToastTimer);
   toast.className = `toast ${isError ? 'toast-err' : 'toast-ok'}`;
   toast.innerText = msg;
   toast.classList.remove('hidden');
-  if (toastId === 'gemini-key-toast' && !isError) {
-    geminiToastTimer = setTimeout(() => {
-      toast.classList.add('is-fading');
-      geminiToastTimer = setTimeout(() => toast.classList.add('hidden'), 300);
-    }, 3000);
-  }
 };
 
 const isToggleOn = id => document.getElementById(id).value === 'on';
@@ -415,7 +407,6 @@ const handleRotateGeminiKey = () => {
     return;
   }
 
-  clearTimeout(geminiToastTimer);
   toast?.classList.add('hidden');
   geminiKeyBusy = true;
   setGeminiKeyStatusDot('checking', 'Validating API key');
