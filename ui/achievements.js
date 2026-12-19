@@ -334,9 +334,7 @@ const renderActivityStatistics = (animate = false) => {
   const text = {
     period: achievementRange.formatRange(new Date(start), new Date(end)),
     'reviewed-mean': formatStatisticsNumber(reviewed.mean),
-    'reviewed-median': formatStatisticsNumber(reviewed.median),
-    'added-mean': formatStatisticsNumber(added.mean),
-    'added-median': formatStatisticsNumber(added.median)
+    'added-mean': formatStatisticsNumber(added.mean)
   };
   for (const [id, value] of Object.entries(text)) {
     const element = document.getElementById(`achievement-statistics-${id}`);
