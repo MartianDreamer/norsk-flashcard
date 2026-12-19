@@ -30,19 +30,6 @@ function shiftMonth(day, offset) {
   return date.toISOString().slice(0, 10);
 }
 
-function dailyStatistics(counts, days) {
-  counts.sort((a, b) => a - b);
-  const missingDays = days - counts.length;
-  // Unrecorded days are zeros at the beginning of the sorted sample.
-  const middle = (days - 1) / 2;
-  const lower = counts[Math.floor(middle) - missingDays] ?? 0;
-  const upper = counts[Math.ceil(middle) - missingDays] ?? 0;
-  return {
-    mean: counts.reduce((total, count) => total + count, 0) / days,
-    median: (lower + upper) / 2
-  };
-}
-
 export function summarizeDailyActivity(activity, today, range = '1w') {
   const { start, end } = typeof range === 'string' ? {
     start: range === '1w' ? shiftDay(today, -6) : shiftDay(shiftMonth(today, -STATISTICS_MONTHS.get(range)), 1),
@@ -50,10 +37,11 @@ export function summarizeDailyActivity(activity, today, range = '1w') {
   } : range;
   const days = (Date.parse(end) - Date.parse(start)) / DAY_MS + 1;
   const selected = activity.filter(({ day }) => day >= start && day <= end);
+  const mean = metric => selected.reduce((total, entry) => total + entry[metric], 0) / days;
   return {
     start, end,
-    added: dailyStatistics(selected.map(({ added }) => added), days),
-    reviewed: dailyStatistics(selected.map(({ reviewed }) => reviewed), days)
+    added: { mean: mean('added') },
+    reviewed: { mean: mean('reviewed') }
   };
 }
 

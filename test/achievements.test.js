@@ -10,6 +10,11 @@ import { FsrsScheduler } from '../src/scheduler.js';
 import { SettingsStore } from '../src/settings.js';
 
 test('completes challenges once per local day and preserves streaks through goal changes and backup', async t => {
+  const timezone = process.env.TZ;
+  t.after(() => {
+    if (timezone === undefined) delete process.env.TZ;
+    else process.env.TZ = timezone;
+  });
   process.env.TZ = 'America/New_York';
   const at = (day, hour = 12, minute = 0) => new Date(2026, 2, day, hour, minute).getTime();
   t.mock.timers.enable({ apis: ['Date'], now: at(7, 23, 58) });
@@ -67,6 +72,8 @@ test('completes challenges once per local day and preserves streaks through goal
   assert.equal(achievements.currentStreak, 2);
   assert.equal(achievements.longestStreak, 2);
   assert.deepEqual(achievements.challenge, { added: 0, reviewed: 0, dailyWordGoal: 4, dailyReviewGoal: 20, completed: false });
+  await addWord('misc', ['nine', 'nine']);
+  await logBatch(reviews(rows.slice(0, 2)));
 
   t.mock.timers.setTime(at(10));
   achievements = await getAchievements();
@@ -74,9 +81,15 @@ test('completes challenges once per local day and preserves streaks through goal
   assert.equal(achievements.longestStreak, 2);
   assert.deepEqual(achievements.recentDays.filter(day => day.completed).map(day => day.day), ['2026-03-07', '2026-03-08']);
   assert.deepEqual(achievements.streaks, [{ start: '2026-03-07', end: '2026-03-08', days: 2 }]);
+  assert.deepEqual(achievements.activity, [
+    { day: '2026-03-07', added: 3, reviewed: 10 },
+    { day: '2026-03-08', added: 5, reviewed: 15 },
+    { day: '2026-03-09', added: 1, reviewed: 2 }
+  ]);
   assert.deepEqual(summarizeDailyActivity(achievements.activity, achievements.today), {
     start: '2026-03-04', end: '2026-03-10',
-    added: { mean: 8 / 7, median: 0 }, reviewed: { mean: 25 / 7, median: 0 }
+    added: { mean: 9 / 7 },
+    reviewed: { mean: 27 / 7 }
   });
 });
 
@@ -107,20 +120,27 @@ test('uses inclusive dates and counts days without activity in both daily metric
   ];
   assert.deepEqual(summarizeDailyActivity(activity, today, { start: '2026-03-28', end: today }), {
     start: '2026-03-28', end: today,
-    added: { mean: 1, median: 0.5 }, reviewed: { mean: 3, median: 1 }
+    added: { mean: 1 }, reviewed: { mean: 3 }
   });
   assert.deepEqual(summarizeDailyActivity(activity, today, { start: today, end: today }), {
     start: today, end: today,
-    added: { mean: 1, median: 1 }, reviewed: { mean: 2, median: 2 }
+    added: { mean: 1 }, reviewed: { mean: 2 }
   });
   assert.deepEqual(summarizeDailyActivity(activity, today, '1m'), {
     start: '2026-03-01', end: today,
-    added: { mean: 4 / 31, median: 0 }, reviewed: { mean: 12 / 31, median: 0 }
+    added: { mean: 4 / 31 }, reviewed: { mean: 12 / 31 }
   });
-  assert.equal(summarizeDailyActivity(activity, today, '3m').start, '2026-01-01');
-  assert.equal(summarizeDailyActivity(activity, today, '6m').start, '2025-10-01');
+  for (const [range, start, days] of [
+    ['3m', '2026-01-01', 90], ['6m', '2025-10-01', 182], ['1y', '2025-04-01', 365]
+  ]) {
+    assert.deepEqual(summarizeDailyActivity(activity, today, range), {
+      start, end: today,
+      added: { mean: 24 / days },
+      reviewed: { mean: 32 / days }
+    });
+  }
   assert.deepEqual(summarizeDailyActivity([], '2024-02-29', '1y'), {
     start: '2023-03-01', end: '2024-02-29',
-    added: { mean: 0, median: 0 }, reviewed: { mean: 0, median: 0 }
+    added: { mean: 0 }, reviewed: { mean: 0 }
   });
 });
