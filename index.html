@@ -928,24 +928,17 @@
                 </span>
                 <div class="setting-info">
                   <span class="setting-title">Card front</span>
-                  <span class="setting-desc">Language shown on card front in study</span>
+                  <span class="setting-desc">Percentage of cards with Norwegian on the front. The remaining cards show English.</span>
                 </div>
               </div>
             </div>
-            <input type="hidden" id="card-front-mode" value="english" />
-            <div id="card-front-mode-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Card front language">
-              <button type="button" class="seg-btn active" data-value="english" role="radio" aria-checked="true" onclick="selectCardFrontMode('english')">English</button>
-              <button type="button" class="seg-btn" data-value="norwegian" role="radio" aria-checked="false" onclick="selectCardFrontMode('norwegian')">Norwegian</button>
-              <button type="button" class="seg-btn" data-value="mixed" role="radio" aria-checked="false" onclick="selectCardFrontMode('mixed')">Mixed</button>
-            </div>
-            <div id="card-front-mixed-row" class="hidden" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
-              <span class="custom-timer-label">Norwegian share</span>
-              <input type="hidden" id="norsk-front-percent" value="30" />
-              <div id="norsk-front-percent-segmented" class="setting-segmented cols-3" role="radiogroup" aria-label="Norwegian share">
-                <button type="button" class="seg-btn active" data-value="30" role="radio" aria-checked="true" onclick="selectMixedNorskPercent('30')">30%</button>
-                <button type="button" class="seg-btn" data-value="50" role="radio" aria-checked="false" onclick="selectMixedNorskPercent('50')">50%</button>
-                <button type="button" class="seg-btn" data-value="70" role="radio" aria-checked="false" onclick="selectMixedNorskPercent('70')">70%</button>
-              </div>
+            <input type="hidden" id="norsk-front-percent" value="0" />
+            <div id="norsk-front-percent-segmented" class="setting-segmented cols-5" role="radiogroup" aria-label="Norwegian on card front">
+              <button type="button" class="seg-btn active" data-value="0" role="radio" aria-checked="true" onclick="selectNorskFrontPercent('0')">0%</button>
+              <button type="button" class="seg-btn" data-value="30" role="radio" aria-checked="false" onclick="selectNorskFrontPercent('30')">30%</button>
+              <button type="button" class="seg-btn" data-value="50" role="radio" aria-checked="false" onclick="selectNorskFrontPercent('50')">50%</button>
+              <button type="button" class="seg-btn" data-value="70" role="radio" aria-checked="false" onclick="selectNorskFrontPercent('70')">70%</button>
+              <button type="button" class="seg-btn" data-value="100" role="radio" aria-checked="false" onclick="selectNorskFrontPercent('100')">100%</button>
             </div>
           </div>
 
