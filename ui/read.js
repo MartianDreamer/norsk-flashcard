@@ -109,7 +109,7 @@ const setSavedReadWordChoice = (wordEl, cardKey) => {
     .catch(() => setSyncBadge('error', 'Save error', 'read'));
 };
 
-const READ_HOLD_DELAYS = new Map([['fast', 260], ['normal', 330], ['slow', 500]]);
+const READ_HOLD_DELAYS = new Map([['fast', 150], ['normal', 200], ['slow', 300]]);
 const getReadHoldDelay = () => READ_HOLD_DELAYS.get(document.getElementById('read-hold-speed')?.value)
   ?? READ_HOLD_DELAYS.get('normal');
 const READ_MOVE_SLOP_PX = 10;
@@ -470,46 +470,48 @@ const handleReadWordTap = (wordEl) => {
   }
 };
 
-const getReadSentence = (wordEl) => {
-  const { offset } = readTokens[Number(wordEl.dataset.idx)];
+const getReadSentence = (startOffset, endOffset) => {
   if (Intl.Segmenter) {
     const locale = readParagraphLanguage === 'english' ? 'en' : 'nb';
     const sentences = new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(readRawText);
-    return sentences.containing(offset).segment.trim();
+    const first = sentences.containing(startOffset);
+    const last = sentences.containing(endOffset);
+    return readRawText.slice(first.index, last.index + last.segment.length).trim();
   }
-  const before = readRawText.slice(0, offset).split(/[.!?\n]/).pop();
-  const after = readRawText.slice(offset).match(/^[^.!?\n]*[.!?]*/)[0];
-  return (before + after).trim();
+  const before = readRawText.slice(0, startOffset).split(/[.!?\n]/).pop();
+  const after = readRawText.slice(endOffset).match(/^[^.!?\n]*[.!?]*/)[0];
+  return (before + readRawText.slice(startOffset, endOffset) + after).trim();
 };
 
 const initReadWordMenu = (reader) => {
   const menu = document.getElementById('read-word-menu');
   const panel = menu.querySelector('.read-word-actions');
-  let word = null;
+  let selection = null;
   let pressedInMenu = false;
   let closing = false;
 
   const close = () => {
-    word?.classList.remove('is-holding');
-    word = null;
+    for (const word of selection?.words ?? []) word.classList.remove('is-holding');
+    selection = null;
     closing = false;
     menu.close();
   };
 
   const dismiss = async (action, pointerDismissal = false) => {
-    if (!word || closing) return;
+    if (!selection || closing) return;
     closing = true;
-    const source = word;
-    const text = source.dataset.word;
-    const sentence = action === 'context' || action === 'speak' ? getReadSentence(source) : '';
-    if (action === 'speak') {
-      showReadToast('Reading sentence…', 'info', 1800);
-      speakText(sentence, null, readParagraphLanguage);
+    const source = selection;
+    const { text, startOffset, endOffset } = source;
+    const sentence = action === 'context' || action === 'speak' ? getReadSentence(startOffset, endOffset) : '';
+    const speakSelection = action === 'speak-selection';
+    if (speakSelection || action === 'speak') {
+      showReadToast(speakSelection ? 'Reading selection…' : 'Reading sentence…', 'info', 1800);
+      speakText(speakSelection ? text : sentence, null, readParagraphLanguage);
     }
 
     menu.classList.add('is-closing');
     await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
-    if (word !== source || !closing) return;
+    if (selection !== source) return;
     close();
     // Closing a modal restores its previous focus, which WebKit may outline after a tap.
     if (pointerDismissal && reader.contains(document.activeElement)) {
@@ -534,14 +536,16 @@ const initReadWordMenu = (reader) => {
     dismiss();
   });
 
-  const open = (wordEl, x, y) => {
+  const open = (words, x, y) => {
     if (menu.open) return;
-    readPagination.cancelPendingDrag();
     hideReadToast();
-    word = wordEl;
-    word.classList.add('is-holding');
+    const first = readTokens[Number(words[0].dataset.idx)];
+    const last = readTokens[Number(words.at(-1).dataset.idx)];
+    const text = readRawText.slice(first.offset, last.offset + last.text.length).replace(/\s+/g, ' ');
+    selection = { words, text, startOffset: first.offset, endOffset: last.offset };
+    for (const word of words) word.classList.add('is-holding');
     pressedInMenu = false;
-    menu.setAttribute('aria-label', `Actions for ${word.dataset.word}`);
+    menu.setAttribute('aria-label', `Actions for ${text}`);
     menu.classList.remove('is-closing');
     menu.showModal();
 
@@ -572,11 +576,16 @@ const initReadParagraphInteractions = () => {
   const menu = initReadWordMenu(reader);
   let press = null;
   let tappedWord = null;
+  let lastPointerType = '';
   let holdTimer;
 
   const cancelPress = () => {
     clearTimeout(holdTimer);
-    press?.word.classList.remove('is-holding');
+    if (press) {
+      for (const word of press.words) word.classList.remove('is-holding');
+      container.classList.remove('is-selecting');
+      if (container.hasPointerCapture(press.pointerId)) container.releasePointerCapture(press.pointerId);
+    }
     press = null;
     tappedWord = null;
   };
@@ -584,33 +593,97 @@ const initReadParagraphInteractions = () => {
     cancelPress();
     menu.close();
   };
-  const openMenu = (word, x, y) => {
+  const openMenu = (words, x, y) => {
     cancelPress();
-    menu.open(word, x, y);
+    readPagination.cancelPendingDrag();
+    menu.open(words, x, y);
   };
 
+  const updateSelection = (target) => {
+    if (!target || target === press.end) return;
+    press.end = target;
+    const backwards = Number(target.dataset.idx) < Number(press.word.dataset.idx);
+    const words = [press.word];
+    let node = press.word;
+    while (node !== target && words.length < press.maxLength) {
+      node = backwards ? node.previousElementSibling : node.nextElementSibling;
+      if (node.matches('.read-word')) words.push(node);
+    }
+    if (backwards) words.reverse();
+    for (const word of press.words) {
+      if (!words.includes(word)) word.classList.remove('is-holding');
+    }
+    for (const word of words) word.classList.add('is-holding');
+    press.words = words;
+  };
+
+  window.addEventListener('pointerdown', (event) => {
+    if (press && press.pointerId !== event.pointerId) cancelPress();
+  }, true);
   container.addEventListener('pointerdown', (event) => {
     cancelPress();
+    lastPointerType = event.pointerType;
     if (!event.isPrimary || event.button !== 0 || readPagination.busy) return;
     const word = resolveReadWordElFromTarget(event.target, container);
     if (!word) return;
     const { clientX: x, clientY: y, pointerId } = event;
-    press = { word, x, y, pointerId };
+    press = { word, x, y, pointerId, words: [word], selecting: false };
     word.classList.add('is-holding');
-    holdTimer = setTimeout(() => openMenu(word, x, y), getReadHoldDelay());
+    holdTimer = setTimeout(() => {
+      press.selecting = true;
+      press.maxLength = getActiveReadMaxPhraseLen();
+      press.end = word;
+      readPagination.cancelPendingDrag();
+      container.classList.add('is-selecting');
+      container.setPointerCapture(pointerId);
+    }, getReadHoldDelay());
   });
+
+  // Let quick swipes scroll normally, and keep a recognized hold in the reader.
+  container.addEventListener('touchmove', (event) => {
+    if (press?.selecting && event.cancelable) event.preventDefault();
+  }, { passive: false });
   window.addEventListener('pointermove', (event) => {
     if (press?.pointerId !== event.pointerId) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > READ_MOVE_SLOP_PX) cancelPress();
+    const { clientX: x, clientY: y } = event;
+    if (press.selecting) {
+      updateSelection(resolveReadWordElFromTarget(document.elementFromPoint(x, y), container));
+    } else if (Math.hypot(x - press.x, y - press.y) > READ_MOVE_SLOP_PX) {
+      cancelPress();
+    }
   });
   window.addEventListener('pointerup', (event) => {
     if (press?.pointerId !== event.pointerId) return;
+    if (press.selecting) {
+      const { clientX: x, clientY: y } = event;
+      const target = document.elementFromPoint(x, y);
+      if (!scrollEl.contains(target)) {
+        cancelPress();
+        return;
+      }
+      updateSelection(resolveReadWordElFromTarget(target, container));
+      openMenu(press.words, x, y);
+      return;
+    }
     const { word } = press;
     cancelPress();
     tappedWord = word;
   });
-  window.addEventListener('pointercancel', cancelPress);
+  const cancelPointer = (event) => {
+    if (press?.pointerId === event.pointerId) cancelPress();
+  };
+  window.addEventListener('pointercancel', cancelPointer);
+  container.addEventListener('lostpointercapture', (event) => {
+    if (event.target === container) cancelPointer(event);
+  });
   window.addEventListener('blur', cancelPress);
+  window.addEventListener('resize', cancelPress);
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !press?.selecting) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelPress();
+  }, true);
   scrollEl.addEventListener('scroll', cancelPress);
   scrollEl.addEventListener('readpagechange', reset);
   scrollEl.addEventListener('selectstart', event => event.preventDefault());
@@ -629,16 +702,19 @@ const initReadParagraphInteractions = () => {
   container.addEventListener('contextmenu', (event) => {
     event.preventDefault();
     const word = resolveReadWordElFromTarget(event.target, container);
-    if (word && event.button === 2 && !readPagination.busy) openMenu(word, event.clientX, event.clientY);
+    const pointerType = event.pointerType || lastPointerType;
+    if (word && event.button === 2 && pointerType !== 'touch' && !press?.selecting && !readPagination.busy) {
+      openMenu([word], event.clientX, event.clientY);
+    }
   });
   container.addEventListener('keydown', (event) => {
-    if (isReadStudyOpen || isReadMatchPickerOpen || isAddSheetOpen) return;
+    if (press || isReadStudyOpen || isReadMatchPickerOpen || isAddSheetOpen) return;
     const word = resolveReadWordElFromTarget(event.target, container);
     if (!word || event.repeat) return;
     if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
       event.preventDefault();
       const { left, bottom } = word.getBoundingClientRect();
-      openMenu(word, left, bottom);
+      openMenu([word], left, bottom);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       event.stopPropagation();
