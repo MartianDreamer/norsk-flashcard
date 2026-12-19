@@ -319,6 +319,9 @@
   transition-duration: 80ms;
   transition-timing-function: ease;
 }
+.read-paragraph.is-selecting .read-word {
+  transition-duration: 80ms;
+}
 
 #read-word-menu {
   position: fixed;
@@ -987,7 +990,7 @@ html[data-theme="dark"] .read-match-picker-rated.is-rated-4 { background: rgba(9
   .read-pane, .read-saved-card, .read-saved-card.is-updated, .read-toast,
   .read-editor[open] .read-editor-form, .read-editor::backdrop, .read-match-picker-modal, #read-close-btn,
   #read-word-menu .read-word-actions, #read-word-menu.is-closing .read-word-actions,
-  #read-study-sheet, .read-word, .read-sep.is-phrase-sep {
+  #read-study-sheet, .read-word, .read-paragraph.is-selecting .read-word, .read-sep.is-phrase-sep {
     animation: none;
     transition: none;
   }
