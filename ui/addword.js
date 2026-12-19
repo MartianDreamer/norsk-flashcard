@@ -46,7 +46,7 @@ const CATEGORY_LAYOUTS = Object.freeze({
       { index: 0, label: 'English', placeholder: 'e.g. to develop', required: true },
       { index: 1, label: 'Infinitive', placeholder: 'e.g. å utvikle', required: true, audioPreview: true }
     ],
-    formsTitle: 'Verb Tenses',
+    formsTitle: 'Verb Forms',
     forms: [
       { index: 2, label: 'Present', placeholder: 'utvikler' },
       { index: 3, label: 'Past', placeholder: 'utviklet' },
@@ -100,7 +100,7 @@ const getLayout = (cat) => (Object.hasOwn(CATEGORY_LAYOUTS, cat) ? CATEGORY_LAYO
 
 const SINGLE_FIELD_SELECTOR = '#dynamic-fields input[data-field-index]';
 
-const openAddWordSheet = (prefillWord) => {
+const openAddWordSheet = ({ word, sentence, language } = {}) => {
   const sheet = document.getElementById('add-word-sheet');
   if (!sheet) return;
   isAddSheetOpen = true;
@@ -114,10 +114,15 @@ const openAddWordSheet = (prefillWord) => {
     renderCategoryFields();
   }
 
-  if (typeof prefillWord === 'string' && prefillWord.trim()) {
+  if (word) {
     resetAddWordForm(false);
-    const aiInput = document.getElementById('gemini-word-input');
-    if (aiInput) aiInput.value = prefillWord.trim();
+    document.getElementById('gemini-word-input').value = sentence
+      ? `the word "${word}" in the sentence "${sentence}". Use this sentence as the example.`
+      : word;
+    const english = language === 'english';
+    document.getElementById(english ? 'f-0' : 'f-1').value = word;
+    if (sentence) document.getElementById(english ? 'f-ex-en' : 'f-ex-no').value = sentence;
+    updatePreviewSpeakBtn();
   }
 
   updateGeminiClearBtn();
@@ -190,7 +195,13 @@ const selectAddCategory = (cat) => {
   const prev = catInput ? catInput.value : '';
   syncCategoryButtons(cat);
   if (prev !== cat || document.getElementById('dynamic-fields').children.length === 0) {
+    // The word and example from the reader apply to every part of speech.
+    const shared = currentTab === 'read'
+      ? Array.from(document.querySelectorAll('#f-0, #f-1, #f-ex-no, #f-ex-en'), input => [input.id, input.value])
+      : [];
     renderCategoryFields();
+    for (const [id, value] of shared) document.getElementById(id).value = value;
+    updatePreviewSpeakBtn();
   }
 };
 
@@ -255,6 +266,8 @@ const resetAddWordForm = (keepToast) => {
     inp.value = '';
     inp.classList.remove('is-invalid', 'field-just-filled');
   }
+  const imperativeInput = document.getElementById('f-imperative');
+  if (imperativeInput) delete imperativeInput.dataset.calculated;
   updatePreviewSpeakBtn();
 
   hideSimilarWordBox();
@@ -286,6 +299,14 @@ const buildSingleFieldHtml = (f) => {
   ].join('');
 };
 
+const updateCalculatedImperative = (input, infinitive) => {
+  const calculated = AppApi.calculateImperative(infinitive);
+  if (!input.value.trim() || input.value === input.dataset.calculated) {
+    input.value = calculated;
+  }
+  input.dataset.calculated = calculated;
+};
+
 const renderCategoryFields = () => {
   const catEl = document.getElementById('word-category');
   const cat = getLayout(catEl?.value) ? catEl.value : 'noun';
@@ -310,6 +331,10 @@ const renderCategoryFields = () => {
     '</div>',
     '<div class="form-grid-2">',
     layout.forms.map(buildSingleFieldHtml).join(''),
+    cat === 'verb'
+      ? '<div class="field-group field-span-2"><label for="f-imperative">Imperative</label>' +
+        '<input id="f-imperative" type="text" placeholder="e.g. utvikle" autocomplete="off" /></div>'
+      : '',
     '</div>',
     '</div>'
   ].join('');
@@ -344,6 +369,12 @@ const renderCategoryFields = () => {
   ].join('');
 
   document.getElementById('dynamic-fields').innerHTML = coreHtml + formsHtml + extrasHtml;
+  const imperativeInput = document.getElementById('f-imperative');
+  if (imperativeInput) {
+    document.getElementById('f-1').addEventListener('change', event => {
+      updateCalculatedImperative(imperativeInput, event.target.value);
+    });
+  }
   updatePreviewSpeakBtn();
   hideAddToast();
   hideSimilarWordBox();
@@ -441,6 +472,12 @@ const autoFillWithGemini = () => {
       }
 
       populateAddWordFields(result.category, result.fields, true);
+      const imperativeInput = document.getElementById('f-imperative');
+      if (result.category === 'verb' && imperativeInput) {
+        imperativeInput.value = typeof result.imperative === 'string' ? result.imperative.trim() : '';
+        updateCalculatedImperative(imperativeInput, result.fields[1]);
+        if (imperativeInput.value) flashField(imperativeInput);
+      }
       showAddToast(`Filled ${result.category} fields — review and tap Save Word.`, false);
     })
     .catch((err) => {
@@ -455,7 +492,7 @@ const autoFillWithGemini = () => {
 
 const persistNewWord = (payload) => {
   if (!payload) return;
-  const { cat, values } = payload;
+  const { cat, values, imperativeOptions } = payload;
   const btn = document.getElementById('save-word-btn');
   const saveTab = currentTab || 'words';
 
@@ -464,7 +501,7 @@ const persistNewWord = (payload) => {
   hideAddToast();
   setSyncBadge('syncing', 'Saving', saveTab);
 
-  AppApi.addNewVocabularyWord(cat, values)
+  AppApi.addNewVocabularyWord(cat, values, imperativeOptions)
     .then(() => {
       setSyncBadge('saved', 'Saved', saveTab);
       btn.disabled = false;
@@ -532,7 +569,8 @@ const submitNewWord = (e) => {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span><span>Checking...</span>';
 
-  const payload = { cat, values };
+  const imperativeInput = document.getElementById('f-imperative');
+  const payload = { cat, values, imperativeOptions: { imperative: imperativeInput?.value } };
 
   const checkTab = currentTab || 'words';
   setSyncBadge('syncing', 'Checking...', checkTab);
