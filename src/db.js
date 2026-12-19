@@ -3,6 +3,7 @@ import { FsrsScheduler } from './scheduler.js';
 
 export const stores = ['words', 'settings', 'archives', 'texts', 'choices', 'dailyChallenges'];
 let connection;
+let pendingWrites = 0;
 
 function database() {
   if (!globalThis.indexedDB) throw new Error('Enable IndexedDB in your browser to use Norsk Flashkort.');
@@ -58,4 +59,12 @@ export async function transact(names, mode, work) {
 }
 
 export const read = (names, work) => transact(names, 'readonly', work);
-export const write = (names, work) => transact(names, 'readwrite', work);
+export const hasPendingWrites = () => pendingWrites > 0;
+export async function write(names, work) {
+  pendingWrites++;
+  try {
+    return await transact(names, 'readwrite', work);
+  } finally {
+    pendingWrites--;
+  }
+}

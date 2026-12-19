@@ -64,6 +64,12 @@ Sync uses Google's sign-in popup and requires the app to be open. On iOS, Safari
 
 Run `npm run deploy` with push access to the repository. This builds the site and publishes `dist/` to the `gh-pages` branch. Configure GitHub Pages to deploy from that branch. The build uses the `/norsk-flashcard/` base path.
 
+### Home Screen and offline updates
+
+The earlier build shipped an install manifest without a service worker. Launching it online could load a fresh page, but returning to an existing Home Screen window had nothing to check for a new release. The first online launch of a service-worker-enabled build sets up offline use. After that, the app checks on launch and when it returns to the foreground, at most once per minute during normal use. **New version available** appears after the complete build has been cached. Tap **Update** to reload.
+
+To verify a release on iOS, open the previous service-worker-enabled build in Safari and from the Home Screen, then publish a new build and return to each after the check interval. Verify that the update prompt appears, accepting it reloads once, and saved progress is still available. Launch again offline to verify the cached build opens.
+
 ## Development support
 
 Development of Norsk Flashkort is supported by OpenAI Codex and Cursor.

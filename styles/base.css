@@ -325,6 +325,27 @@ body.sheet-open .bottom-dock {
   cursor: not-allowed;
 }
 
+.pwa-update {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 16px;
+  background: var(--scroll-fade-card);
+  font-size: 14px;
+}
+.pwa-update .btn-primary {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: inherit;
+}
+
 .rating-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
