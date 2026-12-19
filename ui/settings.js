@@ -97,26 +97,14 @@ const selectToggle = (id, value) => {
 
 const isSwipeSoundEnabled = () => isToggleOn('swipe-sound');
 const isSwipeEnabled = () => isToggleOn('swipe-enabled');
-const normalizeCardFrontMode = (mode) => (mode === 'norwegian' || mode === 'mixed' ? mode : 'english');
-const normalizeMixedNorskPercent = (pct) => {
-  const s = String(pct || '30').trim();
-  return s === '50' || s === '70' ? s : '30';
+const normalizeNorskFrontPercent = (pct) => {
+  const value = String(pct ?? '0').trim();
+  return ['0', '30', '50', '70', '100'].includes(value) ? value : '0';
 };
-const getCardFrontMode = () => normalizeCardFrontMode(document.getElementById('card-front-mode')?.value);
-const isNorskFrontEnabled = () => getCardFrontMode() !== 'english';
-const getNorskFrontPercent = () => {
-  const mode = getCardFrontMode();
-  if (mode === 'norwegian') return 100;
-  if (mode === 'mixed') return parseInt(normalizeMixedNorskPercent(document.getElementById('norsk-front-percent')?.value), 10);
-  return 0;
-};
-
+const getNorskFrontPercent = () => Number(normalizeNorskFrontPercent(document.getElementById('norsk-front-percent')?.value));
+const isNorskFrontEnabled = () => getNorskFrontPercent() > 0;
 const updateCardFrontUI = () => {
-  const mode = getCardFrontMode();
-  const pct = normalizeMixedNorskPercent(document.getElementById('norsk-front-percent')?.value);
-  syncSegmentedControl('card-front-mode-segmented', mode);
-  syncSegmentedControl('norsk-front-percent-segmented', pct);
-  document.getElementById('card-front-mixed-row')?.classList.toggle('hidden', mode !== 'mixed');
+  syncSegmentedControl('norsk-front-percent-segmented', String(getNorskFrontPercent()));
 };
 
 const syncSwipeSoundRowState = () => {
@@ -204,13 +192,9 @@ const applySettingsToUI = (settings) => {
   if (typeof settings.revealTimer !== 'undefined') {
     applyRevealTimerToUI(settings.revealTimer);
   }
-  if (typeof settings.cardFrontMode === 'string') {
-    const modeEl = document.getElementById('card-front-mode');
-    if (modeEl) modeEl.value = normalizeCardFrontMode(settings.cardFrontMode);
-  }
   if (typeof settings.norskFrontPercent !== 'undefined') {
     const pctEl = document.getElementById('norsk-front-percent');
-    if (pctEl) pctEl.value = normalizeMixedNorskPercent(settings.norskFrontPercent);
+    if (pctEl) pctEl.value = normalizeNorskFrontPercent(settings.norskFrontPercent);
   }
   if (typeof settings.themeMode === 'string') {
     applyThemeMode(settings.themeMode, true);
@@ -267,8 +251,7 @@ const saveSettings = (patch) => {
     cardLimit: document.getElementById('card-limit').value,
     animSpeed: document.getElementById('anim-speed').value,
     revealTimer: String(getRevealTimerSeconds()),
-    cardFrontMode: getCardFrontMode(),
-    norskFrontPercent: normalizeMixedNorskPercent(document.getElementById('norsk-front-percent')?.value),
+    norskFrontPercent: normalizeNorskFrontPercent(document.getElementById('norsk-front-percent')?.value),
     themeMode: normalizeThemeMode(document.getElementById('theme-mode')?.value || currentThemeMode),
     readMaxPhraseLen: normalizeReadMaxPhraseLen(document.getElementById('read-max-phrase-len')?.value),
     readHoldSpeed: document.getElementById('read-hold-speed').value,
@@ -320,20 +303,8 @@ const selectReadHoldSpeed = (speed) => {
   saveSettings();
 };
 
-const selectCardFrontMode = (mode) => {
-  const next = normalizeCardFrontMode(mode);
-  const el = document.getElementById('card-front-mode');
-  if (el && el.value === next) return;
-  if (el) el.value = next;
-  updateCardFrontUI();
-  if (typeof reassignRemainingDeckFrontLang === 'function') {
-    reassignRemainingDeckFrontLang();
-  }
-  saveSettings();
-};
-
-const selectMixedNorskPercent = (pct) => {
-  const next = normalizeMixedNorskPercent(pct);
+const selectNorskFrontPercent = (pct) => {
+  const next = normalizeNorskFrontPercent(pct);
   const el = document.getElementById('norsk-front-percent');
   if (el && el.value === next) return;
   if (el) el.value = next;
