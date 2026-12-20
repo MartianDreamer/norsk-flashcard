@@ -4,3 +4,6 @@ dist/
 .env*
 *.xlsx
 norsk-flashkort-*.json
+.angular/
+playwright-report/
+test-results/

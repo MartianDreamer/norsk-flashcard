@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
-import { FsrsScheduler } from '../src/scheduler.js';
-import { getInitialState, logBatch, archiveProgress, restoreProgressArchive } from '../src/study.js';
-import { exportData, restoreData } from '../src/backup.js';
-import { VocabRepository } from '../src/vocabulary.js';
+import { FsrsScheduler } from '../src/backend/scheduler.ts';
+import { getInitialState, logBatch, archiveProgress, restoreProgressArchive } from '../src/backend/study.ts';
+import { exportData, restoreData } from '../src/backend/backup.ts';
+import { VocabRepository } from '../src/backend/vocabulary.ts';
 
 test('resets legacy progress, schedules FSRS reviews, and preserves new backups', async () => {
   const legacy = await openDB('norsk-flashkort', 1, { upgrade(db) {

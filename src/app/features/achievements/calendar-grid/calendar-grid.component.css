@@ -1,0 +1,137 @@
+:host(.is-range-picker) button:focus-visible {
+  outline: 2px solid var(--achievement-accent);
+  outline-offset: 2px;
+}
+:host {
+  width: 100%;
+  margin-top: 8px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  touch-action: pan-y pinch-zoom;
+}
+:host th {
+  padding: 7px 0;
+  color: var(--achievement-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+:host td {
+  padding: 2px 0;
+  height: 40px;
+}
+:host td > * {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 36px;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+:host td button {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+:host .is-start button {
+  border-radius: 11px 0 0 11px;
+}
+:host .is-end button {
+  border-start-end-radius: 11px;
+  border-end-end-radius: 11px;
+}
+:host button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--achievement-ink);
+  outline-offset: -2px;
+}
+:host(.achievement-streak-grid) td button {
+  position: relative;
+  appearance: none;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+:host(.achievement-streak-grid) .is-complete button {
+  background: var(--achievement-accent);
+  color: var(--achievement-on-accent);
+}
+:host(.achievement-streak-grid) .is-start button {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+:host(.achievement-streak-grid) .is-end button {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+:host(.achievement-streak-grid) button span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+:host(.achievement-streak-grid) button[aria-pressed="true"] span {
+  background: color-mix(in srgb, var(--achievement-accent) 20%, transparent);
+}
+:host(.achievement-streak-grid) .is-complete button[aria-pressed="true"] span {
+  background: color-mix(in srgb, var(--achievement-ink) 30%, transparent);
+}
+:host(.achievement-streak-grid) [aria-current="date"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--achievement-accent);
+}
+:host(.achievement-streak-grid) .is-complete [aria-current="date"]::after {
+  background: currentColor;
+}
+:host(.achievement-streak-grid) button:disabled {
+  color: var(--achievement-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+:host(.achievement-streak-grid) button:focus-visible {
+  outline-color: currentColor;
+}
+:host(.is-range-picker) [aria-current="date"] {
+  outline: 1px solid var(--achievement-accent);
+  outline-offset: -2px;
+  border-radius: 11px;
+}
+:host(.is-range-picker) button[aria-pressed="true"][aria-current="date"] {
+  outline-color: var(--achievement-on-accent);
+}
+:host(.is-range-picker) td button:disabled {
+  color: var(--achievement-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+:host(.is-range-picker) td.is-in-range button {
+  background: var(--achievement-tint);
+  color: var(--achievement-ink);
+}
+:host(.is-range-picker) td button[aria-pressed="true"] {
+  border-radius: 11px;
+  background: var(--achievement-accent);
+  color: var(--achievement-on-accent);
+}
+:host(.is-range-picker) td button:hover:not(:disabled, [aria-pressed="true"]) {
+  border-radius: 11px;
+  background: var(--achievement-tint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host td button,
+  :host(.achievement-streak-grid) button span {
+    transition: background-color calc(0.12s * var(--anim-scale, 1.55)) ease-out,
+      color calc(0.12s * var(--anim-scale, 1.55)) ease-out;
+  }
+}

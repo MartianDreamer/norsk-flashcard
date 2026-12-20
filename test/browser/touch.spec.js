@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+import { seed } from './fixtures.js';
+
+const center = async locator => {
+  const rect = await locator.boundingBox();
+  if (!rect) throw new Error('Gesture target is missing.');
+  return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+};
+
+async function drag(touch, from, to, hold = 0) {
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  if (hold) await new Promise(resolve => setTimeout(resolve, hold));
+  for (let step = 1; step <= 6; step++) {
+    const x = Math.round(from.x + (to.x - from.x) * step / 6);
+    const y = Math.round(from.y + (to.y - from.y) * step / 6);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test('swipes to reveal and rate, and extends a held reading selection', async ({ page, context }) => {
+  await seed(page);
+  const touch = await context.newCDPSession(page);
+  await page.getByRole('button', { name: 'Start study session' }).tap();
+  const card = page.locator('#flashcard');
+  const point = await center(card);
+  await drag(touch, point, { x: point.x, y: point.y + 115 });
+  await expect(page.locator('#answer-box')).toBeVisible();
+  await drag(touch, point, { x: point.x - 145, y: point.y });
+  await expect(page.locator('#progress')).toHaveText('2 / 3');
+
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  await expect(page.locator('#read-stats-text')).toHaveText(/matched ·/);
+  const first = await center(page.locator('.read-word[data-word="Jeg"]'));
+  const last = await center(page.locator('.read-word[data-word="bor"]'));
+  await drag(touch, first, last, 275);
+  await expect(page.getByRole('dialog', { name: 'Actions for Jeg bor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add with context', exact: true }).tap();
+  await expect(page.locator('#f-1')).toHaveValue('Jeg bor');
+  await expect(page.locator('#f-ex-no')).toHaveValue('Jeg bor i en by.');
+  await expect.poll(() => page.locator('#add-word-sheet').evaluate(element => element.getAnimations().length)).toBe(0);
+  const grabber = await center(page.locator('#add-sheet-header .sheet-grabber'));
+  await drag(touch, grabber, { x: grabber.x, y: grabber.y + 110 });
+  await expect(page.locator('#add-word-sheet')).toBeHidden();
+});
+
+test('selects a phrase after a hold and turns the page on a quick swipe in paginated reading', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await seed(page);
+  await page.getByRole('tab', { name: 'Settings' }).tap();
+  await page.getByRole('radio', { name: 'Paginated' }).tap();
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Add new text' }).tap();
+  await page.locator('#read-editor-title').fill('Lang tekst');
+  await page.locator('#read-editor-text').fill('Norske mennesker leser hver dag.\n'.repeat(150));
+  await page.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(page.getByRole('heading', { name: 'Lang tekst' })).toBeVisible();
+  await expect(page.locator('#read-page-count')).toHaveText(/Page 1 of [2-9]|Page 1 of \d{2,}/);
+  const touch = await context.newCDPSession(page);
+  const first = await center(page.locator('.read-word[data-word="Norske"]').first());
+  const last = await center(page.locator('.read-word[data-word="leser"]').first());
+  await drag(touch, last, first, 275);
+  const menu = page.getByRole('dialog', { name: 'Actions for Norske mennesker leser' });
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#read-page-count')).toHaveText(/Page 1 of/);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await drag(touch, last, first);
+  await expect(page.locator('#read-page-count')).toHaveText(/Page 2 of/);
+  await expect(page.locator('#read-paragraph')).toHaveCSS('transform', /matrix/);
+  await expect.poll(() => page.locator('#read-paragraph').evaluate(element => element.getAnimations().length)).toBe(0);
+  await page.getByRole('button', { name: 'Next page' }).tap();
+  await expect(page.locator('#read-page-count')).toHaveText(/Page 3 of/);
+});

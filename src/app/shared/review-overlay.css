@@ -1,0 +1,26 @@
+@keyframes cardOverlayClose {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.94); }
+}
+.study-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: fadeIn calc(0.16s * var(--anim-scale, 1.55)) ease-out;
+}
+.study-card-overlay.is-closing {
+  pointer-events: none;
+  animation: cardOverlayClose calc(0.15s * var(--anim-scale, 1.55)) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+:host-context([data-theme="dark"]) .study-card-overlay { background: #0b1120; }
+
+.study-card-overlay .header {
+  margin-bottom: 8px;
+}

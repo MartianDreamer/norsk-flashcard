@@ -1,51 +1,36 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { pwaBuild } from '../scripts/pwa-build.js';
+import { buildWorker } from '../scripts/pwa-build.js';
 
-test('fingerprints copied scripts and precaches the shell and lazy assets from the same release', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'norsk-pwa-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const publicDir = join(root, 'public');
-  const dir = join(root, 'dist');
-  await Promise.all([
-    mkdir(join(publicDir, 'ui'), { recursive: true }),
-    mkdir(join(dir, 'ui'), { recursive: true }),
-    mkdir(join(dir, 'assets'), { recursive: true })
-  ]);
-  const plugin = pwaBuild();
-  plugin.configResolved({ publicDir });
-
-  const source = '<head></head><script src="/norsk-flashcard/ui/read.js?v=18"></script>';
-  const bundle = { 'index.html': {}, 'assets/lazy.js': {} };
-  const build = async script => {
+test('precaches the Angular shell, route chunks and offline audio from the same release', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'norsk-pwa-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(join(dir, 'audio'));
+  const build = async chunk => {
     await Promise.all([
-      writeFile(join(publicDir, 'ui/read.js'), script),
-      writeFile(join(dir, 'index.html'), source),
-      writeFile(join(dir, 'assets/lazy.js'), 'export {};')
+      writeFile(join(dir, 'index.html'), '<head>\n</head><script type="module" src="main-ABC.js"></script>'),
+      writeFile(join(dir, 'main-ABC.js'), 'import("./chunk-DEF.js");'),
+      writeFile(join(dir, 'chunk-DEF.js'), chunk),
+      writeFile(join(dir, 'audio/breeze-1.m4a'), 'audio fixture')
     ]);
-    await copyFile(join(publicDir, 'ui/read.js'), join(dir, 'ui/read.js'));
-    await plugin.writeBundle.handler({ dir }, bundle);
+    await buildWorker(dir);
     const [html, worker] = await Promise.all(['index.html', 'sw.js'].map(file => readFile(join(dir, file), 'utf8')));
     const version = html.match(/name="app-version" content="([a-f0-9]+)"/)[1];
-    const scriptUrl = html.match(/src="\/norsk-flashcard\/(ui\/read\.js\?v=[\w-]+)"/)[1];
     const [versionLine, assetsLine] = worker.split('\n');
     assert.equal(versionLine, `const VERSION = "${version}";`);
     const assets = new Map(JSON.parse(assetsLine.slice('const ASSETS = '.length, -1)));
-    assert.deepEqual([...assets.keys()].sort(), ['assets/lazy.js', 'index.html', scriptUrl]);
-    for (const [url, hash] of assets) {
-      const content = await readFile(join(dir, url.split('?')[0]));
-      assert.equal(hash, createHash('sha256').update(content).digest('base64'));
+    assert.deepEqual([...assets.keys()].sort(), ['audio/breeze-1.m4a', 'chunk-DEF.js', 'index.html', 'main-ABC.js']);
+    for (const [name, hash] of assets) {
+      assert.equal(hash, createHash('sha256').update(await readFile(join(dir, name))).digest('base64'));
     }
-    return { version, scriptUrl };
+    return version;
   };
 
-  const first = await build('const reader = 1;');
-  assert.deepEqual(await build('const reader = 1;'), first);
-  const second = await build('const reader = 2;');
-  assert.notEqual(second.version, first.version);
-  assert.notEqual(second.scriptUrl, first.scriptUrl);
+  const first = await build('export const page = 1;');
+  assert.equal(await build('export const page = 1;'), first);
+  assert.notEqual(await build('export const page = 2;'), first);
 });

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { exportData, restoreData } from '../src/backup.js';
-import { write } from '../src/db.js';
-import { getDriveSyncState, syncDrive } from '../src/drive-sync.js';
+import { exportData, restoreData } from '../src/backend/backup.ts';
+import { write } from '../src/backend/db.ts';
+import { getDriveSyncState, syncDrive } from '../src/backend/drive-sync.ts';
 
 const empty = {
   format: 'norsk-flashkort', version: 1, words: [], settings: {}, archives: [],

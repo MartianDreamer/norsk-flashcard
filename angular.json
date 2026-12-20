@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "schematics": {
+    "@schematics/angular:component": { "type": "component", "addTypeToClassName": false, "flat": false },
+    "@schematics/angular:service": { "type": "service", "addTypeToClassName": false }
+  },
+  "projects": {
+    "norsk-flashkort": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "index.html",
+            "outputPath": { "base": "dist", "browser": "" },
+            "tsConfig": "tsconfig.json",
+            "baseHref": "/norsk-flashcard/",
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles.css"]
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": { "optimization": false, "sourceMap": true, "extractLicenses": false }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "tsconfig.spec.json" }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "norsk-flashkort:build:development", "port": 5173 }
+        }
+      }
+    }
+  }
+}

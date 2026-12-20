@@ -2,28 +2,29 @@
 
 ## Project Structure & Module Organization
 
-- `index.html` defines the views and navigation for Norsk Flashkort, a static Vite app for learning Norwegian vocabulary.
-- `public/ui/` contains browser scripts organized by view. `styles/` holds shared and view-specific CSS. Icons, the web manifest, and audio clips live in `public/`.
-- `src/` contains application logic, including IndexedDB storage, FSRS scheduling, vocabulary, and backup and import handling. `src/main.js` exposes `AppApi` to the view scripts.
-- `test/` contains automated tests. `backup/apps-script/` preserves the earlier Google Apps Script implementation. `dist/` is generated build output.
+- `src/main.ts` bootstraps Angular and configures hash routes for GitHub Pages. `src/app/features/` contains standalone components organized by feature.
+- Shared Angular UI and browser integrations live in `src/app/shared/`. Angular application state lives in `src/app/data/`.
+- `src/backend/` holds browser-side domain logic, typed data access, IndexedDB, scheduling, backups, external API clients, and the offline service worker.
+- Each Angular component has a folder named after the component. Keep its TypeScript file, template, styles, and any spec together. A feature directory can serve as the folder for its main component. `src/styles.css` contains document styles, theme variables, and shared utilities.
+- `public/` holds the install manifest, icons, and audio clips. Git history preserves the original Apps Script implementation. `dist/` is generated build output.
 
 ## Build, Test, and Development Commands
 
-Use Node.js 24 or later.
+Use Node.js 24.15+ on the 24.x line or Node.js 26.x.
 
 - `npm ci` installs dependencies from `package-lock.json`.
-- `npm run dev` starts Vite on port 5173. `npm start` runs the same command.
-- `npm test` runs the automated suite.
-- `npm run build` generates the static site in `dist/` using the `/norsk-flashcard/` base path.
-- `npm run preview` serves the production build locally after building.
+- `npm run dev` starts Angular CLI on port 5173. `npm start` runs the same command.
+- `npm test` runs the domain tests. `npm run test:angular` runs Angular component and service tests. `npm run check` checks strict TypeScript and Angular templates.
+- `npm run build` creates the static site and service worker in `dist/` with the `/norsk-flashcard/` base path.
+- `npm run preview` serves the production build. `npm run test:e2e` runs desktop and mobile browser regressions against that build.
 
 ## Coding Style & Naming Conventions
 
-Use two-space indentation in JavaScript and CSS. Follow nearby JavaScript style with single-quoted strings, semicolons, camelCase functions and variables, and PascalCase classes. Use ES modules with explicit `.js` import extensions in `src/`. Keep `public/ui/` scripts compatible with the shared browser scope and their load order in `index.html`. The project has no configured lint or format script.
+Use two-space indentation, single-quoted strings, semicolons, camelCase identifiers, and PascalCase classes. Organize Angular code by feature and use standalone components, template bindings, and dependency injection. Name Angular component files `*.component.ts` and injectable service files `*.service.ts`. Use scoped component styles and load shared style files explicitly in the components that use them. Keep direct browser API use in the component, directive, or service that owns the interaction. Use explicit `.ts` extensions for imports between backend modules so Node can run the domain tests directly.
 
 ## Testing Guidelines
 
-Name test files `test/<feature>.test.js` and describe the behavior in each `test()` name. Use `node:test`, `node:assert/strict`, and `fake-indexeddb/auto` when exercising IndexedDB. Run a single file with `node --test test/scheduler.test.js`. The project has no configured coverage threshold. For UI changes, verify the affected flow in a browser and check touch interactions when relevant.
+For domain tests, use `node:test`, `node:assert/strict`, and `fake-indexeddb/auto` when exercising IndexedDB. Run a single file with `node --test test/scheduler.test.js`. For UI changes, verify the affected flow in a browser and check touch interactions when relevant.
 
 ## Commit & Pull Request Guidelines
 

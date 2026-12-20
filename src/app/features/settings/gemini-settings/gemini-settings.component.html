@@ -1,0 +1,29 @@
+        <h2 id="settings-heading-ai" class="settings-section-title">AI</h2>
+        <div class="settings-card" appReloadBlocker="gemini-settings" [saving]="busy()" [hasDraft]="!!draft()">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-amber" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Gemini API key</span>
+                  <span class="setting-desc">Optional for auto-fill. Saved on this device.</span>
+                </div>
+              </div>
+              <span id="gemini-key-status-dot" class="api-status-dot" [class]="status().state" [attr.aria-label]="status().label" [title]="status().label"></span>
+            </div>
+            <p id="gemini-key-help" class="setting-desc gemini-key-help">
+              Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio’s API Keys page</a>
+              and sign in with your Google account. Copy an existing key or choose <strong>Create API key</strong>.
+              Paste the key below and select <strong>Submit</strong>.
+            </p>
+            <div class="archive-controls">
+              <input type="password" id="gemini-key-input" [formControl]="key" (keydown.enter)="submit()" class="archive-input" placeholder="Paste new Gemini API key" aria-label="Gemini API key" aria-describedby="gemini-key-help" autocomplete="off" spellcheck="false" />
+              <button type="button" id="gemini-key-btn" class="btn-archive" (click)="submit()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Submit' }}</button>
+            </div>
+            <div id="gemini-key-toast" [appStatusMessage]="feedback.message()"></div>
+          </div>
+        </div>

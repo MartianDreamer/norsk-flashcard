@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
-import { addWord } from '../src/cards.js';
-import { getAchievements, summarizeDailyActivity } from '../src/achievements.js';
-import { archiveProgress, getInitialState, logBatch } from '../src/study.js';
-import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backup.js';
-import { FsrsScheduler } from '../src/scheduler.js';
-import { SettingsStore } from '../src/settings.js';
+import { addWord } from '../src/backend/cards.ts';
+import { getAchievements, summarizeDailyActivity } from '../src/backend/achievements.ts';
+import { archiveProgress, getInitialState, logBatch } from '../src/backend/study.ts';
+import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
+import { FsrsScheduler } from '../src/backend/scheduler.ts';
+import { SettingsStore } from '../src/backend/settings.ts';
 
 test('completes challenges once per local day and preserves streaks through goal changes and backup', async t => {
   const timezone = process.env.TZ;

@@ -1,0 +1,7 @@
+@for (option of options(); track option.value; let index = $index) {
+  <button #optionButton type="button" class="seg-btn" role="radio"
+          [attr.data-value]="option.dataValue ?? option.value"
+          [class.active]="option.value === value()" [attr.aria-checked]="option.value === value()"
+          [tabIndex]="index === tabStop() ? 0 : -1" [disabled]="disabled()"
+          (click)="selected.emit(option.value)">{{ option.label }}</button>
+}

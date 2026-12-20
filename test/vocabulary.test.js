@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { addWord } from '../src/cards.js';
-import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backup.js';
-import { FsrsScheduler } from '../src/scheduler.js';
-import { bokmalImperatives } from '../src/imperative.js';
-import { VocabRepository } from '../src/vocabulary.js';
+import { addWord } from '../src/backend/cards.ts';
+import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
+import { FsrsScheduler } from '../src/backend/scheduler.ts';
+import { bokmalImperatives } from '../src/backend/imperative.ts';
+import { VocabRepository } from '../src/backend/vocabulary.ts';
 
 test('derives Bokmål imperatives from infinitives and verb phrases', () => {
   assert.deepEqual(bokmalImperatives('å skrive / snakke; å komme'), ['skriv', 'snakk', 'kom']);

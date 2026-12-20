@@ -1,0 +1,63 @@
+@if (updates.visible()) {
+  <aside id="pwa-update" class="pwa-update" aria-label="App update">
+    <span id="pwa-update-status" role="status">{{ updates.message() }}</span>
+    <button id="pwa-update-button" class="btn-primary" type="button" (click)="updates.apply()" [disabled]="updates.busy()">Update</button>
+  </aside>
+}
+<div class="views-host" [inert]="!!addWord.draft()"><router-outlet /></div>
+@if (addWord.draft()) { <app-add-word /> }
+  <div id="bottom-dock" class="bottom-dock">
+    <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [class.hidden]="showRatings()" [style.--active-tab-index]="tabIndex()">
+      <div class="nav-tab-indicator" aria-hidden="true"></div>
+      <button id="tab-study" type="button" class="nav-tab" role="tab" [routerLink]="'/study'" [class.active]="app.tab() === 'study'" [attr.aria-selected]="app.tab() === 'study'" [attr.title]="app.status().study?.message">
+        <span class="tab-sync-dot" [class]="'is-' + (app.status().study?.state ?? 'idle')" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="14" height="16" rx="3"></rect>
+          <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
+        </svg>
+        <span class="nav-tab-label">Study</span>
+      </button>
+      <button id="tab-read" type="button" class="nav-tab" role="tab" [routerLink]="'/read'" [class.active]="app.tab() === 'read'" [attr.aria-selected]="app.tab() === 'read'" [attr.title]="app.status().read?.message">
+        <span class="tab-sync-dot" [class]="'is-' + (app.status().read?.state ?? 'idle')" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="13" y2="17"></line>
+        </svg>
+        <span class="nav-tab-label">Read</span>
+      </button>
+      <button id="tab-words" type="button" class="nav-tab" role="tab" [routerLink]="'/words'" [class.active]="app.tab() === 'words'" [attr.aria-selected]="app.tab() === 'words'" [attr.title]="app.status().words?.message">
+        <span class="tab-sync-dot" [class]="'is-' + (app.status().words?.state ?? 'idle')" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+        </svg>
+        <span class="nav-tab-label">Words</span>
+      </button>
+      <button id="tab-achievements" type="button" class="nav-tab" role="tab" aria-controls="view-achievements" [routerLink]="'/achievements'" [class.active]="app.tab() === 'achievements'" [attr.aria-selected]="app.tab() === 'achievements'" [attr.title]="app.status().achievements?.message">
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"></path>
+        </svg>
+        <span class="nav-tab-label">Streak</span>
+      </button>
+      <button id="tab-settings" type="button" class="nav-tab" role="tab" [routerLink]="'/settings'" [class.active]="app.tab() === 'settings'" [attr.aria-selected]="app.tab() === 'settings'" [attr.title]="app.status().settings?.message">
+        <span class="tab-sync-dot" [class]="'is-' + (app.status().settings?.state ?? 'idle')" aria-hidden="true"></span>
+        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span class="nav-tab-label">Settings</span>
+      </button>
+    </nav>
+
+    @if (showRatings()) {
+      <div id="rating-buttons" appRatingButtons (rating)="rate($event)"></div>
+    }
+  </div>

@@ -11,32 +11,37 @@ Norsk Flashkort is a browser-based app for learning Norwegian vocabulary. Study 
 
 ## Project structure
 
-- `index.html` contains the app's views and navigation.
-- `public/ui/` contains browser UI behavior for study, reading, words, settings, audio, and achievements.
-- `src/` contains the data layer, IndexedDB access, scheduling, imports and backups, and application entry point. `src/data/` holds bundled data.
-- `styles/` contains styles grouped by view and shared components.
-- `test/` contains Node.js tests for scheduling, backups, and achievements.
-- `backup/apps-script/` preserves the earlier Apps Script implementation.
+- `src/main.ts` bootstraps Angular and defines the routes. Each tab has its own feature directory in `src/app/features/`.
+- `src/backend/` contains the browser-side data layer, learning logic, external API clients, and offline service worker in TypeScript.
+- Angular application state lives in `src/app/data/`. Shared UI, gesture handling, and audio live in `src/app/shared/`.
+- Each Angular component has a matching folder for its source, template, styles, and any spec. A feature directory serves as the folder for its main component. `src/app/shared/` holds reusable styles, and `src/styles.css` contains global styles and theme variables.
+- `public/` holds install icons, the manifest, and swipe audio.
+- `test/` contains Node.js tests for domain logic and Playwright tests for the production build. Angular tests live next to the code they exercise.
+- Git history preserves the earlier Apps Script implementation.
 - `dist/` is the generated production build.
 
 ## Development
 
-Use Node.js 24 or later. Install dependencies and start the Vite development server:
+Use Node.js 24.15+ on the 24.x line or Node.js 26.x. Install dependencies and start the Angular development server.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Other useful commands:
+Open the URL printed by Angular CLI, usually `http://localhost:5173/norsk-flashcard/`.
 
 ```sh
-npm test         # Run the test suite
-npm run build    # Build the static site in dist/
+npm test         # Run the domain tests
+npm run test:angular # Run Angular component and service tests
+npm run check    # Check TypeScript and Angular templates
+npm run build    # Build the static site and offline assets in dist/
 npm run preview  # Preview the production build locally
+npx playwright install chromium webkit
+npm run test:e2e # Exercise the built site on desktop and mobile
 ```
 
-The app uses Vite, IndexedDB via `idb`, `ts-fsrs` for scheduling, and `read-excel-file` for spreadsheet imports. Serve production files over HTTPS or localhost; browser data is isolated by origin.
+The app uses standalone Angular components, Angular Router, IndexedDB via `idb`, `ts-fsrs` for scheduling, and `read-excel-file` for spreadsheet imports. Serve production files over HTTPS or localhost; browser data is isolated by origin.
 
 ## Data and backups
 
@@ -56,17 +61,17 @@ To enable sync for your deployment:
 
 1. Enable the Google Drive API in your Google Cloud project and configure the OAuth consent screen with `https://www.googleapis.com/auth/drive.appdata`. If the app is in external testing, add your Google account as a test user.
 2. Create an OAuth client of type **Web application**. Add the production origin, such as `https://martiandreamer.github.io`, under **Authorized JavaScript origins**. Leave out `/norsk-flashcard/`. For local testing, add `http://localhost` and `http://localhost:5173`.
-3. Set `VITE_GOOGLE_DRIVE_CLIENT_ID=your-client-id.apps.googleusercontent.com` in `.env.local` and rebuild or deploy. Use the public client ID and keep the client secret out of the frontend.
+3. Set `GOOGLE_DRIVE_CLIENT_ID=your-client-id.apps.googleusercontent.com` in `.env.local` and rebuild or deploy. Existing `VITE_GOOGLE_DRIVE_CLIENT_ID` settings also work. Use the public client ID.
 
 Sync uses Google's sign-in popup and requires the app to be open. On iOS, Safari and the Home Screen app have separate local data. If sign-in fails from the Home Screen app, you can export its backup and import it into a Safari tab before syncing from there. [Google OAuth setup](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid) · [Drive app data](https://developers.google.com/workspace/drive/api/guides/appdata)
 
 ## Publishing
 
-Run `npm run deploy` with push access to the repository. This builds the site and publishes `dist/` to the `gh-pages` branch. Configure GitHub Pages to deploy from that branch. The build uses the `/norsk-flashcard/` base path.
+Run `npm run deploy` with push access to the repository. This builds the site and publishes `dist/` to the `gh-pages` branch. Configure GitHub Pages to deploy from that branch. The build uses the `/norsk-flashcard/` base path and hash routes so GitHub Pages can serve every tab through the same entry point.
 
 ### Home Screen and offline updates
 
-The earlier build shipped an install manifest without a service worker. Launching it online could load a fresh page, but returning to an existing Home Screen window had nothing to check for a new release. The first online launch of a service-worker-enabled build sets up offline use. After that, the app checks on launch and when it returns to the foreground, at most once per minute during normal use. **New version available** appears after the complete build has been cached. Tap **Update** to reload.
+The first online launch sets up offline use. The build caches the shell, route chunks, and bundled audio together. After that, the app checks on launch and when it returns to the foreground, at most once per minute during normal use. **New version available** appears after the complete build has been cached. Tap **Update** to reload.
 
 To verify a release on iOS, open the previous service-worker-enabled build in Safari and from the Home Screen, then publish a new build and return to each after the check interval. Verify that the update prompt appears, accepting it reloads once, and saved progress is still available. Launch again offline to verify the cached build opens.
 

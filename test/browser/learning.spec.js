@@ -1,0 +1,152 @@
+import { expect, test } from '@playwright/test';
+import { seed } from './fixtures.js';
+
+test('reviews persisted cards and archives or restores the result', async ({ page }) => {
+  await seed(page);
+  await expect(page.getByText('3 cards ready')).toBeVisible();
+  await page.getByRole('button', { name: 'Start study session' }).click();
+  await expect(page.locator('#english-word')).toHaveText(/^(en by|i dag|endelig)$/);
+  await page.locator('#flashcard').click();
+  await expect(page.locator('#answer-box')).toBeVisible();
+  await page.getByRole('button', { name: 'Good (3)' }).click();
+  await expect(page.locator('#progress')).toHaveText('2 / 3');
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: '100%' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('Active progress: 1 review')).toBeVisible();
+  await page.getByPlaceholder('Optional label (e.g. Week 1)').fill('Before Angular');
+  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(page.getByText('Active progress: 0 reviews')).toBeVisible();
+  await expect(page.locator('.archive-name')).toHaveText('Before Angular');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('#archive-toast')).toHaveCSS('background-color', 'rgba(16, 185, 129, 0.18)');
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  await expect(page.getByText('Active progress: 1 review')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Streak' }).click();
+  await expect(page.locator('#achievement-reviewed-count')).toHaveText('1 / 10');
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await expect(page.locator('#calendar-reviewed-count')).toHaveText('1');
+  await page.getByRole('button', { name: 'Close calendar' }).click();
+  await page.getByRole('button', { name: 'Custom' }).click();
+  await page.getByRole('button', { name: 'Apply range' }).click();
+  await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('reads phrases, uses word actions and adds and finds vocabulary', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
+  await expect(page.locator('.read-word.is-phrase-start', { hasText: /^I$/ })).toBeVisible();
+  await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
+  await expect(page.locator('#read-study-prompt')).toHaveText('i dag');
+  await page.locator('#read-study-card').click();
+  await expect(page.locator('#read-study-no')).toHaveText('today');
+  await page.keyboard.press('3');
+  await expect(page.locator('#read-study-sheet')).toBeHidden();
+  await expect(page.getByText('Rated "i dag" · Good')).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Eksempel' }).click();
+  await page.locator('#read-editor-title').fill('Oppdatert');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Read Oppdatert' })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('button', { name: 'Add new word' }).click();
+  await page.locator('#f-0').fill('window');
+  await page.locator('#f-1').fill('et vindu');
+  await page.getByRole('button', { name: 'Save Word' }).click();
+  await expect(page.locator('#add-toast')).toHaveText('Added "window → et vindu" to noun!');
+  await page.getByRole('button', { name: 'Close add word sheet' }).click();
+  await page.getByRole('searchbox').fill('window');
+  await expect(page.locator('.word-row-card')).toHaveCount(1);
+  await page.getByText('et vindu', { exact: true }).click();
+  await expect(page.locator('#word-detail-no')).toHaveText('et vindu');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#word-detail-sheet')).toBeHidden();
+});
+
+test('keeps the vocabulary filters and page when switching tabs', async ({ page }) => {
+  await seed(page, Array.from({ length: 21 }, (_, index) => ({
+    sheet: 'noun', row: index + 3, values: [`sample ${index + 1}`, `ord ${index + 1}`], rate: null
+  })));
+  const words = page.getByRole('tab', { name: 'Words' });
+  const nouns = page.getByRole('tab', { name: 'Nouns' });
+  const search = page.getByRole('searchbox');
+  const pager = page.locator('#words-page-info');
+  await words.click();
+  await nouns.click();
+  await search.fill('sample');
+  await expect(page.locator('#words-count-label')).toHaveText('1–20 of 21 words');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(pager).toHaveText('2 / 2');
+
+  await page.getByRole('tab', { name: 'Study' }).click();
+  await words.click();
+  await expect(search).toHaveValue('sample');
+  await expect(nouns).toHaveAttribute('aria-selected', 'true');
+  await expect(pager).toHaveText('2 / 2');
+  await expect(page.locator('.word-row-card')).toHaveCount(1);
+});
+
+test('loads every tab from an installed build while offline', async ({ page, context }) => {
+  await seed(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('3 cards ready')).toBeVisible();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await expect(page.getByRole('button', { name: 'Read Eksempel' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(page.locator('.word-row-card')).toHaveCount(3);
+  await page.getByRole('tab', { name: 'Streak' }).click();
+  await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: '100%' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('tracks the system theme and persists an explicit theme', async ({ page }) => {
+  await page.goto('./#/settings');
+  const app = page.locator('app-root');
+  await expect(app).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(app).toHaveAttribute('data-theme', 'dark');
+
+  const theme = page.getByRole('radiogroup', { name: 'Theme' });
+  await theme.getByRole('radio', { name: 'System' }).press('ArrowRight');
+  const light = theme.getByRole('radio', { name: 'Light' });
+  await expect(light).toBeFocused();
+  await expect(light).toHaveAttribute('aria-checked', 'true');
+  await expect(theme.getByRole('radio', { name: 'System' })).toHaveAttribute('tabindex', '-1');
+  await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('title', 'Saved');
+  await page.reload();
+  await expect(app).toHaveAttribute('data-theme-mode', 'light');
+  await expect(app).toHaveAttribute('data-theme', 'light');
+});
+
+test('exports a backup and restores it after subsequent local edits', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  ]);
+  const { readFile } = await import('node:fs/promises');
+  const backup = await readFile(await download.path());
+
+  await page.getByRole('tab', { name: 'Read' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete Eksempel' }).click();
+  await expect(page.getByText('No texts yet.')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.locator('#data-file').setInputFiles({ name: 'flashkort.jsonl.gz', mimeType: 'application/gzip', buffer: backup })
+  ]);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await expect(page.getByRole('button', { name: 'Read Eksempel' })).toBeVisible();
+});

@@ -1,0 +1,52 @@
+.badge-type,
+.badge-noun {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.badge-verb {
+  background: #ecfdf5;
+  color: #047857;
+}
+.badge-adjective {
+  background: #fffbeb;
+  color: #b45309;
+}
+.badge-misc {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+.badge-overdue {
+  background: #fff1f2;
+  color: #e11d48;
+  margin-left: 6px;
+}
+:host-context([data-theme="dark"]) .badge-type,
+:host-context([data-theme="dark"]) .badge-noun {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+:host-context([data-theme="dark"]) .badge-verb {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+:host-context([data-theme="dark"]) .badge-adjective {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+:host-context([data-theme="dark"]) .badge-misc {
+  background: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+}
+:host-context([data-theme="dark"]) .badge-overdue {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
