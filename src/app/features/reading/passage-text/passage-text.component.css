@@ -11,6 +11,7 @@
   color: #0f172a;
   text-align: justify;
   text-align-last: start;
+  white-space: pre-line;
   hyphens: auto;
   -webkit-hyphens: auto;
   overflow-wrap: anywhere;

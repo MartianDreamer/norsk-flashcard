@@ -67,6 +67,28 @@ test('reads phrases, uses word actions and adds and finds vocabulary', async ({ 
   await expect(page.locator('#word-detail-sheet')).toBeHidden();
 });
 
+for (const layout of ['Continuous', 'Paginated']) {
+  test(`preserves line breaks and blank lines in ${layout.toLowerCase()} reading`, async ({ page }) => {
+    await seed(page);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('radio', { name: layout }).click();
+    await page.getByRole('tab', { name: 'Read' }).click();
+    await page.getByRole('button', { name: 'Add new text' }).click();
+    await page.locator('#read-editor-title').fill('Linjeskift');
+    await page.locator('#read-editor-text').fill('Første linje.\nAndre linje.\n\nTredje linje.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+    const lineStarts = page.locator('#read-paragraph .read-word').filter({ hasText: /^(Første|Andre|Tredje)$/ });
+    await expect(lineStarts).toHaveCount(3);
+    const offsets = await lineStarts.evaluateAll(words => {
+      const firstTop = words[0].getBoundingClientRect().top;
+      const lineHeight = parseFloat(getComputedStyle(words[0]).lineHeight);
+      return words.map(word => Math.round((word.getBoundingClientRect().top - firstTop) / lineHeight));
+    });
+    expect(offsets).toEqual([0, 1, 3]);
+  });
+}
+
 test('keeps the vocabulary filters and page when switching tabs', async ({ page }) => {
   await seed(page, Array.from({ length: 21 }, (_, index) => ({
     sheet: 'noun', row: index + 3, values: [`sample ${index + 1}`, `ord ${index + 1}`], rate: null
