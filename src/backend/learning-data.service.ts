@@ -40,6 +40,7 @@ export class LearningData {
   }
 
   touchText(item: Pick<SavedText, 'id' | 'text' | 'matchedWords' | 'uniqueWords'>) { return defer(() => texts.touchTextVisit(item)); }
+  saveReadingPosition(id: string, text: string, position: number) { return defer(() => texts.saveReadingPosition(id, text, position)); }
   deleteText(id: string) { return defer(() => texts.deleteText(id)); }
   choices(hash: string): Observable<Record<string, string>> { return defer(() => texts.getWordChoicesForText(hash)); }
   choose(choiceKey: string, cardKey: string) { return defer(() => texts.saveWordChoice({ choiceKey, cardKey })); }

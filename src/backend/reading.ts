@@ -29,10 +29,22 @@ export async function saveText(payload: { id?: string; text: string; title?: str
       createdAtMs: existing?.createdAtMs ?? now,
       lastVisitedAtMs: existing?.lastVisitedAtMs ?? now,
       matchedWords: count(payload.matchedWords),
-      uniqueWords: count(payload.uniqueWords)
+      uniqueWords: count(payload.uniqueWords),
+      readingPosition: existing?.text === text ? count(existing.readingPosition) : 0
     };
     await texts.put(item);
     return { ok: true, item };
+  });
+}
+
+export function saveReadingPosition(id: string, text: string, position: number) {
+  if (!Number.isSafeInteger(position) || position < 0) throw new Error('Invalid reading position.');
+  return write(['texts'], async ({ texts }) => {
+    const item = await texts.get(id);
+    if (!item || item.text !== text) return { ok: false };
+    item.readingPosition = position;
+    await texts.put(item);
+    return { ok: true };
   });
 }
 

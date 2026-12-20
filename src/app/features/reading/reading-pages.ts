@@ -18,11 +18,12 @@ import { animationFrameScheduler, fromEvent, merge, take, type Subscription } fr
 })
 export class ReadingPages {
   readonly appReadingPages = input.required<boolean>();
-  readonly positionKey = input.required<string>();
+  readonly initialPosition = input(0);
   readonly viewport = input.required<HTMLElement>();
   readonly paragraph = input.required<HTMLElement>();
   readonly wordElements = input.required<readonly ElementRef<HTMLElement>[]>();
   readonly changed = output<void>();
+  readonly positionChange = output<number>();
   readonly index = signal(0);
   readonly count = signal(1);
   readonly width = signal(0);
@@ -39,14 +40,12 @@ export class ReadingPages {
   private frame?: Subscription;
   private anchor = 0;
   private restoring = true;
-  private storageKey = '';
 
   constructor() {
     afterRenderEffect(onCleanup => {
       const paginated = this.appReadingPages();
-      this.storageKey = this.positionKey();
-      try { this.anchor = Math.max(0, Number(localStorage.getItem(this.storageKey)) || 0); }
-      catch { this.anchor = 0; }
+      const position = this.initialPosition();
+      this.anchor = Number.isSafeInteger(position) && position >= 0 ? position : 0;
       this.restoring = true;
       this.ready.set(false);
       const viewport = this.viewport();
@@ -96,8 +95,9 @@ export class ReadingPages {
   }
 
   private storeAnchor(index: number): void {
+    if (index === this.anchor) return;
     this.anchor = index;
-    try { localStorage.setItem(this.storageKey, String(index)); } catch { /* Storage may be unavailable. */ }
+    this.positionChange.emit(index);
   }
 
   private wordAtAnchor(): HTMLElement | undefined {

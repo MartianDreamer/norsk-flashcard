@@ -18,6 +18,17 @@ const visibleIndex = (page, index) => page.locator(`#read-paragraph .read-word[d
   return rect.bottom > bounds.top && rect.top < bounds.bottom && rect.right > bounds.left && rect.left < bounds.right;
 });
 
+const savedPosition = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const request = indexedDB.open('norsk-flashkort', 3);
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const db = request.result;
+    const get = db.transaction('texts').objectStore('texts').get('Lang tekst');
+    get.onsuccess = () => { db.close(); resolve(get.result?.readingPosition); };
+    get.onerror = () => { db.close(); reject(get.error); };
+  };
+}));
+
 test('restores each text across reloads, layouts and viewport changes', async ({ page }) => {
   await seed(page);
   await page.evaluate(() => new Promise((resolve, reject) => {
@@ -42,6 +53,7 @@ test('restores each text across reloads, layouts and viewport changes', async ({
   await surface.evaluate(el => { el.scrollTop = el.scrollHeight * .45; });
   await expect.poll(() => firstVisible(page)).toBeGreaterThan(100);
   const anchor = await firstVisible(page);
+  await expect.poll(() => savedPosition(page)).toBe(anchor);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Read Annen tekst' }).click();
   await expect.poll(() => firstVisible(page)).toBe(0);
