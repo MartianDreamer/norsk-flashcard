@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { exportData, restoreData } from '../src/backend/backup.ts';
 import { write } from '../src/backend/db.ts';
 import { getDriveSyncState, syncDrive } from '../src/backend/drive-sync.ts';
+import { saveReadingPosition } from '../src/backend/reading.ts';
 
 const empty = {
   format: 'norsk-flashkort', version: 1, words: [], settings: {}, archives: [],
@@ -168,4 +169,21 @@ test('rejects account changes, corrupted copies, and local writes during a resto
     }
   }), /Local data changed/);
   assert.equal((await exportData()).texts[0].text, 'Just written');
+});
+
+
+test('syncs a reading position with its text to another installation', async t => {
+  mockDrive(t);
+  await restoreData(empty);
+  await saveText('Hei der');
+  await saveReadingPosition('text', 'Hei der', 2);
+  assert.equal((await syncDrive('test-token')).status, 'uploaded');
+  await restoreData(empty);
+  assert.equal((await syncDrive('test-token')).status, 'restored');
+  assert.equal((await exportData()).texts[0].readingPosition, 2);
+  await saveReadingPosition('text', 'Hei der', 4);
+  assert.equal((await syncDrive('test-token')).status, 'uploaded');
+  await restoreData(empty);
+  assert.equal((await syncDrive('test-token')).status, 'restored');
+  assert.equal((await exportData()).texts[0].readingPosition, 4);
 });

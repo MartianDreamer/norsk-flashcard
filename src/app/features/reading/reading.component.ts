@@ -190,6 +190,14 @@ export class Reading {
     }, { injector: this.injector });
   }
 
+  savePosition(item: SavedText, position: number): void {
+    this.items.update(items => items.map(saved => saved.id === item.id && saved.text === item.text
+      ? { ...saved, readingPosition: position } : saved));
+    this.app.data.saveReadingPosition(item.id, item.text, position).subscribe({
+      error: error => this.notify(errorMessage(error, 'Failed to save reading position.'), 'err')
+    });
+  }
+
   private findMatches(item: SavedText, limit: number, revision: number): void {
     this.lookupRequest?.unsubscribe();
     const hash = hashText(item.text);
@@ -217,7 +225,8 @@ export class Reading {
       finalize(() => this.lookingUp.set(false))
     ).subscribe({
       next: ({ visit, matchedWords, uniqueWords }) => {
-        if (visit.ok) this.upsert({ ...item, matchedWords, uniqueWords, lastVisitedAtMs: visit.lastVisitedAtMs ?? Date.now() });
+        const current = this.items().find(saved => saved.id === item.id && saved.text === item.text);
+        if (visit.ok && current) this.upsert({ ...current, matchedWords, uniqueWords, lastVisitedAtMs: visit.lastVisitedAtMs ?? Date.now() });
       },
       error: error => this.notify(errorMessage(error, 'Unable to match words.'), 'err')
     });

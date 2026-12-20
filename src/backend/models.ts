@@ -52,6 +52,7 @@ export interface SavedText {
   lastVisitedAtMs: number;
   matchedWords: number;
   uniqueWords: number;
+  readingPosition?: number;
 }
 
 export interface ReadingMatch {

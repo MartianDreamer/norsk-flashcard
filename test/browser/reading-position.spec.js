@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test';
+import { seed } from './fixtures.js';
+
+const firstVisible = page => page.locator('#read-paragraph-scroll').evaluate(surface => {
+  const bounds = surface.getBoundingClientRect();
+  const words = [...surface.querySelectorAll('.read-word')];
+  const word = words.find(item => {
+    const rect = item.getBoundingClientRect();
+    return rect.bottom > bounds.top + 18 && rect.top < bounds.bottom &&
+      rect.right > bounds.left + 16 && rect.left < bounds.right - 16;
+  });
+  return Number(word?.dataset.idx ?? -1);
+});
+
+const visibleIndex = (page, index) => page.locator(`#read-paragraph .read-word[data-idx="${index}"]`).evaluate(word => {
+  const rect = word.getBoundingClientRect();
+  const bounds = word.closest('#read-paragraph-scroll').getBoundingClientRect();
+  return rect.bottom > bounds.top && rect.top < bounds.bottom && rect.right > bounds.left && rect.left < bounds.right;
+});
+
+const savedPosition = page => page.evaluate(() => new Promise((resolve, reject) => {
+  const request = indexedDB.open('norsk-flashkort', 3);
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const db = request.result;
+    const get = db.transaction('texts').objectStore('texts').get('Lang tekst');
+    get.onsuccess = () => { db.close(); resolve(get.result?.readingPosition); };
+    get.onerror = () => { db.close(); reject(get.error); };
+  };
+}));
+
+test('restores each text across reloads, layouts and viewport changes', async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('norsk-flashkort', 3);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('texts', 'readwrite');
+      for (const name of ['Lang tekst', 'Annen tekst']) tx.objectStore('texts').put({
+        id: name, title: name, text: Array.from({ length: 300 }, (_, n) => `Linje ${n} inneholder flere norske ord.\n`).join(''),
+        matchedWords: 0, uniqueWords: 0, createdAtMs: 1700000000000, lastVisitedAtMs: 0
+      });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+    request.onerror = () => reject(request.error);
+  }));
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  const surface = page.locator('#read-paragraph-scroll');
+  await expect(page.locator('#read-paragraph')).toBeVisible();
+  await surface.evaluate(el => { el.scrollTop = el.scrollHeight * .45; });
+  await expect.poll(() => firstVisible(page)).toBeGreaterThan(100);
+  const anchor = await firstVisible(page);
+  await expect.poll(() => savedPosition(page)).toBe(anchor);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Read Annen tekst' }).click();
+  await expect.poll(() => firstVisible(page)).toBe(0);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+  await page.setViewportSize({ width: 700, height: 650 });
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Paginated' }).click();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+  await page.setViewportSize({ width: 600, height: 700 });
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  const nextAnchor = await firstVisible(page);
+  expect(nextAnchor).toBeGreaterThan(anchor);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Continuous' }).click();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);
+});
