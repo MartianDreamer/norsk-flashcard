@@ -72,9 +72,11 @@ test('restores each text across reloads, layouts and viewport changes', async ({
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
   await page.setViewportSize({ width: 600, height: 700 });
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
-  await page.getByRole('button', { name: 'Next page' }).click();
+  const currentPageStart = await firstVisible(page);
+  await surface.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => firstVisible(page)).toBeGreaterThan(currentPageStart);
   const nextAnchor = await firstVisible(page);
-  expect(nextAnchor).toBeGreaterThan(anchor);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Read Lang tekst' }).click();
   await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);

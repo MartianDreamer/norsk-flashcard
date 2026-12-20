@@ -51,6 +51,7 @@
             </div>
             <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
           </header>
+          <div class="read-surface">
           <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
                [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [initialPosition]="item.readingPosition ?? 0" [viewport]="pageViewport" [paragraph]="pageParagraph.element" [wordElements]="pageParagraph.words()" #pages="readingPages" (changed)="pageChanged()" (positionChange)="savePosition(item, $event)"
                (scroll)="paragraph()?.reset()">
@@ -63,19 +64,22 @@
                    (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
             </div>
           </div>
-          <nav id="read-pagination" class="read-pagination" [class.hidden]="!paginated()" aria-label="Reading pages">
-            <button type="button" id="read-prev-page" (click)="pages.turn(-1)" [attr.aria-disabled]="pages.index() === 0" class="btn-read-chip" aria-label="Previous page">
+          @if (paginated()) {
+            <span id="read-page-count" class="read-saved-sub" role="status">Page {{ pages.index() + 1 }} of {{ pages.count() }}</span>
+          }
+          <div id="read-pagination" class="read-pagination" [class.is-visible]="paginated() && pages.swiping()" aria-hidden="true">
+            <span class="read-page-hint" [class.is-disabled]="pages.index() === 0">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"></path>
               </svg>
-            </button>
-            <span id="read-page-count" class="read-saved-sub" role="status">Page {{ pages.index() + 1 }} of {{ pages.count() }}</span>
-            <button type="button" id="read-next-page" (click)="pages.turn(1)" [attr.aria-disabled]="pages.index() === pages.count() - 1" class="btn-read-chip" aria-label="Next page">
+            </span>
+            <span class="read-page-hint" [class.is-disabled]="pages.index() === pages.count() - 1">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m9 18 6-6-6-6"></path>
               </svg>
-            </button>
-          </nav>
+            </span>
+          </div>
+          </div>
         </section>
         }
         @let notice = feedback.message();

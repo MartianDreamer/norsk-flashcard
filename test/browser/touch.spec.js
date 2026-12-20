@@ -70,6 +70,6 @@ test('selects a phrase after a hold and turns the page on a quick swipe in pagin
   await expect(page.locator('#read-page-count')).toHaveText(/Page 2 of/);
   await expect(page.locator('#read-paragraph')).toHaveCSS('transform', /matrix/);
   await expect.poll(() => page.locator('#read-paragraph').evaluate(element => element.getAnimations().length)).toBe(0);
-  await page.getByRole('button', { name: 'Next page' }).tap();
+  await drag(touch, last, first);
   await expect(page.locator('#read-page-count')).toHaveText(/Page 3 of/);
 });

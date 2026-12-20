@@ -64,8 +64,24 @@
 }
 
 #read-close-btn {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.read-surface {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+#read-page-count {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
 }
 #read-close-btn:focus-visible {
   outline: 2px solid #3b82f6;
@@ -130,7 +146,7 @@
 }
 .read-paragraph-scroll.is-paginated {
   overflow: clip;
-  padding-bottom: 18px;
+  padding-bottom: 23px;
   touch-action: pinch-zoom;
 }
 .is-paginated .read-page-viewport {
@@ -138,18 +154,34 @@
   overflow: clip;
 }
 .read-pagination {
+  position: absolute;
+  inset: auto 12px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-shrink: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
-.read-pagination button {
-  width: 44px;
+.read-pagination.is-visible { opacity: 1; }
+.read-page-hint {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #334155;
 }
-.read-pagination button[aria-disabled="true"] {
+.read-page-hint.is-disabled {
   opacity: 0.45;
-  cursor: default;
+}
+:host-context([data-theme="dark"]) .read-page-hint {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
 }
 .read-toast {
   display: flex;

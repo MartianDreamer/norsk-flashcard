@@ -29,6 +29,7 @@ export class ReadingPages {
   readonly width = signal(0);
   readonly height = signal(0);
   readonly ready = signal(false);
+  readonly swiping = signal(false);
   private readonly displacement = signal(0);
   private readonly stride = computed(() => this.width() + 32);
   readonly transform = computed(() => this.appReadingPages() ?
@@ -184,6 +185,7 @@ export class ReadingPages {
       if (Math.hypot(x, y) <= 10) return;
       if (Math.abs(x) <= Math.abs(y) * 1.25) { this.pointer = undefined; return; }
       pointer.locked = true;
+      this.swiping.set(true);
       this.element.setPointerCapture(event.pointerId);
       this.changed.emit();
     }
@@ -196,6 +198,7 @@ export class ReadingPages {
     if (!pointer || pointer.id !== event.pointerId) return;
     this.pointer = undefined;
     if (!pointer.locked) return;
+    this.swiping.set(false);
     if (this.element.hasPointerCapture(event.pointerId)) this.element.releasePointerCapture(event.pointerId);
     const x = event.clientX - pointer.x;
     const distance = Math.abs(x);

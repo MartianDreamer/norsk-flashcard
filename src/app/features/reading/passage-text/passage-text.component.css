@@ -1,6 +1,7 @@
 :host(.is-paginated) {
   width: var(--read-page-width, 100%);
   height: var(--read-page-height, 100%);
+  line-height: 1.9;
   column-width: var(--read-page-width, 100%);
   column-gap: 32px;
   column-fill: auto;
