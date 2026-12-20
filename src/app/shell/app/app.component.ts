@@ -30,6 +30,7 @@ const tabs: Tab[] = ['study', 'read', 'words', 'achievements', 'settings'];
     '[style.--anim-scale]': 'app.scale()',
     '[class.standalone-web]': 'standaloneWeb',
     '[class.sheet-open]': 'sheetOpen()',
+    '[class.reading-text]': "app.sheet() === 'reader'",
     '(window:beforeunload)': 'beforeUnload($event)'
   }
 })

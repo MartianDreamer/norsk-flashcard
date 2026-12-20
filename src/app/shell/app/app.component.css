@@ -16,7 +16,8 @@
   margin-top: 6px;
   flex-shrink: 0;
 }
-:host(.sheet-open) .bottom-dock {
+:host(.sheet-open) .bottom-dock,
+:host(.reading-text) .bottom-dock {
   display: none;
 }
 .bottom-nav {
