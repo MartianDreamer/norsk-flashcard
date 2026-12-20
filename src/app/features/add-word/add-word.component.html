@@ -1,0 +1,151 @@
+      <form id="add-word-sheet" class="add-sheet" [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" novalidate>
+        <div appEditorSheetHeader id="add-sheet-header" #drag="editorSheetHeader" subtitle="AI quick-fill or type manually"
+             closeLabel="Close add word sheet" (dismissed)="close()">Add Word</div>
+
+        <div [appScroll]="scrollBody">
+          <div #scrollBody id="add-sheet-body" class="add-sheet-body">
+            <!-- Gemini AI Quick-Fill Card -->
+            <div class="ai-fill-card">
+              <div class="ai-fill-top">
+                <span class="ai-fill-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                    <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"></path>
+                  </svg>
+                  AI Quick Fill
+                </span>
+                <span class="ai-fill-pill">EN · NO</span>
+              </div>
+              <div class="ai-input-row">
+                <div class="ai-input-wrap">
+                  <input id="gemini-word-input" type="text"
+                         placeholder="e.g. utvikler, to come, liten..."
+                         autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+                         #queryBox [formControl]="query" (keydown.enter)="$event.preventDefault(); fill()" />
+                  <button type="button" id="gemini-clear-btn" class="btn-input-clear" [class.hidden]="!query.value" (click)="query.reset(); queryBox.focus()" aria-label="Clear search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <button type="button" id="gemini-fill-btn" class="btn-ai-fill" (click)="fill()" [disabled]="busy()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                  </svg>
+                  <span>{{ filling() ? 'Filling…' : 'Fill' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Segmented Control -->
+            <div class="category-picker-wrap">
+              <div id="category-segmented" class="category-segmented" role="tablist" aria-label="Word category">
+                <button type="button" class="cat-seg-btn" data-cat="noun" role="tab" [class.active]="category() === 'noun'" [attr.aria-selected]="category() === 'noun'" (click)="selectCategory('noun')" [disabled]="busy()">Noun</button>
+                <button type="button" class="cat-seg-btn" data-cat="verb" role="tab" [class.active]="category() === 'verb'" [attr.aria-selected]="category() === 'verb'" (click)="selectCategory('verb')" [disabled]="busy()">Verb</button>
+                <button type="button" class="cat-seg-btn" data-cat="adjective" role="tab" [class.active]="category() === 'adjective'" [attr.aria-selected]="category() === 'adjective'" (click)="selectCategory('adjective')" [disabled]="busy()">Adj</button>
+                <button type="button" class="cat-seg-btn" data-cat="misc" role="tab" [class.active]="category() === 'misc'" [attr.aria-selected]="category() === 'misc'" (click)="selectCategory('misc')" [disabled]="busy()">Misc</button>
+              </div>
+            </div>
+
+            <!-- Grouped Dynamic Fields -->
+            <div id="dynamic-fields" class="dynamic-fields-stack">
+              @let config = layout();
+              <div class="form-section-card">
+                <div class="form-section-head"><span class="form-section-title">Core Word</span><span class="form-section-badge is-required">Required</span></div>
+                @for (field of config.core; track field.index) {
+                  <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
+                }
+              </div>
+              <div class="form-section-card">
+                <div class="form-section-head"><span class="form-section-title">{{ config.formsTitle }}</span><span class="form-section-badge">Optional</span></div>
+                <div class="form-grid-2">
+                  @for (field of config.forms; track field.index) {
+                    <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
+                  }
+                  @if (category() === 'verb') {
+                    <div class="field-group field-span-2">
+                      <label for="f-imperative">Imperative</label>
+                      <input id="f-imperative" type="text" placeholder="e.g. utvikle" autocomplete="off" [formControl]="imperative" />
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="form-section-card">
+                <div class="form-section-head"><span class="form-section-title">Pronunciation &amp; Example</span><span class="form-section-badge">Optional</span></div>
+                <div class="field-group">
+                  <label [attr.for]="'f-' + config.ipaIndex">Pronunciation (IPA)</label>
+                  <input [id]="'f-' + config.ipaIndex" [formControl]="fields[config.ipaIndex]" [placeholder]="config.ipaPlaceholder" autocomplete="off" />
+                </div>
+                <div class="field-group">
+                  <label for="f-ex-no">Example Sentence</label>
+                  <div class="example-pair">
+                    <div class="example-row"><span class="example-lang-tag is-no">NO</span><input id="f-ex-no" [formControl]="exampleNo" [placeholder]="config.exampleNoPlaceholder" autocomplete="off" /></div>
+                    <div class="example-row"><span class="example-lang-tag">EN</span><input id="f-ex-en" [formControl]="exampleEn" [placeholder]="config.exampleEnPlaceholder" autocomplete="off" /></div>
+                  </div>
+                </div>
+              </div>
+              <ng-template #fieldInput let-field>
+                <div class="field-group" [class.field-span-2]="field.span2">
+                  <label [attr.for]="'f-' + field.index">{{ field.label }}@if (field.required) { <span class="req-dot">*</span> }</label>
+                  <div class="field-input-wrap">
+                    <input [id]="'f-' + field.index" type="text" [formControl]="fields[field.index]" [class.has-trailing-btn]="field.audioPreview"
+                           [class.is-invalid]="field.required && attempted() && !fields[field.index].value.trim()"
+                           [class.field-just-filled]="autofilled()" [placeholder]="field.placeholder" autocomplete="off"
+                           [required]="field.required" (change)="updateImperative(field.index)" />
+                    @if (field.audioPreview) {
+                      <button type="button" id="preview-speak-btn" class="btn-field-speak" (click)="audio.speak(fields[1].value, 'preview')"
+                              title="Listen to pronunciation" aria-label="Listen to pronunciation" [disabled]="!fields[1].value">
+                        <span [appSpeaker]="'preview'"></span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </ng-template>
+            </div>
+
+            <!-- Similar Words Warning Banner -->
+            <div id="similar-word-box" class="similar-alert" [class.hidden]="!similar().length" #similarBox role="alert">
+              <div class="similar-alert-head">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span>Similar words already in your sheet</span>
+              </div>
+              <div id="similar-word-list" class="similar-list">
+                @for (word of similar(); track word.row) {
+                  <div class="similar-item">
+                    <div class="similar-item-main">{{ word.english }} <span class="similar-item-norsk">→ {{ word.norsk }}</span></div>
+                    <div class="similar-item-meta"><span class="badge" [class]="'badge-' + word.sheet">{{ word.sheet }}</span><span>Row {{ word.row }} · {{ word.reason }}</span></div>
+                  </div>
+                }
+              </div>
+              <div class="similar-actions">
+                <button type="button" class="btn-similar-cancel" (click)="similar.set([])">Edit</button>
+                <button type="button" id="force-save-word-btn" class="btn-similar-force" (click)="save(true)" [disabled]="busy()">Save Anyway</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pinned Feedback Toast (always visible above footer) -->
+        <div id="add-toast" class="add-toast" [class.hidden]="!feedback()" [class.toast-ok]="success()" [class.toast-err]="!success()" role="status" aria-live="polite">{{ feedback() }}</div>
+
+        <div class="add-sheet-footer">
+          <button type="button" class="btn-sheet-clear" (click)="clear()" [disabled]="busy()" title="Clear all fields">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Clear</span>
+          </button>
+          <button id="save-word-btn" type="submit" class="btn-primary btn-sheet-save" [disabled]="busy()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>{{ saving() ? 'Saving…' : 'Save Word' }}</span>
+          </button>
+        </div>
+      </form>

@@ -1,0 +1,8 @@
+<div class="sheet-grabber" aria-hidden="true"></div>
+<div class="add-sheet-header-row">
+  <div class="add-sheet-heading">
+    <span class="add-sheet-title"><ng-content /></span>
+    <span class="add-sheet-subtitle">{{ subtitle() }}</span>
+  </div>
+  <button appCloseButton [attr.id]="closeId()" [attr.aria-label]="closeLabel()" (click)="dismissed.emit()"></button>
+</div>

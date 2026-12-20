@@ -1,0 +1,158 @@
+    <div class="read-shell">
+      <div class="read-container">
+        <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing()" aria-labelledby="read-saved-heading">
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-saved-heading">Texts</h2>
+              <p id="read-saved-count" class="read-saved-sub" aria-live="polite">{{ loaded() ? items().length + (items().length === 1 ? ' text' : ' texts') : '' }}</p>
+            </div>
+            <button appAddButton id="read-add-btn" #addButton (click)="edit()" aria-label="Add new text"></button>
+          </header>
+          <div id="read-saved-list" class="read-saved-list">
+            @for (item of items(); track item.id) {
+              <article class="read-saved-card" [class.is-updated]="item.id === changedId()">
+                <div class="read-saved-card-header">
+                  <button type="button" class="read-saved-open" [attr.data-id]="item.id" [attr.aria-label]="'Read ' + title(item)" (click)="open(item, $event)">{{ title(item) }}</button>
+                  <div class="read-saved-actions">
+                    <button type="button" class="btn-read-chip" title="Edit saved text" [attr.aria-label]="'Edit ' + title(item)" (click)="edit(item)">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
+                    </button>
+                    <button type="button" class="btn-read-chip read-saved-del-btn" title="Delete saved text" [attr.aria-label]="'Delete ' + title(item)" (click)="remove(item)">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path></svg>
+                    </button>
+                  </div>
+                </div>
+                @let percent = coverage(item);
+                <div class="read-saved-progress">
+                  <div class="read-saved-progress-row"><span>{{ item.matchedWords }} of {{ item.uniqueWords }} unique words matched</span><span class="read-saved-progress-pct">{{ percent }}%</span></div>
+                  <div class="read-saved-progress-track" aria-hidden="true"><div class="read-saved-progress-fill" [style.width.%]="percent"></div></div>
+                </div>
+                <div class="read-saved-meta"><span>Visited {{ relative(item.lastVisitedAtMs) }}</span><span>Created {{ formatDate(item.createdAtMs) }}</span></div>
+              </article>
+            } @empty {
+              <div class="read-saved-empty">
+                @if (loading()) { Loading saved texts… }
+                @else if (loaded()) { No texts yet.<span>Tap Add to save something to read.</span> }
+                @else { Texts couldn’t be loaded. }
+              </div>
+            }
+          </div>
+        </section>
+
+        @if (active(); as item) {
+        <section id="read-reader-panel" class="read-pane is-visible" aria-labelledby="read-reader-title">
+          <header class="read-toolbar">
+            <div class="read-toolbar-heading">
+              <h2 id="read-reader-title" #readerTitle tabindex="-1">{{ title(item) }}</h2>
+              <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
+                <span class="read-stats-dot" aria-hidden="true"></span>
+                <span id="read-stats-text" role="status">{{ lookingUp() ? 'Matching words…' : passage().matchedWords + ' matched · ' + passage().uniqueWords + ' unique' }}</span>
+              </span>
+            </div>
+            <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
+          </header>
+          <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
+               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [viewport]="pageViewport" [paragraph]="pageParagraph.element" #pages="readingPages" (changed)="pageChanged()"
+               (scroll)="paragraph()?.reset()">
+            <div #pageViewport id="read-page-viewport" class="read-page-viewport">
+              <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [cards]="lookup().cards" [choices]="choices()"
+                   [selected]="selection()" [holdDelay]="holdDelay()" [maxPhrase]="maxPhrase()"
+                   [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
+                   [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
+                   [style.transform]="pages.transform()" (activated)="activate($event)"
+                   (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
+            </div>
+          </div>
+          <nav id="read-pagination" class="read-pagination" [class.hidden]="!paginated()" aria-label="Reading pages">
+            <button type="button" id="read-prev-page" (click)="pages.turn(-1)" [attr.aria-disabled]="pages.index() === 0" class="btn-read-chip" aria-label="Previous page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+            </button>
+            <span id="read-page-count" class="read-saved-sub" role="status">Page {{ pages.index() + 1 }} of {{ pages.count() }}</span>
+            <button type="button" id="read-next-page" (click)="pages.turn(1)" [attr.aria-disabled]="pages.index() === pages.count() - 1" class="btn-read-chip" aria-label="Next page">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </nav>
+        </section>
+        }
+        @let notice = feedback.message();
+        <div id="read-toast" class="read-toast" [class]="notice ? 'toast-' + notice.tone : ''" [class.hidden]="!notice" role="status">{{ notice?.text }}</div>
+      </div>
+
+      <dialog appWordActions [selectionText]="selectionText()" (chosen)="wordAction($event)"
+              (closed)="selection.set(null)"></dialog>
+
+      <div id="read-match-picker-modal" class="read-match-picker-modal" [class.hidden]="!picker()" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" #pickerBox (click)="$event.target === pickerBox && picker.set(false)">
+        <div class="read-match-picker-dialog">
+          <div class="read-save-dialog-head">
+            <div class="read-match-picker-heading">
+              <div id="read-match-picker-title" class="read-save-dialog-title">Choose a card</div>
+              <div id="read-match-picker-sub" class="read-match-picker-sub">Matches for “{{ occurrence()?.text }}”</div>
+            </div>
+            <span id="read-match-picker-count" class="read-word-count-pill">{{ occurrence()?.entries?.length }} matches</span>
+          </div>
+          <div id="read-match-picker-list" class="read-match-picker-list" role="listbox" aria-label="Matching cards">
+            @for (entry of occurrence()?.entries ?? []; track entry.key; let i = $index) {
+              @if (lookup().cards[entry.key]; as card) {
+                @let current = selectedIndex() === i;
+                @let primary = norwegian() ? card.norsk : card.english;
+                <button type="button" class="read-match-picker-item" role="option" [class.is-current]="current"
+                        [attr.aria-selected]="current" (click)="choose(i)">
+                  <div class="read-match-picker-item-top">
+                    <div class="read-match-picker-badges">
+                      <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+                      @if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }
+                    </div>
+                    @if (card.lastScore | ratingLabel; as label) {
+                      <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span>
+                    }
+                  </div>
+                  <div class="read-match-picker-primary">{{ primary }}</div>
+                  <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
+                  @if (entry.matchedForm && entry.matchedForm.toLowerCase() !== primary.toLowerCase()) {
+                    <div class="read-match-picker-form">Matched form: {{ entry.matchedForm }}</div>
+                  }
+                  @if (example(card); as example) {
+                    <div class="read-match-picker-example">
+                      <div class="read-match-picker-example-no">{{ example.norsk }}</div>
+                      <div class="read-match-picker-example-en">{{ example.english }}</div>
+                    </div>
+                  }
+                </button>
+              }
+            }
+          </div>
+          <div class="read-save-actions">
+            <button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="picker.set(false)">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      @if (reviewCard(); as card) {
+        <div id="read-study-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-modal="true" aria-labelledby="read-study-prompt">
+          <div class="header">
+            <div class="header-badges">
+              <span id="read-study-type" class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+              <span id="read-study-overdue" class="badge badge-overdue" [class.hidden]="!card.isOverdue">Overdue</span>
+              @let length = occurrence()?.entries?.length ?? 0;
+              @if (length > 1) {
+                <button type="button" id="read-study-switcher" class="read-study-switcher" (click)="picker.set(true)" title="Choose matching card">{{ (selectedIndex() ?? 0) + 1 }} / {{ length }}</button>
+              }
+            </div>
+            @if (reviewContext(); as context) { <div id="read-study-context" class="read-study-context">{{ context }}</div> }
+          </div>
+          @for (i of [selectedIndex()]; track i) {
+            <div id="read-card-stage" appFlashcard mode="read" [card]="card" [prompt]="reviewPrompt()"
+                 [answer]="norwegian() ? card.english : card.norsk" [revealed]="revealed()" [exit]="exit()"
+                 [holdMs]="holdDelay() + 100" (reveal)="revealed.set(true)" (rating)="rate($event)"
+                 (held)="closeReview()" (speedChange)="updateSpeed($event)"></div>
+          }
+        </div>
+      }
+    </div>
+@if (editing(); as edit) {
+  <app-text-editor [item]="edit.item" (canceled)="cancelEdit()" (saved)="textSaved($event)" />
+}

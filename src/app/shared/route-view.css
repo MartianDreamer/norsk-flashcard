@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    animation: fadeIn calc(0.16s * var(--anim-scale, 1.55)) ease-out;
+  }
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

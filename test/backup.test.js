@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { workbookData } from '../src/backup.js';
+import { workbookData } from '../src/backend/backup.ts';
 
 test('imports compatible sheets and skips incompatible ones independently', () => {
   const data = workbookData([
@@ -30,7 +30,7 @@ test('rejects workbooks without compatible sheets and skips sheets with duplicat
 });
 
 test('compressed JSONL backups round-trip every data type and reject incomplete files', async () => {
-  const { encodeBackup, decodeBackup } = await import('../src/backup.js');
+  const { encodeBackup, decodeBackup } = await import('../src/backend/backup.ts');
   const original = {
     format: 'norsk-flashkort', version: 1,
     words: [{ sheet: 'noun', row: 2, values: ['city', 'by'], state: { reps: 0 } }],

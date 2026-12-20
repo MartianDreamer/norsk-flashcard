@@ -1,0 +1,162 @@
+input[type="range"].rate-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 24px;
+  touch-action: none;
+  user-select: auto;
+  -webkit-user-select: auto;
+  cursor: grab;
+  margin: 0;
+}
+input[type="range"].rate-slider:active { cursor: grabbing; }
+input[type="range"].rate-slider:focus { outline: none; }
+input[type="range"].rate-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #3b82f6 0%,
+    #3b82f6 var(--fill, 50%),
+    #e2e8f0 var(--fill, 50%),
+    #e2e8f0 100%
+  );
+}
+input[type="range"].rate-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #2563eb;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  margin-top: -6px;
+  transition: transform 0.1s ease;
+}
+input[type="range"].rate-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+input[type="range"].rate-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+input[type="range"].rate-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #3b82f6;
+}
+input[type="range"].rate-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #2563eb;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+}
+:host-context([data-theme="dark"]) input[type="range"].rate-slider::-webkit-slider-thumb {
+  background: #0f172a;
+  border-color: #60a5fa;
+}
+:host-context([data-theme="dark"]) input[type="range"].rate-slider::-moz-range-track { background: #334155; }
+:host-context([data-theme="dark"]) input[type="range"].rate-slider::-moz-range-thumb {
+  background: #0f172a;
+  border-color: #60a5fa;
+}
+#read-layout-segmented button,
+#read-font-segmented button,
+#read-font-size-segmented button {
+  touch-action: manipulation;
+}
+#read-layout-segmented button,
+#read-font-segmented button,
+#read-font-size-segmented button {
+  min-height: 44px;
+}
+#read-font-segmented [data-value="serif"] {
+  font-family: Georgia, "Times New Roman", serif;
+}
+#read-font-segmented [data-value="mono"] {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.setting-item.is-muted {
+  opacity: 0.56;
+}
+.custom-timer-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+}
+.slider-control {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+}
+.slider-control input[type="range"] {
+  flex: 1;
+  height: 30px;
+}
+.rate-badge {
+  min-width: 52px;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.rate-ticks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.rate-tick-btn {
+  min-height: 30px;
+  padding: 0 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.rate-tick-btn:hover:not(.active) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.rate-tick-btn:active {
+  transform: scale(0.95);
+}
+.rate-tick-btn.active {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+:host-context([data-theme="dark"]) .custom-timer-label { color: #cbd5e1; }
+:host-context([data-theme="dark"]) .rate-badge {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+}
+:host-context([data-theme="dark"]) .rate-tick-btn {
+  background: #0f172a;
+  border-color: #1e293b;
+  color: #94a3b8;
+}
+:host-context([data-theme="dark"]) .rate-tick-btn:hover:not(.active) {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+:host-context([data-theme="dark"]) .rate-tick-btn.active {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}

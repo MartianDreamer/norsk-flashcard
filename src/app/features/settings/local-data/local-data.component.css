@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: reduce) {
+  #data-toast {
+    animation: none;
+  }
+}
+.data-controls {
+  justify-content: flex-end;
+}
+.drive-sync-button.is-syncing::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: drive-sync-spin 0.8s linear infinite;
+}
+@keyframes drive-sync-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drive-sync-button.is-syncing::before {
+    animation: none;
+  }
+}
+.drive-conflict-actions {
+  flex-wrap: wrap;
+}
+#drive-status:empty {
+  display: none;
+}
+.drive-conflict-actions select {
+  min-width: 12rem;
+}
+.drive-sync-button {
+  flex-shrink: 0;
+  min-height: 36px;
+  white-space: nowrap;
+}

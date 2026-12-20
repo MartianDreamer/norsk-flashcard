@@ -1,0 +1,52 @@
+        <h2 id="settings-heading-archives" class="settings-section-title">Progress &amp; Archives</h2>
+        <div class="settings-card" appReloadBlocker="archives" [saving]="busy()" [hasDraft]="!!draft()">
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-slate" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="5" rx="2"></rect>
+                    <path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path>
+                    <path d="M10 13h4"></path>
+                  </svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title">Backup &amp; Reset Progress</span>
+                  <span id="active-progress-desc" class="setting-desc">Active progress: {{ progress().activeReviews }} {{ progress().activeReviews === 1 ? 'review' : 'reviews' }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="archive-controls">
+              <input type="text" id="archive-label-input" [formControl]="label" class="archive-input" placeholder="Optional label (e.g. Week 1)" maxlength="40" />
+              <button type="button" id="archive-btn" class="btn-archive" (click)="archive()" [disabled]="busy() || !progress().activeReviews">Archive</button>
+            </div>
+            <div id="archive-toast" [appStatusMessage]="feedback.message()"></div>
+            <div id="archive-list" class="archive-list">
+              @for (item of progress().archives; track item.sheetName) {
+                <div class="archive-item">
+                  <div class="archive-item-top"><div>
+                    <div class="archive-name">{{ item.label || item.sheetName }}</div>
+                    <div class="archive-meta">{{ item.sheetName }} · {{ item.reviewCount }} {{ item.reviewCount === 1 ? 'review' : 'reviews' }}</div>
+                  </div></div>
+                  <div class="archive-actions">
+                    @switch (confirmations()[item.sheetName]) {
+                      @case ('restore') {
+                        <button type="button" class="btn-mini btn-mini-restore" (click)="restore(item.sheetName, 'replace')" [disabled]="busy()">Replace Current</button>
+                        <button type="button" class="btn-mini btn-mini-merge" (click)="restore(item.sheetName, 'merge')" [disabled]="busy()">Merge</button>
+                        <button type="button" class="btn-mini btn-mini-neutral" (click)="confirm(item.sheetName)" [disabled]="busy()">Cancel</button>
+                      }
+                      @case ('delete') {
+                        <button type="button" class="btn-mini btn-mini-danger-solid" (click)="remove(item.sheetName)" [disabled]="busy()">Confirm Delete</button>
+                        <button type="button" class="btn-mini btn-mini-neutral" (click)="confirm(item.sheetName)" [disabled]="busy()">Cancel</button>
+                      }
+                      @default {
+                        <button type="button" class="btn-mini btn-mini-restore" (click)="confirm(item.sheetName, 'restore')" [disabled]="busy()">Restore</button>
+                        <button type="button" class="btn-mini btn-mini-delete" (click)="confirm(item.sheetName, 'delete')" [disabled]="busy()">Delete</button>
+                      }
+                    }
+                  </div>
+                </div>
+              } @empty { <div class="archive-empty">No archived progress yet.</div> }
+            </div>
+          </div>
+        </div>

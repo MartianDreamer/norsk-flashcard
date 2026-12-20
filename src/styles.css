@@ -1,0 +1,117 @@
+:root {
+  --anim-scale: 1.55;
+  --scroll-fade-page: #f8fafc;
+  --scroll-fade-card: #ffffff;
+  color-scheme: light;
+}
+app-root[data-theme="dark"] {
+  --scroll-fade-page: #0b1120;
+  --scroll-fade-card: #111827;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+input[type="text"],
+input[type="search"],
+input[type="email"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+textarea,
+select {
+  font-size: 16px !important;
+  user-select: text;
+  -webkit-user-select: text;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: #f8fafc;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+@media (min-width: 600px) and (hover: hover) and (pointer: fine) {
+  html:has(app-root.standalone-web) {
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+  }
+  body:has(> app-root.standalone-web) {
+    width: 100%;
+    max-width: 412px;
+    height: 100%;
+    max-height: 820px; /* Caps height to a natural phone proportion */
+    margin: 0;
+    padding: 18px 16px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 34px;
+    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.12);
+  }
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(0.85); opacity: 0.5; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+@keyframes dockSwap {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+body:has(> app-root.sheet-open) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.hidden { display: none !important; }
+body:has(> app-root[data-theme="dark"]) {
+  background: #0b1120;
+  color: #f1f5f9;
+}
+@media (min-width: 600px) and (hover: hover) and (pointer: fine) {
+  html:has(app-root[data-theme="dark"].standalone-web) {
+    background: #030712;
+  }
+  body:has(> app-root[data-theme="dark"].standalone-web) {
+    border-color: #1e293b;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

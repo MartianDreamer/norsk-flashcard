@@ -1,0 +1,21 @@
+@for (token of appPassageText().tokens; track $index; let i = $index) {
+  @let match = appPassageText().occurrences[i];
+  @let score = ratingAt(i);
+  @let label = score | ratingLabel;
+  @let lastRating = label ? 'Last rating · ' + label : null;
+  @if (token.type === 'word') {
+    <span class="read-word" role="button" tabindex="0" [attr.data-idx]="i" [attr.data-word]="token.text"
+          [class.is-phrase-start]="match && match.last !== match.index && i === match.index"
+          [class.is-phrase-end]="match && match.last !== match.index && i === match.last"
+          [class.is-phrase-mid]="match && i > match.index && i < match.last"
+          [class.is-matched]="!!match && !score"
+          [class.is-rated-1]="score === 1" [class.is-rated-2]="score === 2"
+          [class.is-rated-3]="score === 3" [class.is-rated-4]="score === 4"
+          [class.is-holding]="isHeld(i)" [attr.aria-label]="lastRating ? token.text + ' · ' + lastRating : null"
+          [attr.title]="lastRating">{{ token.text }}</span>
+  } @else {
+    <span class="read-sep" [attr.data-idx]="i" [class.is-phrase-sep]="!!match" [class.is-matched]="!!match && !score"
+          [class.is-rated-1]="score === 1" [class.is-rated-2]="score === 2"
+          [class.is-rated-3]="score === 3" [class.is-rated-4]="score === 4">{{ token.text }}</span>
+  }
+}

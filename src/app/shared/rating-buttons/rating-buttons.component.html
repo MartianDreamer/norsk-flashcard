@@ -1,0 +1,25 @@
+      <button id="rate-btn-1" type="button" class="btn-rate r-1" (click)="rating.emit(1)" aria-label="Again (1)" title="Again (1)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span class="rate-label">Again</span>
+      </button>
+      <button id="rate-btn-2" type="button" class="btn-rate r-2" (click)="rating.emit(2)" aria-label="Hard (2)" title="Hard (2)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="rate-label">Hard</span>
+      </button>
+      <button id="rate-btn-3" type="button" class="btn-rate r-3" (click)="rating.emit(3)" aria-label="Good (3)" title="Good (3)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span class="rate-label">Good</span>
+      </button>
+      <button id="rate-btn-4" type="button" class="btn-rate r-4" (click)="rating.emit(4)" aria-label="Easy (4)" title="Easy (4)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span class="rate-label">Easy</span>
+      </button>

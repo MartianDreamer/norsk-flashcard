@@ -1,0 +1,81 @@
+    <!-- Shimmer Skeleton Loader -->
+    <div id="loading" class="skeleton-view" [class.hidden]="!session.loading() && !session.error()">
+
+      @if (session.error()) { <p class="text-error" role="alert">{{ session.error() }}</p> }
+      @else {
+      <div class="progress-track"><div class="progress-fill"></div></div>
+      <div class="skeleton-header">
+        <div class="skeleton-box category-placeholder"></div>
+        <div class="skeleton-box progress-placeholder"></div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-box prompt-placeholder"></div>
+        <div class="skeleton-box stats-placeholder"></div>
+      </div>
+      }
+    </div>
+
+    <!-- Active Study Deck -->
+    @if (session.active() && !session.loading() && session.card(); as card) {
+    <div id="app" class="study-session">
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" [style.width.%]="100 * (session.index() + 1) / session.deck().length"></div>
+      </div>
+
+      <div class="header">
+        <div class="header-badges">
+          <span id="card-type" class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+          <span id="card-overdue" class="badge badge-overdue" [class.hidden]="!card.isOverdue">Overdue</span>
+        </div>
+        <div class="header-right">
+          <button id="hide-answer-btn" type="button" class="btn-hide-answer" [class.hidden]="!session.revealed()" (click)="hideAnswer()" aria-label="Hide answer and show navigation" title="Hide answer (Esc)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Hide</span>
+          </button>
+          <div id="progress">{{ session.index() + 1 }} / {{ session.deck().length }}</div>
+        </div>
+      </div>
+
+      @for (current of [card]; track session.index()) {
+        <div id="card-stage" appFlashcard [card]="current"
+             [prompt]="session.norwegian() ? current.norsk : current.english"
+             [answer]="session.norwegian() ? current.english : current.norsk"
+             [revealed]="session.revealed()" [exit]="session.exit()" [remaining]="session.deck().length - session.index() - 1"
+             (reveal)="session.revealed.set(true)" (rating)="rate($event)"></div>
+      }
+    </div>
+    }
+
+    <!-- Ready to Start Gate (ensures iOS Safari audio unlocks on tap) -->
+    <div id="study-start" class="done-card start-card" [class.hidden]="session.loading() || session.started() || !session.card()" role="button" tabindex="0"
+         (click)="startStudySession()"
+         (keydown.enter)="$event.preventDefault(); startStudySession()" (keydown.space)="$event.preventDefault(); startStudySession()"
+         aria-label="Start study session">
+      <div class="start-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="8 5 20 12 8 19 8 5"></polygon>
+        </svg>
+      </div>
+      <div class="start-title">Tap to start</div>
+      <p id="study-start-msg" class="start-subtitle">{{ startMessage() }}</p>
+    </div>
+
+    <!-- Session Complete -->
+    <div id="done" class="done-card" [class.hidden]="session.loading() || !!session.card() || !!session.error()" [class.start-card]="!session.reviews.saving()" role="button" [attr.tabindex]="session.reviews.saving() ? -1 : 0" [attr.aria-disabled]="session.reviews.saving()"
+         (click)="session.nextDeck()"
+         (keydown.enter)="$event.preventDefault(); session.nextDeck()" (keydown.space)="$event.preventDefault(); session.nextDeck()"
+         aria-label="Study next batch">
+      <div id="done-spinner" class="spinner-lg" [class.hidden]="!session.reviews.saving()"></div>
+      <div id="done-check" class="done-icon" [class.hidden]="session.reviews.saving()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h3 class="done-title">Session Complete</h3>
+      <p id="done-msg" class="done-message">@if (!session.deck().length) {
+        No cards found. Open <a href="#/words" (click)="$event.preventDefault(); $event.stopPropagation(); addFromEmpty()">Words → + Add</a> to add your first word.
+      } @else if (session.reviews.saving()) { Saving final responses… }
+      @else { All priority cards saved · Tap to continue }</p>
+    </div>

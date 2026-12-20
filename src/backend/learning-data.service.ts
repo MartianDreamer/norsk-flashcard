@@ -1,0 +1,61 @@
+import { Injectable } from '@angular/core';
+import { defer, type Observable } from 'rxjs';
+import { getAchievements } from './achievements.ts';
+import { addWord, saveRate } from './cards.ts';
+import { GeminiClient } from './gemini.ts';
+import * as texts from './reading.ts';
+import { SettingsStore } from './settings.ts';
+import * as study from './study.ts';
+import { SimilarityMatcher, VocabRepository } from './vocabulary.ts';
+import type { Card, Category, Progress, ReadingLookup, Review, SavedText, Settings, VocabularyPage } from './models.ts';
+
+@Injectable({ providedIn: 'root' })
+export class LearningData {
+  initial(): Observable<{ settings: Settings; cards: Card[]; progressSummary: Progress }> {
+    return defer(() => study.getInitialState());
+  }
+
+  saveSettings(patch: Partial<Settings>): Observable<boolean> { return defer(() => SettingsStore.save(patch)); }
+  queue(limit: string): Observable<Card[]> { return defer(() => study.getQueue(limit)); }
+
+  review(batch: Review[], prefetchLimit?: string): Observable<{ nextCards: Card[] | null; reviewedCards: Card[] }> {
+    return defer(() => study.logBatch(batch, prefetchLimit));
+  }
+
+  words(category: Category | 'all', query: string, page: number, pageCount: number): Observable<VocabularyPage> {
+    return defer(() => VocabRepository.getWordsPage({ category, query, page, pageCount }));
+  }
+
+  add(category: Category, values: string[], imperative: string): Observable<{ sheet: Category; row: number }> {
+    return defer(() => addWord(category, values, { imperative }));
+  }
+
+  similar(category: Category, values: string[]) { return defer(() => SimilarityMatcher.findSimilar(category, values)); }
+
+  saveRate(card: Card, rate: number | null): Observable<boolean> { return defer(() => saveRate(card.sheet, card.row, rate)); }
+  lookup(text: string, length: number): Observable<ReadingLookup> { return defer(() => VocabRepository.lookupWords(text, length)); }
+  texts(): Observable<SavedText[]> { return defer(() => texts.listSavedTexts()); }
+  saveText(item: Pick<SavedText, 'title' | 'text' | 'matchedWords' | 'uniqueWords'> & { id?: string }) {
+    return defer(() => texts.saveText(item));
+  }
+
+  touchText(item: Pick<SavedText, 'id' | 'text' | 'matchedWords' | 'uniqueWords'>) { return defer(() => texts.touchTextVisit(item)); }
+  deleteText(id: string) { return defer(() => texts.deleteText(id)); }
+  choices(hash: string): Observable<Record<string, string>> { return defer(() => texts.getWordChoicesForText(hash)); }
+  choose(choiceKey: string, cardKey: string) { return defer(() => texts.saveWordChoice({ choiceKey, cardKey })); }
+
+  achievements() { return defer(() => getAchievements()); }
+  progress(): Observable<Progress> { return defer(() => study.getProgressSummary()); }
+  archive(label: string): Observable<{ cards: Card[]; summary: Progress; archivedCount: number; archiveName: string }> {
+    return defer(() => study.archiveProgress(label));
+  }
+
+  restoreArchive(name: string, mode: 'merge' | 'replace'): Observable<{ cards: Card[]; summary: Progress; restoredCount: number }> {
+    return defer(() => study.restoreProgressArchive(name, mode));
+  }
+
+  deleteArchive(name: string): Observable<{ summary: Progress }> { return defer(() => study.deleteProgressArchive(name)); }
+  geminiStatus() { return defer(() => GeminiClient.getApiKeyStatus()); }
+  rotateGeminiKey(key: string) { return defer(() => GeminiClient.rotateApiKey(key)); }
+  generateWord(word: string) { return defer(() => GeminiClient.generateWord(word)); }
+}

@@ -1,0 +1,23 @@
+<form id="read-editor" class="add-sheet" [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" [attr.aria-label]="item() ? 'Edit text' : 'Add text'" tabindex="-1">
+          <header appEditorSheetHeader #drag="editorSheetHeader" subtitle="Add a text to your reading library"
+                  closeId="read-editor-close" closeLabel="Close text editor" (dismissed)="cancel()">
+            <span id="read-editor-heading">{{ item() ? 'Edit Text' : 'Add Text' }}</span>
+          </header>
+          <div id="read-editor-body" class="read-editor-body add-sheet-body">
+            <div class="read-editor-fields">
+              <div class="read-editor-title-row">
+                <label for="read-editor-title">Title <span>(optional)</span></label>
+                <input id="read-editor-title" formControlName="title" [readOnly]="saving()" type="text" placeholder="Give your text a name" autocomplete="off">
+              </div>
+              <div class="read-editor-content">
+                <label for="read-editor-text">Text</label>
+                <textarea id="read-editor-text" formControlName="text" [readOnly]="saving()" placeholder="Paste or start writing here…" required></textarea>
+              </div>
+            </div>
+          </div>
+          <p id="read-editor-error" class="add-toast toast-err" [class.hidden]="!error()" role="alert">{{ error() }}</p>
+          <footer class="read-editor-actions add-sheet-footer">
+            <button type="button" id="read-editor-cancel" (click)="cancel()" class="btn-sheet-clear">Cancel</button>
+            <button type="submit" id="read-editor-save" [disabled]="saving()" class="btn-primary btn-sheet-save">{{ saving() ? 'Saving…' : 'Save' }}</button>
+          </footer>
+      </form>

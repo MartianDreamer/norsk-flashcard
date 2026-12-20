@@ -1,0 +1,18 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 10px;
+  padding: 0 2px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-badges {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+:host-context([data-theme="dark"]) .header { color: #94a3b8; }

@@ -1,53 +1,31 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { relative, resolve, sep } from 'node:path';
+import { relative, resolve } from 'node:path';
+import ts from 'typescript';
 
 const digest = content => createHash('sha256').update(content).digest('base64');
 
-export function pwaBuild() {
-  let publicDir;
-
-  return {
-    name: 'norsk-pwa',
-    apply: 'build',
-    configResolved(config) { publicDir = config.publicDir; },
-    writeBundle: {
-      order: 'post',
-      async handler({ dir }, bundle) {
-        const publicFiles = await readdir(publicDir, { recursive: true, withFileTypes: true });
-        const names = new Set(Object.keys(bundle));
-        for (const file of publicFiles) {
-          const name = relative(publicDir, resolve(file.parentPath, file.name)).split(sep).join('/');
-          if (file.isFile() && !name.split('/').some(part => part.startsWith('.'))) names.add(name);
-        }
-
-        const entries = new Map(await Promise.all([...names].sort().map(async name => {
-          return [name, digest(await readFile(resolve(dir, name)))];
-        })));
-        const worker = await readFile(new URL('../src/service-worker.js', import.meta.url), 'utf8');
-        const indexPath = resolve(dir, 'index.html');
-        let html = await readFile(indexPath, 'utf8');
-        const precache = new Map(entries);
-        html = html.replace('</head>', '  <meta name="app-version" content="__APP_VERSION__">\n</head>');
-        html = html.replace(/(src="[^"\s]*\/)(ui\/[^"?]+)(?:\?[^"\s]*)?"/g, (original, prefix, name) => {
-          const hash = entries.get(name);
-          if (!hash) return original;
-          const revision = Buffer.from(hash, 'base64').toString('base64url');
-          const url = `${name}?v=${revision}`;
-          precache.set(url, hash);
-          precache.delete(name);
-          return `${prefix}${url}"`;
-        });
-        precache.set('index.html', digest(html));
-        const version = createHash('sha256').update(JSON.stringify([...precache])).update(worker).digest('hex');
-        html = html.replace('__APP_VERSION__', version);
-        precache.set('index.html', digest(html));
-        await Promise.all([
-          writeFile(indexPath, html),
-          writeFile(resolve(dir, 'sw.js'), `const VERSION = ${JSON.stringify(version)};\n` +
-            `const ASSETS = ${JSON.stringify([...precache])};\n${worker}`)
-        ]);
-      }
-    }
-  };
+export async function buildWorker(output) {
+  const dir = resolve(output);
+  const files = await readdir(dir, { recursive: true, withFileTypes: true });
+  const names = files.filter(file => file.isFile()).map(file => relative(dir, resolve(file.parentPath, file.name)))
+    .filter(name => name !== 'sw.js' && !name.split(/[\\/]/).some(part => part.startsWith('.')))
+    .map(name => name.replaceAll('\\', '/')).sort();
+  const assets = new Map(await Promise.all(names.map(async name => [name, digest(await readFile(resolve(dir, name)))])));
+  const workerSource = await readFile(new URL('../src/backend/service-worker.ts', import.meta.url), 'utf8');
+  const worker = ts.transpileModule(workerSource, {
+    fileName: 'service-worker.ts',
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None }
+  }).outputText;
+  const index = resolve(dir, 'index.html');
+  const html = await readFile(index, 'utf8');
+  const unversioned = html.replace(/\s*<meta name="app-version" content="[^"]+">\n?/, '\n');
+  assets.set('index.html', digest(unversioned));
+  const version = createHash('sha256').update(JSON.stringify([...assets])).update(worker).digest('hex');
+  const page = unversioned.replace('</head>', `  <meta name="app-version" content="${version}">\n</head>`);
+  assets.set('index.html', digest(page));
+  await Promise.all([
+    writeFile(index, page),
+    writeFile(resolve(dir, 'sw.js'), `const VERSION = ${JSON.stringify(version)};\nconst ASSETS = ${JSON.stringify([...assets])};\n${worker}`)
+  ]);
 }

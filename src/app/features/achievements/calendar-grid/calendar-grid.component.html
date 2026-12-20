@@ -1,0 +1,23 @@
+<thead><tr>
+  @for (day of weekdays; track $index) { <th scope="col">{{ day }}</th> }
+</tr></thead>
+<tbody #grid [appPageSwipe]="true" [swipeFromButtons]="true" (swiped)="moved.emit($event)">
+  @for (row of rows(); track $index) {
+    <tr>
+      @for (cell of row; track $index) {
+        <td [class.is-complete]="!picker() && !!cell?.range" [class.is-in-range]="picker() && !!cell?.range"
+            [class.is-start]="cell?.start" [class.is-end]="cell?.end">
+          @if (cell) {
+            <button #dayButton type="button" [attr.data-day]="cell.day" [disabled]="cell.day > today() || cell.day < minimum()"
+                    [attr.aria-current]="cell.day === today() ? 'date' : null"
+                    [attr.aria-pressed]="picker() ? isEndpoint(cell.day) : cell.day === selected()"
+                    [attr.aria-label]="(cell.day | calendarDate) + (!picker() && cell.range ? ' · Complete' : '')"
+                    (click)="picked.emit(cell.day)">
+              @if (picker()) { {{ cell.number }} } @else { <span>{{ cell.number }}</span> }
+            </button>
+          }
+        </td>
+      }
+    </tr>
+  }
+</tbody>

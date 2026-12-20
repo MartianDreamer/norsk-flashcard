@@ -1,0 +1,70 @@
+:host button {
+  touch-action: manipulation;
+}
+:host button svg {
+  pointer-events: none;
+}
+
+:host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: clip;
+}
+:host::backdrop { background: transparent; }
+.read-word-actions {
+  position: absolute;
+  width: max-content;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  display: grid;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: var(--scroll-fade-card);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
+  animation: readWordMenuIn calc(120ms * var(--anim-scale)) ease-out both;
+}
+:host(.is-closing) .read-word-actions {
+  animation: readWordMenuOut calc(90ms * var(--anim-scale)) ease-in both;
+}
+@keyframes readWordMenuIn {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+}
+@keyframes readWordMenuOut {
+  to { opacity: 0; transform: translateY(3px) scale(0.98); }
+}
+.read-word-actions .btn-read-chip {
+  border: 0;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  white-space: normal;
+  text-align: start;
+}
+.read-word-actions svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:host-context([data-theme="dark"]) .read-word-actions { border-color: #334155; }
+
+@media (prefers-reduced-motion: reduce) {
+  :host .read-word-actions,
+  :host(.is-closing) .read-word-actions {
+    animation: none;
+    transition: none;
+  }
+}

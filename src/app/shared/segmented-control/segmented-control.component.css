@@ -1,0 +1,49 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+}
+.seg-btn {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
+}
+.seg-btn:hover:not(.active):not(:disabled) {
+  color: #0f172a;
+}
+.seg-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.seg-btn.active {
+  background: #ffffff;
+  color: #1d4ed8;
+  border-color: #dbeafe;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+.seg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+:host-context([data-theme="dark"]) {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+:host-context([data-theme="dark"]) .seg-btn { color: #94a3b8; }
+:host-context([data-theme="dark"]) .seg-btn:hover:not(.active):not(:disabled) { color: #f1f5f9; }
+:host-context([data-theme="dark"]) .seg-btn.active {
+  background: #1e293b;
+  color: #60a5fa;
+  border-color: #334155;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}

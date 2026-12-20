@@ -1,0 +1,408 @@
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
+import { defaultTitle } from '../../../backend/reading.ts';
+import { AppState } from '../../data/app-state.service';
+import { ReviewQueue } from '../../data/review-queue.service';
+import type { Card, ReadingLookup, SavedText, Score } from '../../../backend/models';
+import { AddWordSheet } from '../add-word/add-word-sheet.service';
+import { AudioPlayer } from '../../shared/audio.service';
+import { errorMessage } from '../../shared/errors';
+import { RatingLabelPipe } from '../../shared/rating-label.pipe';
+import { StatusMessages, type StatusMessage } from '../../shared/status-message.service';
+import { CloseButton } from '../../shared/close-button/close-button.component';
+import { AddButton } from '../../shared/add-button/add-button.component';
+import { Flashcard } from '../../shared/flashcard/flashcard.component';
+import { emptyLookup, findOccurrences, hashText, type Occurrence, ratings, sentenceAt } from '../../../backend/passage';
+import { PassageText, type PassageSelection } from './passage-text/passage-text.component';
+import { ReadingPages } from './reading-pages';
+import { TextEditor } from './text-editor/text-editor.component';
+import { WordActions, type WordAction } from './word-actions/word-actions.component';
+
+@Component({
+  styleUrls: [
+    '../../shared/route-view.css',
+    '../../shared/badges.css',
+    '../../shared/review-header.css',
+    '../../shared/review-overlay.css',
+    './read-chip.css',
+    './reading.component.css'
+  ],
+  selector: 'app-reading',
+  providers: [StatusMessages],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe],
+  templateUrl: './reading.component.html',
+  host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)', '(window:resize)': 'pageChanged()' }
+})
+export class Reading {
+  private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  readonly app = inject(AppState);
+  private readonly reviews = inject(ReviewQueue);
+  private readonly addWord = inject(AddWordSheet);
+  private readonly audio = inject(AudioPlayer);
+  readonly items = signal<SavedText[]>([]);
+  readonly active = signal<SavedText | null>(null);
+  readonly loading = signal(true);
+  readonly loaded = signal(false);
+  readonly lookingUp = signal(false);
+  readonly lookup = signal<ReadingLookup>(emptyLookup);
+  readonly choices = signal<Record<string, string>>({});
+  readonly selection = signal<PassageSelection | null>(null);
+  readonly passage = computed(() => findOccurrences(this.active()?.text ?? '', this.lookup()));
+  readonly holdDelay = computed(() => ({ fast: 150, normal: 200, slow: 300 })[this.app.settings().readHoldSpeed] ?? 200);
+  readonly paginated = computed(() => this.app.settings().readLayout === 'paginated');
+  readonly maxPhrase = computed(() => Number(this.app.settings().readMaxPhraseLen));
+  readonly norwegian = computed(() => this.lookup().language !== 'english');
+  readonly editing = signal<{ item?: SavedText } | null>(null);
+  readonly changedId = signal('');
+  protected readonly feedback = inject(StatusMessages);
+  readonly picker = signal(false);
+  readonly occurrence = signal<Occurrence | null>(null);
+  readonly selectedIndex = signal<number | null>(null);
+  readonly revealed = signal(false);
+  readonly closing = signal(false);
+  readonly exit = signal<Score | null>(null);
+  readonly reviewMatch = computed(() => this.occurrence()?.entries[this.selectedIndex() ?? -1]);
+  readonly reviewPrompt = computed(() => {
+    const match = this.reviewMatch();
+    const card = match && this.lookup().cards[match.key];
+    return !card ? '' : this.norwegian() ? match.matchedForm || this.occurrence()?.text || card.norsk : card.english;
+  });
+  readonly reviewCard = computed(() => {
+    const match = this.reviewMatch();
+    const card = match && this.lookup().cards[match.key];
+    if (!card) return null;
+    return this.norwegian() && card.norsk && this.reviewPrompt().toLowerCase() !== card.norsk.toLowerCase()
+      ? { ...card, details: [{ label: 'Base form', value: card.norsk }, ...card.details] } : card;
+  });
+  readonly reviewContext = computed(() => {
+    const word = this.occurrence()?.text ?? '';
+    const comparison = this.norwegian() ? this.reviewPrompt() : this.reviewCard()?.norsk ?? '';
+    return word && word.toLowerCase() !== comparison.toLowerCase() ? `In text: "${word}"` : '';
+  });
+  readonly selectionText = computed(() => {
+    const range = this.range();
+    return range?.text ?? '';
+  });
+  readonly paragraph = viewChild(PassageText);
+  private readonly pages = viewChild(ReadingPages);
+  private readonly flashcard = viewChild(Flashcard);
+  private readonly menu = viewChild(WordActions);
+  private readonly editor = viewChild(TextEditor);
+  private readonly readerTitle = viewChild<ElementRef<HTMLElement>>('readerTitle');
+  private readonly addButton = viewChild('addButton', { read: ElementRef<HTMLButtonElement> });
+  private returnFocus?: HTMLElement;
+  private lookupRequest?: Subscription;
+  private reviewTimer?: Subscription;
+  private readonly lookupCache = new Map<string, { time: number; lookup: ReadingLookup }>();
+
+  constructor() {
+    this.loadList();
+    effect(() => {
+      const item = this.active();
+      const revision = this.app.vocabularyRevision();
+      const length = this.maxPhrase();
+      if (item) untracked(() => this.findMatches(item, length, revision));
+    });
+    effect(() => {
+      const reviewed = this.reviews.reviewed();
+      if (reviewed.length && this.selectedIndex() !== null) untracked(() => {
+        this.lookup.update(old => {
+          const cards = { ...old.cards };
+          for (const card of reviewed) {
+            const key = `${card.sheet}:${card.row}`;
+            if (cards[key]) cards[key] = card;
+          }
+          return { ...old, cards };
+        });
+      });
+    });
+    let previousAdd = this.addWord.added();
+    effect(() => {
+      const next = this.addWord.added();
+      if (next !== previousAdd && next?.tab === 'read') this.notify(next.message, 'ok', 2200);
+      previousAdd = next;
+    });
+    if (window.visualViewport) {
+      merge(fromEvent(window.visualViewport, 'resize'), fromEvent(window.visualViewport, 'scroll'))
+        .pipe(takeUntilDestroyed()).subscribe(() => this.pageChanged());
+    }
+  }
+
+  private loadList(): void {
+    this.app.badge('read', 'syncing', 'Loading texts…');
+    this.app.data.texts().pipe(takeUntilDestroyed(this.destroy), finalize(() => this.loading.set(false))).subscribe({
+      next: items => {
+        this.items.set(items);
+        this.loaded.set(true);
+        this.app.badge('read', 'saved', 'Synced');
+      },
+      error: error => this.notify(errorMessage(error, 'Failed to load saved texts.'), 'err')
+    });
+  }
+
+  title(item: SavedText): string { return item.title || defaultTitle(item.text); }
+
+  coverage(item: SavedText): number {
+    return item.uniqueWords ? Math.min(100, Math.round(item.matchedWords / item.uniqueWords * 100)) : 0;
+  }
+
+  formatDate(timestamp: number): string {
+    if (!timestamp) return '—';
+    const date = new Date(timestamp);
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric',
+      year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  }
+
+  relative(timestamp: number): string {
+    if (!timestamp) return 'Never';
+    const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+    if (!minutes) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+    const days = Math.floor(minutes / 1440);
+    return days === 1 ? 'Yesterday' : days < 7 ? `${days}d ago` : this.formatDate(timestamp);
+  }
+
+  open(item: SavedText, event?: Event): void {
+    if (event?.currentTarget instanceof HTMLElement) this.returnFocus = event.currentTarget;
+    this.feedback.clear();
+    this.lookup.set(emptyLookup);
+    this.choices.set({});
+    this.active.set(item);
+    this.app.sheet.set('reader');
+    afterNextRender(() => this.readerTitle()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  closeReader(): void {
+    if (!this.active()) return;
+    this.finishReview();
+    this.pageChanged();
+    this.active.set(null);
+    this.app.sheet.set(null);
+    this.lookupRequest?.unsubscribe();
+    this.feedback.clear();
+    this.audio.stop();
+    afterNextRender(() => {
+      const target = this.returnFocus?.isConnected ? this.returnFocus : this.addButton()?.nativeElement;
+      target?.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+
+  private findMatches(item: SavedText, limit: number, revision: number): void {
+    this.lookupRequest?.unsubscribe();
+    const hash = hashText(item.text);
+    const key = `${revision}:${limit}:${hash}`;
+    const cached = this.lookupCache.get(key);
+    this.lookingUp.set(true);
+    this.lookupRequest = forkJoin({
+      lookup: cached && Date.now() - cached.time < 5 * 60_000 ? of(cached.lookup) : this.app.data.lookup(item.text, limit),
+      choices: this.app.data.choices(hash)
+    }).pipe(
+      switchMap(({ lookup, choices }) => {
+        this.lookupCache.set(key, { lookup, time: Date.now() });
+        if (this.lookupCache.size > 20) {
+          const oldest = this.lookupCache.keys().next().value;
+          if (oldest) this.lookupCache.delete(oldest);
+        }
+        this.lookup.set(lookup);
+        this.choices.set(choices);
+        const { matchedWords, uniqueWords } = this.passage();
+        return this.app.data.touchText({ id: item.id, text: item.text, matchedWords, uniqueWords }).pipe(
+          map(visit => ({ visit, matchedWords, uniqueWords }))
+        );
+      }),
+      takeUntilDestroyed(this.destroy),
+      finalize(() => this.lookingUp.set(false))
+    ).subscribe({
+      next: ({ visit, matchedWords, uniqueWords }) => {
+        if (visit.ok) this.upsert({ ...item, matchedWords, uniqueWords, lastVisitedAtMs: visit.lastVisitedAtMs ?? Date.now() });
+      },
+      error: error => this.notify(errorMessage(error, 'Unable to match words.'), 'err')
+    });
+  }
+
+  activate(index: number): void {
+    if (this.app.sheet() !== 'reader' || this.picker()) return;
+    const occurrence = this.passage().occurrences[index];
+    const token = this.passage().tokens[index];
+    if (!occurrence) {
+      this.notify(`"${token.text}" is not in your deck · Hold for word actions`);
+      return;
+    }
+    this.feedback.clear();
+    this.occurrence.set(occurrence);
+    const choice = this.choices()[occurrence.key];
+    const selected = occurrence.entries.length === 1 ? 0 : occurrence.entries.findIndex(entry => entry.key === choice);
+    if (selected >= 0) this.openReview(selected);
+    else this.picker.set(true);
+  }
+
+  choose(index: number): void {
+    const occurrence = this.occurrence();
+    if (!occurrence) return;
+    const key = occurrence.entries[index].key;
+    this.choices.update(choices => ({ ...choices, [occurrence.key]: key }));
+    this.app.data.choose(occurrence.key, key).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      error: () => this.notify('Could not save card choice.', 'err')
+    });
+    this.openReview(index);
+  }
+
+  private openReview(index: number): void {
+    this.picker.set(false);
+    this.closing.set(false);
+    this.selectedIndex.set(index);
+    this.revealed.set(false);
+    this.exit.set(null);
+    this.audio.stop();
+    this.app.sheet.set('reading-card');
+  }
+
+  closeReview(): void {
+    if (this.selectedIndex() === null || this.closing()) return;
+    this.picker.set(false);
+    this.closing.set(true);
+    this.audio.stop();
+    this.reviewTimer = timer(150 * this.app.scale()).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.finishReview());
+  }
+
+  private finishReview(): void {
+    this.reviewTimer?.unsubscribe();
+    this.picker.set(false);
+    this.occurrence.set(null);
+    this.selectedIndex.set(null);
+    this.revealed.set(false);
+    this.exit.set(null);
+    this.closing.set(false);
+    if (this.active()) this.app.sheet.set('reader');
+  }
+
+  rate(score: Score): void {
+    const card = this.reviewCard();
+    if (!card || !this.revealed() || this.exit() || this.picker()) return;
+    this.audio.stop();
+    this.exit.set(score);
+    this.revealed.set(false);
+    this.reviews.add(card, score, 'read');
+    this.reviews.flush().subscribe();
+    const key = `${card.sheet}:${card.row}`;
+    this.lookup.update(old => ({ ...old, cards: { ...old.cards, [key]: {
+      ...old.cards[key], lastScore: score, avgScore: Math.round((card.lastScore ? card.avgScore * .65 + score * .35 : score) * 10) / 10,
+      daysSinceVisit: 0, isOverdue: false
+    } } }));
+    this.reviewTimer = timer(150 * this.app.scale()).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
+      this.closeReview();
+      this.notify(`Rated "${card.norsk}" · ${ratings[score]}`, 'ok', 2200);
+    });
+  }
+
+  updateSpeed(rate: number | null): void {
+    const match = this.reviewMatch();
+    if (match) this.lookup.update(old => ({ ...old, cards: { ...old.cards, [match.key]: { ...old.cards[match.key], customRate: rate } } }));
+  }
+
+  example(card: Card): { norsk: string; english: string } | null {
+    const value = card.details.find(detail => /example/i.test(detail.label))?.value;
+    if (!value) return null;
+    const [norsk, ...english] = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    return { norsk, english: english.join(' ') };
+  }
+
+  openMenu(selection: PassageSelection): void {
+    const menu = this.menu();
+    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker()) return;
+    this.pages()?.cancelPending();
+    this.selection.set(selection);
+    this.feedback.clear();
+    menu.open(selection);
+  }
+
+  wordAction(action: WordAction): void {
+    const range = this.range();
+    const item = this.active();
+    if (!range || !item) return;
+    const language = this.lookup().language ?? 'norsk';
+    const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
+    if (action === 'speak' || action === 'speak-selection') {
+      this.notify(action === 'speak' ? 'Reading sentence…' : 'Reading selection…', 'info', 1800);
+      this.audio.speak(action === 'speak' ? sentence : range.text, 'read-text', language);
+    } else this.addWord.open({ word: range.text, sentence, language });
+  }
+
+  private range(): { start: number; end: number; text: string } | null {
+    const selection = this.selection();
+    const item = this.active();
+    if (!selection || !item) return null;
+    const first = this.passage().tokens[selection.start];
+    const last = this.passage().tokens[selection.end];
+    if (first?.type !== 'word' || last?.type !== 'word') return null;
+    const end = last.offset + last.text.length;
+    return { start: first.offset, end, text: item.text.slice(first.offset, end).replace(/\s+/g, ' ') };
+  }
+
+  pageChanged(): void {
+    this.paragraph()?.reset();
+    this.menu()?.close();
+    this.selection.set(null);
+  }
+
+  edit(item?: SavedText): void {
+    this.feedback.clear();
+    this.editing.set({ item });
+    this.app.sheet.set('editor');
+  }
+
+  cancelEdit(): void {
+    this.editing.set(null);
+    this.app.sheet.set(this.active() ? 'reader' : null);
+  }
+
+  textSaved(item: SavedText): void {
+    const existing = !!this.editing()?.item;
+    this.cancelEdit();
+    this.upsert(item);
+    if (existing) {
+      this.changedId.set(item.id);
+      this.notify('Text updated.', 'ok');
+    } else this.open(item);
+  }
+
+  remove(item: SavedText): void {
+    if (!window.confirm(`Delete "${this.title(item)}" from saved texts?`)) return;
+    this.app.data.deleteText(item.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.items.update(items => items.filter(saved => saved.id !== item.id));
+        this.notify('Deleted saved text.', 'ok');
+      },
+      error: error => this.notify(errorMessage(error, 'Failed to delete text.'), 'err')
+    });
+  }
+
+  private upsert(item: SavedText): void {
+    this.items.update(items => [...items.filter(saved => saved.id !== item.id), item]
+      .sort((a, b) => b.lastVisitedAtMs - a.lastVisitedAtMs || b.createdAtMs - a.createdAtMs));
+  }
+
+  private notify(message: string, type: StatusMessage['tone'] = 'info', duration = 2600): void {
+    this.feedback.show(message, type, duration);
+  }
+
+  shortcut(event: KeyboardEvent): void {
+    if (event.defaultPrevented || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
+    if (event.key === 'Escape') {
+      if (this.editing()) this.editor()?.cancel();
+      else if (this.picker()) this.picker.set(false);
+      else if (this.selectedIndex() !== null) this.closeReview();
+      else if (this.active()) this.closeReader();
+      else return;
+    } else if (this.selectedIndex() !== null && !this.picker()) {
+      if (event.code === 'Space' && !this.revealed()) this.flashcard()?.revealCard();
+      else if (this.revealed() && event.key.toLowerCase() === 'r') this.flashcard()?.speak();
+      else if (this.revealed() && /^[1-4]$/.test(event.key)) this.rate(Number(event.key) as Score);
+      else return;
+    } else return;
+    event.preventDefault();
+  }
+}

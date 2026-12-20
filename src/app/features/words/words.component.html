@@ -1,0 +1,145 @@
+    <div class="words-shell">
+      <div class="words-container" [inert]="!!detail()">
+        <div class="words-toolbar">
+          <div class="words-search-wrap">
+            <svg class="words-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="words-search-input" type="search" placeholder="Search words..."
+                   autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+                   [formControl]="query" #search />
+            <button type="button" id="words-search-clear" class="words-search-clear" [class.hidden]="!query.value"
+                    (click)="clearSearch(); search.focus()" aria-label="Clear search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <button type="button" id="words-refresh-btn" class="btn-words-icon"
+                  (click)="refresh()" aria-label="Refresh words" title="Refresh">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+          </button>
+          <button appAddButton (click)="addWord.open()" aria-label="Add new word"></button>
+        </div>
+
+        <div id="words-filter-bar" class="words-filter-bar" role="tablist" aria-label="Filter by category">
+          @for (filter of filters; track filter.id) {
+            <button type="button" class="words-filter-pill" [class]="category() === filter.id ? 'filter-chip-' + filter.id : ''"
+                    [attr.data-cat]="filter.id" role="tab" [attr.aria-selected]="category() === filter.id"
+                    (click)="select(filter.id)">{{ filter.label }}</button>
+          }
+        </div>
+
+        <div class="words-meta-bar">
+          <span id="words-count-label" class="words-count-label">
+            @if (loading()) { <span class="skeleton-box word-count-placeholder"></span> }
+            @else { {{ count() }} }
+          </span>
+          <span class="words-tap-hint">Tap for details</span>
+        </div>
+
+        <div [appScroll]="list">
+          <div id="all-words-list" class="words-list" #list [appPageSwipe]="page().totalPages > 1" (swiped)="changePage($event)">
+            @if (loading()) {
+              @for (width of skeletons; track $index) {
+                <div class="word-skeleton-card" aria-hidden="true">
+                  <div class="word-skeleton-left">
+                    <div class="skeleton-box word-english-placeholder" [style.width.%]="width"></div>
+                    <div class="skeleton-box word-norwegian-placeholder" [style.width.%]="width - 10"></div>
+                    <div class="word-skeleton-meta">
+                      <div class="skeleton-box category-placeholder"></div>
+                      <div class="skeleton-box score-placeholder"></div>
+                    </div>
+                  </div>
+                  <div class="skeleton-box speaker-placeholder"></div>
+                </div>
+              }
+            } @else if (error()) {
+              <div class="words-empty-state" role="alert">{{ error() }}</div>
+            } @else {
+              @for (word of page().items; track word.sheet + ':' + word.row) {
+                <div class="word-row-card" [class.is-entering]="direction() !== 0" [style.--row-i]="$index > 10 ? 10 : $index"
+                     tabindex="0" role="button" (click)="open(word)" (keydown.enter)="open(word)">
+                  <div class="word-row-main">
+                    <div class="word-row-en">{{ word.english }}</div>
+                    <div class="word-row-no">{{ word.norsk }}</div>
+                    <div class="word-row-meta">
+                      <span class="word-cat-pill" [class]="'badge-' + word.sheet">{{ categories[word.sheet] }}</span>
+                      <span class="word-score-pill" [class]="scoreClass(word.avgScore)">{{ word.avgScore > 0 ? '★ ' + (+word.avgScore).toFixed(1) : 'New' }}</span>
+                      @if (word.isOverdue) { <span class="word-due-pill">Due</span> }
+                    </div>
+                  </div>
+                  <div class="word-row-actions">
+                    <button type="button" class="btn-word-speak" title="Listen" [attr.aria-label]="'Listen to ' + word.norsk" (click)="speak($event, word)">
+                      <span [appSpeaker]="word.sheet + ':' + word.row"></span>
+                    </button>
+                    <span class="word-row-chevron" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </span>
+                  </div>
+                </div>
+              } @empty {
+                <div class="words-empty-state">
+                  <div class="words-empty-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                  </div>
+                  <div class="words-empty-title">No words found</div>
+                  @if (query.value || category() !== 'all') {
+                    <div class="words-empty-desc">Try a different search term or switch categories.</div>
+                    <button type="button" class="words-empty-btn" (click)="clearFilters()">Clear filters</button>
+                  } @else {
+                    <div class="words-empty-desc">Add your first Norwegian word to start building your deck.</div>
+                    <button type="button" class="words-empty-btn" (click)="addWord.open()">+ Add Word</button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <div id="words-pager" class="words-pager" [class.hidden]="page().totalPages <= 1">
+          <button type="button" id="words-prev-btn" class="btn-pager" (click)="changePage(-1)" [disabled]="page().page <= 1" aria-label="Previous page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Prev</span>
+          </button>
+          <span id="words-page-info" class="words-page-info">{{ page().page }} / {{ page().totalPages }}</span>
+          <button type="button" id="words-next-btn" class="btn-pager" (click)="changePage(1)" [disabled]="page().page >= page().totalPages" aria-label="Next page">
+            <span>Next</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Height Word Detail Overlay (Always unfolded, read-only — hold to close) -->
+      @if (detail(); as card) {
+      <div id="word-detail-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-modal="true" aria-labelledby="word-detail-en">
+        <div class="header">
+          <div class="header-badges">
+            <span id="word-detail-type" class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+            <span id="word-detail-overdue" class="badge badge-overdue" [class.hidden]="!card.isOverdue">Overdue</span>
+          </div>
+          <span class="word-detail-close-hint" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span>Hold to close</span>
+          </span>
+        </div>
+
+        <div id="word-detail-stage" appFlashcard mode="word" [card]="card" [prompt]="card.english" [answer]="card.norsk"
+             [revealed]="true" [holdMs]="480" (held)="close()" (speedChange)="updateSpeed($event)"></div>
+      </div>
+      }
+    </div>

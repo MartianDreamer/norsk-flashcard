@@ -1,0 +1,28 @@
+.equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.equalizer i {
+  display: block;
+  width: 2.5px;
+  background: currentColor;
+  border-radius: 999px;
+  animation: eqBounce 0.55s ease-in-out infinite alternate;
+}
+.equalizer i:nth-child(1) { height: 5px; animation-delay: 0s; }
+.equalizer i:nth-child(2) { height: 11px; animation-delay: 0.18s; }
+.equalizer i:nth-child(3) { height: 7px; animation-delay: 0.32s; }
+
+@keyframes eqBounce {
+  from { height: 3.5px; }
+  to { height: 11px; }
+}
+:host(.tile-speak-icon) .equalizer {
+  height: 9px;
+  gap: 1.5px;
+}
+:host(.tile-speak-icon) .equalizer i {
+  width: 2px;
+}

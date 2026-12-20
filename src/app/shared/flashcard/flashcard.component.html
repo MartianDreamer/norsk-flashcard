@@ -1,0 +1,99 @@
+@if (mode() === 'study') {
+  <div class="card-stack-layer stack-back-2" aria-hidden="true"></div>
+  <div class="card-stack-layer stack-back-1" aria-hidden="true" [style.transform]="nextTransform()"></div>
+}
+<div class="swipe-stamp" aria-hidden="true"
+     [class.stamp-1]="stamp()?.score === 1" [class.stamp-2]="stamp()?.score === 2"
+     [class.stamp-3]="stamp()?.score === 3" [class.stamp-4]="stamp()?.score === 4"
+     [class.committed]="stamp()?.opacity === 1" [style.opacity]="stamp()?.opacity ?? 0">{{ stamp()?.label }}</div>
+<div [appScroll]="face" class="scroll-rounded">
+  <div #face [id]="id()" class="card" [class]="className()" [class.is-revealed]="revealed() || !!exit()"
+       [class.swipe-ready]="revealed() && app.settings().swipeEnabled && mode() !== 'word'"
+       [appCardSwipe]="app.settings().swipeEnabled" [unfolded]="revealed()" [canRate]="mode() !== 'word'"
+       [disabled]="exit() !== null" [holdMs]="holdMs()" (held)="held.emit()"
+       (unfold)="revealCard()" (swipeRating)="rating.emit($event)" (click)="revealCard()"
+       [appCountdown]="countdown()" [counting]="!revealed() && !exit()" #timer="countdown" (elapsed)="revealCard()">
+    <div class="reveal-countdown-bar" [class.hidden]="!timer.remaining()" aria-hidden="true">
+      <div class="reveal-countdown-fill" [style.width.%]="timer.percent()"></div>
+    </div>
+    <div class="reveal-countdown" [class.hidden]="!timer.remaining()" aria-label="Auto-reveal countdown">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline>
+      </svg>
+      <span>{{ timer.remaining() }}s</span>
+    </div>
+    <div #front class="card-front">
+      <div [id]="promptId()" class="prompt-word">{{ prompt() }}</div>
+      <div class="sub-meta">Avg score: {{ card().avgScore }} · Last visit: {{ card().daysSinceVisit > 10000 ? 'Never' : card().daysSinceVisit + 'd ago' }}</div>
+    </div>
+    @if (!revealed() && !exit()) {
+      <div class="reveal-hint" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>{{ mode() === 'read' ? 'Tap or swipe down · Hold to close' : 'Tap card to reveal' }}</span>
+      </div>
+    }
+    <div [id]="answerBoxId()" class="answer-section" [class.hidden]="!revealed() && !exit()">
+      <div class="hero-answer" title="Tap to listen (R)" (click)="$event.stopPropagation(); speak()">
+        <div class="norsk-row">
+          <div [id]="answerId()" class="norsk-word">{{ answer() }}</div>
+          <span class="speak-pill" [appSpeaker]="id() + 'primary'"></span>
+        </div>
+        @if (ipa(); as phonetic) { <div class="ipa-pill">{{ phonetic }}</div> }
+        @if (category(); as usage) { <div class="cat-tag">{{ usage }}</div> }
+      </div>
+
+      <div class="word-rate-bar" (click)="$event.stopPropagation()">
+        <div class="word-rate-summary">
+          <button type="button" class="word-rate-toggle" [attr.aria-expanded]="speedOpen()" [attr.aria-controls]="id() + '-rate-drawer'"
+                  (click)="speedOpen.set(!speedOpen())">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 14l4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+            </svg>
+            <span class="word-rate-label">Speed</span>
+            <span class="word-rate-badge">{{ customSpeed() === null ? 'Default (' + speed().toFixed(2) + 'x)' : speed().toFixed(2) + 'x' }}</span>
+            <svg class="word-rate-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          @if (customSpeed() !== null) { <button type="button" class="word-rate-reset" title="Reset to default speed" (click)="setSpeed(null)">Reset</button> }
+        </div>
+        <div class="word-rate-drawer" [id]="id() + '-rate-drawer'" [class.hidden]="!speedOpen()">
+          <div class="word-rate-presets">
+            <button type="button" class="rate-step-btn" (click)="setSpeed(speed() - .05)" aria-label="Slower">−</button>
+            @for (preset of presets; track preset) {
+              <button type="button" class="rate-preset-btn" [class.active]="speed() === preset" (click)="setSpeed(preset)">{{ preset === 1 ? '1.0' : preset }}x</button>
+            }
+            <button type="button" class="rate-step-btn" (click)="setSpeed(speed() + .05)" aria-label="Faster">+</button>
+          </div>
+        </div>
+      </div>
+
+      @if (forms().length) {
+        <div class="forms-grid">
+          @for (form of forms(); track $index; let last = $last) {
+            @if (form.label.toLowerCase().includes('note')) {
+              <div class="form-tile full-span note-tile"><div class="tile-label"><span>{{ form.label }}</span></div><div class="tile-value">{{ form.value }}</div></div>
+            } @else {
+              <div class="form-tile" [class.full-span]="last && forms().length % 2 !== 0" title="Tap to listen"
+                   (click)="$event.stopPropagation(); speak(form.value, 'form' + $index)">
+                <div class="tile-label"><span>{{ form.label }}</span><span class="tile-speak-icon" [appSpeaker]="id() + 'form' + $index" [small]="true"></span></div>
+                <div class="tile-value">{{ form.value }}</div>
+              </div>
+            }
+          }
+        </div>
+      }
+      <div class="examples">
+        @for (example of examples(); track $index) {
+          <div class="example-box" title="Tap to listen" (click)="$event.stopPropagation(); speak(example.text, 'example' + $index)">
+            <div class="tile-label"><span>{{ example.label }}</span><span class="tile-speak-icon" [appSpeaker]="id() + 'example' + $index" [small]="true"></span></div>
+            <div class="tile-value">{{ example.text }}</div>
+            @if (example.translation) { <div class="example-translation">{{ example.translation }}</div> }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

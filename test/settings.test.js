@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { read, write } from '../src/db.js';
-import { SettingsStore } from '../src/settings.js';
+import { read, write } from '../src/backend/db.ts';
+import { SettingsStore } from '../src/backend/settings.ts';
 
 test('migrates legacy card front modes and persists percentage changes', async () => {
   for (const [mode, expected] of [['english', '0'], ['mixed', '50'], ['norwegian', '100']]) {
