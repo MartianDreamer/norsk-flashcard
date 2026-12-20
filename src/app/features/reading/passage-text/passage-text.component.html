@@ -4,7 +4,7 @@
   @let label = score | ratingLabel;
   @let lastRating = label ? 'Last rating · ' + label : null;
   @if (token.type === 'word') {
-    <span class="read-word" role="button" tabindex="0" [attr.data-idx]="i" [attr.data-word]="token.text"
+    <span #readWord class="read-word" role="button" tabindex="0" [attr.data-idx]="i" [attr.data-word]="token.text"
           [class.is-phrase-start]="match && match.last !== match.index && i === match.index"
           [class.is-phrase-end]="match && match.last !== match.index && i === match.last"
           [class.is-phrase-mid]="match && i > match.index && i < match.last"

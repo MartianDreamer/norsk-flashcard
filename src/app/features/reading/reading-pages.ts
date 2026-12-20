@@ -21,6 +21,7 @@ export class ReadingPages {
   readonly positionKey = input.required<string>();
   readonly viewport = input.required<HTMLElement>();
   readonly paragraph = input.required<HTMLElement>();
+  readonly wordElements = input.required<readonly ElementRef<HTMLElement>[]>();
   readonly changed = output<void>();
   readonly index = signal(0);
   readonly count = signal(1);
@@ -91,7 +92,7 @@ export class ReadingPages {
   }
 
   private words(): HTMLElement[] {
-    return Array.from(this.paragraph().querySelectorAll<HTMLElement>('.read-word'));
+    return this.wordElements().map(word => word.nativeElement);
   }
 
   private storeAnchor(index: number): void {

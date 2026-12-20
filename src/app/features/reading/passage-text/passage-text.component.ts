@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent, timer, type Subscription } from 'rxjs';
 import type { Card, Score } from '../../../../backend/models';
@@ -46,6 +46,7 @@ export class PassageText {
   readonly highlighted = computed(() => this.holding() ?? (this.selected() ?
     [this.selected()!.start, this.selected()!.end] : null));
   readonly element = inject<ElementRef<HTMLDivElement>>(ElementRef).nativeElement;
+  readonly words = viewChildren<ElementRef<HTMLElement>>('readWord');
   private readonly destroy = inject(DestroyRef);
   private pointer?: { id: number; token: number; x: number; y: number };
   private timer?: Subscription;

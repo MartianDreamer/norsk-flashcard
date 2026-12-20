@@ -52,7 +52,7 @@
             <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
           </header>
           <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
-               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [positionKey]="readingPositionKey(item)" [viewport]="pageViewport" [paragraph]="pageParagraph.element" #pages="readingPages" (changed)="pageChanged()"
+               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [positionKey]="readingPositionKey(item)" [viewport]="pageViewport" [paragraph]="pageParagraph.element" [wordElements]="pageParagraph.words()" #pages="readingPages" (changed)="pageChanged()"
                (scroll)="paragraph()?.reset()">
             <div #pageViewport id="read-page-viewport" class="read-page-viewport">
               <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [cards]="lookup().cards" [choices]="choices()"
