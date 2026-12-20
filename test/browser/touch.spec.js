@@ -47,6 +47,7 @@ test('swipes to reveal and rate, and extends a held reading selection', async ({
 
 test('selects a phrase after a hold and turns the page on a quick swipe in paginated reading', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }));
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).tap();
   await page.getByRole('radio', { name: 'Paginated' }).tap();
@@ -57,6 +58,13 @@ test('selects a phrase after a hold and turns the page on a quick swipe in pagin
   await page.getByRole('button', { name: 'Save', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'Lang tekst' })).toBeVisible();
   await expect(page.locator('#read-page-count')).toHaveText(/Page 1 of [2-9]|Page 1 of \d{2,}/);
+  const spacing = await page.locator('#read-paragraph').evaluate(element => ({
+    lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+    fontSize: parseFloat(getComputedStyle(element).fontSize),
+    height: element.parentElement.clientHeight
+  }));
+  expect(spacing.lineHeight).toBeGreaterThanOrEqual(spacing.fontSize * 1.9 - 0.1);
+  expect(spacing.height - spacing.lineHeight * Math.floor(spacing.height / spacing.lineHeight)).toBeLessThan(2);
   const touch = await context.newCDPSession(page);
   const first = await center(page.locator('.read-word[data-word="Norske"]').first());
   const last = await center(page.locator('.read-word[data-word="leser"]').first());

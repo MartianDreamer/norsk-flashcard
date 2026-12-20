@@ -60,6 +60,7 @@
                    [selected]="selection()" [holdDelay]="holdDelay()" [maxPhrase]="maxPhrase()"
                    [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
                    [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
+                   [style.line-height.px]="pages.lineHeight()"
                    [style.transform]="pages.transform()" [style.visibility]="pages.ready() ? null : 'hidden'" (activated)="activate($event)"
                    (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
             </div>

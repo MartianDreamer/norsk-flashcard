@@ -28,6 +28,7 @@ export class ReadingPages {
   readonly count = signal(1);
   readonly width = signal(0);
   readonly height = signal(0);
+  readonly lineHeight = signal<number | null>(null);
   readonly ready = signal(false);
   readonly swiping = signal(false);
   private readonly displacement = signal(0);
@@ -53,6 +54,7 @@ export class ReadingPages {
       const paragraph = this.paragraph();
       let previousWidth = 0;
       let previousHeight = 0;
+      let previousLineHeight: number | null = null;
       let initialized = false;
       const refresh = () => {
         this.frame?.unsubscribe();
@@ -62,6 +64,7 @@ export class ReadingPages {
           previousWidth = viewport.clientWidth;
           previousHeight = viewport.clientHeight;
           if (!paginated) {
+            this.lineHeight.set(null);
             if (!initialized || resized) this.restoreContinuous();
             initialized = true;
             this.restoring = false;
@@ -70,12 +73,22 @@ export class ReadingPages {
           }
           this.width.set(viewport.clientWidth);
           this.height.set(viewport.clientHeight);
+          // In the iOS installed app, distribute the leftover fraction of a line
+          // across the page so it does not collect at the bottom.
+          const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+          const fontSize = parseFloat(getComputedStyle(paragraph).fontSize);
+          const baseLineHeight = fontSize * 1.9;
+          const lines = Math.floor((viewport.clientHeight - 1) / baseLineHeight);
+          const lineHeight = standalone && lines > 0 ? (viewport.clientHeight - 1) / lines : null;
+          const lineHeightChanged = previousLineHeight !== lineHeight;
+          previousLineHeight = lineHeight;
+          this.lineHeight.set(lineHeight);
           // Measure after the template has applied the new column dimensions.
           this.frame = animationFrameScheduler.schedule(() => {
             const count = Math.max(1, 1 + Math.round((paragraph.scrollWidth - this.width()) / this.stride()));
             const changed = count !== this.count();
             this.count.set(count);
-            if (!initialized || resized || changed) this.restorePage();
+            if (!initialized || resized || changed || lineHeightChanged) this.restorePage();
             initialized = true;
             this.restoring = false;
             this.ready.set(true);
@@ -85,7 +98,7 @@ export class ReadingPages {
       const resize = new ResizeObserver(refresh);
       resize.observe(paginated ? viewport : this.element);
       const updates = new MutationObserver(refresh);
-      updates.observe(paragraph, { subtree: true, childList: true, characterData: true });
+      updates.observe(paragraph, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-font-size'] });
       refresh();
       onCleanup(() => { resize.disconnect(); updates.disconnect(); this.frame?.unsubscribe(); this.motion?.cancel(); });
     });
