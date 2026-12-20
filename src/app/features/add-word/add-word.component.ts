@@ -124,7 +124,7 @@ export class AddWord implements OnInit {
     }
     afterNextRender(() => {
       if (matchMedia('(hover: hover) and (pointer: fine)').matches) this.queryBox()?.nativeElement.focus();
-    });
+    }, { injector: this.injector });
   }
 
   close(): void {

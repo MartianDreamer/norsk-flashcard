@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test('opens the add word form and saves a new word', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('button', { name: 'Add new word' }).click();
+  await expect(page.getByRole('form', { name: 'Add word' })).toBeVisible();
+  await expect(page.getByText('AI Quick Fill')).toBeVisible();
+  await expect(page.locator('#similar-word-box')).toBeHidden();
+  await page.getByRole('textbox', { name: 'English', exact: true }).fill('hedgehog');
+  await page.getByRole('textbox', { name: 'Indefinite Singular', exact: true }).fill('et pinnsvin');
+  await page.getByRole('button', { name: 'Save Word' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Added' })).toBeVisible();
+});
+
 test('edits a saved word and keeps its learning data', async ({ page }, testInfo) => {
   const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
   await seed(page);
