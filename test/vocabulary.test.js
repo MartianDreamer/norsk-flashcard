@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { addWord } from '../src/backend/cards.ts';
+import { addWord, readWord, updateWord } from '../src/backend/cards.ts';
 import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
 import { FsrsScheduler } from '../src/backend/scheduler.ts';
 import { bokmalImperatives } from '../src/backend/imperative.ts';
@@ -14,6 +14,25 @@ test('derives Bokmål imperatives from infinitives and verb phrases', () => {
   assert.deepEqual(bokmalImperatives('å passe på / å sette seg'), ['pass på', 'sett deg']);
   assert.deepEqual(bokmalImperatives('å kunne / skulle'), []);
   assert.deepEqual(bokmalImperatives(''), []);
+});
+
+test('editing preserves review data, pronunciation settings, and imported fields', async () => {
+  const state = { ...FsrsScheduler.emptyState(), reps: 3, avgScore: 2.5 };
+  const labels = ['English', 'Infinitive', 'Present', 'Past', 'Present Perfect', 'Pronunciation', 'Example', 'Imperative', 'Extra'];
+  await restoreData({
+    format: 'norsk-flashkort', version: 1, settings: {}, archives: [], texts: [], choices: [],
+    words: [{ sheet: 'verb', row: 2, values: ['write', 'å skrive', 'skriver', 'skrev', 'har skrevet', '', 'Hun skriver.', 'skriv', 'keep'], labels, rate: 0.8, state }]
+  });
+  assert.throws(() => updateWord('verb', 2, ['', 'å skrive']), /English and Norwegian/);
+  const updated = await updateWord('verb', 2, ['to write', 'å skrive', 'skriver', 'skrev', 'har skrevet', '', 'Hun skriver.', 'skriv!', 'keep']);
+  const stored = await readWord('verb', 2);
+  assert.equal(updated.english, 'to write');
+  assert.equal(stored.values[8], 'keep');
+  assert.deepEqual(stored.labels, labels);
+  assert.deepEqual(stored.state, state);
+  assert.equal(stored.rate, 0.8);
+  assert.equal((await VocabRepository.lookupWords('Skriv!')).wordMap.skriv[0].key, 'verb:2');
+  await assert.rejects(updateWord('verb', 999, ['missing', 'mangler']), /no longer exists/);
 });
 
 test('uses explicit verb overrides for reading and keeps imperative forms out of card details', async () => {

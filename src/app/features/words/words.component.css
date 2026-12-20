@@ -344,7 +344,8 @@
   gap: 4px;
   flex-shrink: 0;
 }
-.btn-word-speak {
+.btn-word-speak,
+.btn-word-edit {
   width: 38px;
   height: 38px;
   padding: 0;
@@ -359,12 +360,14 @@
   flex-shrink: 0;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
-.btn-word-speak:hover {
+.btn-word-speak:hover,
+.btn-word-edit:hover {
   background: #eff6ff;
   border-color: #bfdbfe;
   color: #2563eb;
 }
-.btn-word-speak:active {
+.btn-word-speak:active,
+.btn-word-edit:active {
   transform: scale(0.92);
 }
 .btn-word-speak.is-loading {
@@ -592,12 +595,14 @@
   background: rgba(244, 63, 94, 0.18);
   color: #fda4af;
 }
-:host-context([data-theme="dark"]) .btn-word-speak {
+:host-context([data-theme="dark"]) .btn-word-speak,
+:host-context([data-theme="dark"]) .btn-word-edit {
   background: #0f172a;
   border-color: #1e293b;
   color: #94a3b8;
 }
 :host-context([data-theme="dark"]) .btn-word-speak:hover,
+:host-context([data-theme="dark"]) .btn-word-edit:hover,
 :host-context([data-theme="dark"]) .btn-word-speak.is-loading {
   background: rgba(59, 130, 246, 0.18);
   border-color: rgba(96, 165, 250, 0.35);

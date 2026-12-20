@@ -56,10 +56,32 @@ export async function addWord(sheet: string, input: readonly unknown[], { impera
   });
 }
 
-export async function getWord(words: Store<'words'>, key: [Category, number]) {
+export async function getWord(words: Store<'words'> | Store<'words', 'readonly'>, key: [Category, number]) {
   const word = await words.get(key);
   if (!word) throw new Error('This card no longer exists. Reload to update your deck.');
   return word;
+}
+
+export function readWord(sheet: Category, row: number) {
+  return read(['words'], ({ words }) => getWord(words, [sheet, row]));
+}
+
+export function updateWord(sheet: Category, row: number, input: readonly string[], imperative?: string) {
+  if (!isCategory(sheet)) throw new Error('Unknown category.');
+  if (!input[0]?.trim() || !input[1]?.trim()) throw new Error('Enter both English and Norwegian.');
+  return write(['words'], async ({ words }) => {
+    const word = await getWord(words, [sheet, row]);
+    const values = [...word.values];
+    for (let i = 0; i < input.length; i++) values[i] = String(input[i] ?? '');
+    word.values = values;
+    if (sheet === 'verb' && imperative !== undefined) {
+      const value = imperative.trim();
+      if (value) word.imperative = value;
+      else delete word.imperative;
+    }
+    await words.put(word);
+    return asCard(word);
+  });
 }
 
 export function saveRate(sheet: Category, row: number, rate: number | null) {

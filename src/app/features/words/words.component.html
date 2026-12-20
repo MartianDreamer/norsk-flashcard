@@ -1,5 +1,5 @@
     <div class="words-shell">
-      <div class="words-container" [inert]="!!detail()">
+      <div class="words-container" [inert]="!!detail() || !!editing()">
         <div class="words-toolbar">
           <div class="words-search-wrap">
             <svg class="words-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -77,6 +77,9 @@
                     </div>
                   </div>
                   <div class="word-row-actions">
+                    <button type="button" class="btn-word-edit" title="Edit word" [attr.aria-label]="'Edit ' + word.norsk" (click)="edit(word, $event)" (keydown.enter)="$event.stopPropagation()">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
+                    </button>
                     <button type="button" class="btn-word-speak" title="Listen" [attr.aria-label]="'Listen to ' + word.norsk" (click)="speak($event, word)">
                       <span [appSpeaker]="word.sheet + ':' + word.row"></span>
                     </button>
@@ -121,7 +124,7 @@
         </div>
       </div>
 
-      <!-- Full-Height Word Detail Overlay (Always unfolded, read-only — hold to close) -->
+      <!-- Full-height word detail overlay -->
       @if (detail(); as card) {
       <div id="word-detail-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-modal="true" aria-labelledby="word-detail-en">
         <div class="header">
@@ -142,4 +145,5 @@
              [revealed]="true" [holdMs]="480" (held)="close()" (speedChange)="updateSpeed($event)"></div>
       </div>
       }
+      @if (editing(); as card) { <app-word-editor [card]="card" (canceled)="finishEdit()" (saved)="finishEdit($event)" /> }
     </div>

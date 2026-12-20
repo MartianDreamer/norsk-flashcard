@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, finalize, of, timer, type Subscription } from 'rxjs';
@@ -12,6 +12,8 @@ import { PageSwipe } from '../../shared/page-swipe';
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { Speaker } from '../../shared/speaker/speaker.component';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
+import { StudySession } from '../study/study-session.service';
+import { WordEditor } from './word-editor/word-editor.component';
 
 @Component({
   styleUrls: [
@@ -23,14 +25,16 @@ import { AddWordSheet } from '../add-word/add-word-sheet.service';
     './words.component.css'
   ],
   selector: 'app-words',
-  imports: [AddButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker],
+  imports: [AddButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker, WordEditor],
   templateUrl: './words.component.html',
   host: { id: 'view-words', class: 'app-view', '(document:keydown)': 'shortcut($event)' }
 })
 export class Words {
   private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly app = inject(AppState);
   private readonly audio = inject(AudioPlayer);
+  private readonly study = inject(StudySession);
   readonly addWord = inject(AddWordSheet);
   readonly category = computed(() => this.app.wordsView().category);
   readonly query = new FormControl(this.app.wordsView().query, { nonNullable: true });
@@ -40,6 +44,7 @@ export class Words {
   readonly direction = signal(0);
   readonly detail = signal<Card | null>(null);
   readonly closing = signal(false);
+  readonly editing = signal<Card | null>(null);
   readonly categories = { noun: 'Noun', verb: 'Verb', adjective: 'Adj', misc: 'Misc' };
   readonly filters: { id: WordsFilter; label: string }[] = [
     { id: 'all', label: 'All' }, { id: 'noun', label: 'Nouns' }, { id: 'verb', label: 'Verbs' },
@@ -59,6 +64,8 @@ export class Words {
   private readonly cache = new Map<string, VocabularyPage>();
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly flashcard = viewChild(Flashcard);
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('search');
+  private editTrigger?: HTMLElement;
 
   constructor() {
     this.query.valueChanges.pipe(debounceTime(280), takeUntilDestroyed()).subscribe(query => {
@@ -158,6 +165,29 @@ export class Words {
     });
   }
 
+  edit(card: Card, event: Event): void {
+    event.stopPropagation();
+    if (this.app.sheet() || this.closing()) return;
+    this.audio.stop();
+    this.editTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
+    this.editing.set(card);
+    this.app.sheet.set('editor');
+  }
+
+  finishEdit(card?: Card): void {
+    if (card) {
+      this.study.wordEdited(card);
+      this.app.vocabularyRevision.update(n => n + 1);
+    }
+    this.editing.set(null);
+    this.app.sheet.set(null);
+    afterNextRender(() => {
+      const target = this.editTrigger?.isConnected ? this.editTrigger : this.searchBox()?.nativeElement;
+      target?.focus({ preventScroll: true });
+      this.editTrigger = undefined;
+    }, { injector: this.injector });
+  }
+
   updateSpeed(rate: number | null): void {
     const card = this.detail();
     if (card) this.detail.set({ ...card, customRate: rate });
@@ -177,7 +207,7 @@ export class Words {
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (!this.detail()) return;
+    if (!this.detail() || this.editing()) return;
     if (event.key === 'Escape') this.close();
     else if (event.key.toLowerCase() === 'r') this.flashcard()?.speak();
     else return;

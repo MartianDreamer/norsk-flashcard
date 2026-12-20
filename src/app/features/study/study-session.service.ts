@@ -83,6 +83,12 @@ export class StudySession {
     if (!this.started() || !this.deck().length) this.refreshQueue();
   }
 
+  wordEdited(updated: Card): void {
+    this.deck.update(cards => cards.map(card => card.sheet === updated.sheet && card.row === updated.row
+      ? { ...card, english: updated.english, norsk: updated.norsk, details: updated.details } : card));
+    this.vocabularyChanged();
+  }
+
   nextDeck(): void {
     if (this.loading() || this.reviews.saving()) return;
     if (this.next) {

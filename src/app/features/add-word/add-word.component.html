@@ -1,10 +1,11 @@
-      <form id="add-word-sheet" class="add-sheet" [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" novalidate>
-        <div appEditorSheetHeader id="add-sheet-header" #drag="editorSheetHeader" subtitle="AI quick-fill or type manually"
-             closeLabel="Close add word sheet" (dismissed)="close()">Add Word</div>
+      <form #sheetForm id="add-word-sheet" class="add-sheet" tabindex="-1" [attr.aria-label]="editWord() ? 'Edit word' : 'Add word'" [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" novalidate>
+        <div appEditorSheetHeader id="add-sheet-header" #drag="editorSheetHeader" [subtitle]="editWord() ? 'Update your saved word' : 'AI quick-fill or type manually'"
+             [closeLabel]="editWord() ? 'Close word editor' : 'Close add word sheet'" (dismissed)="close()">{{ editWord() ? 'Edit Word' : 'Add Word' }}</div>
 
         <div [appScroll]="scrollBody">
           <div #scrollBody id="add-sheet-body" class="add-sheet-body">
             <!-- Gemini AI Quick-Fill Card -->
+            @if (!legacy()) {
             <div class="ai-fill-card">
               <div class="ai-fill-top">
                 <span class="ai-fill-label">
@@ -37,18 +38,20 @@
                 </button>
               </div>
             </div>
+            }
 
             <!-- Category Segmented Control -->
             <div class="category-picker-wrap">
               <div id="category-segmented" class="category-segmented" role="tablist" aria-label="Word category">
-                <button type="button" class="cat-seg-btn" data-cat="noun" role="tab" [class.active]="category() === 'noun'" [attr.aria-selected]="category() === 'noun'" (click)="selectCategory('noun')" [disabled]="busy()">Noun</button>
-                <button type="button" class="cat-seg-btn" data-cat="verb" role="tab" [class.active]="category() === 'verb'" [attr.aria-selected]="category() === 'verb'" (click)="selectCategory('verb')" [disabled]="busy()">Verb</button>
-                <button type="button" class="cat-seg-btn" data-cat="adjective" role="tab" [class.active]="category() === 'adjective'" [attr.aria-selected]="category() === 'adjective'" (click)="selectCategory('adjective')" [disabled]="busy()">Adj</button>
-                <button type="button" class="cat-seg-btn" data-cat="misc" role="tab" [class.active]="category() === 'misc'" [attr.aria-selected]="category() === 'misc'" (click)="selectCategory('misc')" [disabled]="busy()">Misc</button>
+                <button type="button" class="cat-seg-btn" data-cat="noun" role="tab" [class.active]="category() === 'noun'" [attr.aria-selected]="category() === 'noun'" (click)="selectCategory('noun')" [disabled]="busy() || !!editWord()">Noun</button>
+                <button type="button" class="cat-seg-btn" data-cat="verb" role="tab" [class.active]="category() === 'verb'" [attr.aria-selected]="category() === 'verb'" (click)="selectCategory('verb')" [disabled]="busy() || !!editWord()">Verb</button>
+                <button type="button" class="cat-seg-btn" data-cat="adjective" role="tab" [class.active]="category() === 'adjective'" [attr.aria-selected]="category() === 'adjective'" (click)="selectCategory('adjective')" [disabled]="busy() || !!editWord()">Adj</button>
+                <button type="button" class="cat-seg-btn" data-cat="misc" role="tab" [class.active]="category() === 'misc'" [attr.aria-selected]="category() === 'misc'" (click)="selectCategory('misc')" [disabled]="busy() || !!editWord()">Misc</button>
               </div>
             </div>
 
             <!-- Grouped Dynamic Fields -->
+            @if (!legacy()) {
             <div id="dynamic-fields" class="dynamic-fields-stack">
               @let config = layout();
               <div class="form-section-card">
@@ -87,7 +90,7 @@
               </div>
               <ng-template #fieldInput let-field>
                 <div class="field-group" [class.field-span-2]="field.span2">
-                  <label [attr.for]="'f-' + field.index">{{ field.label }}@if (field.required) { <span class="req-dot">*</span> }</label>
+                  <label [attr.for]="'f-' + field.index">{{ field.label }}@if (field.required) { <span class="req-dot" aria-hidden="true">*</span> }</label>
                   <div class="field-input-wrap">
                     <input [id]="'f-' + field.index" type="text" [formControl]="fields[field.index]" [class.has-trailing-btn]="field.audioPreview"
                            [class.is-invalid]="field.required && attempted() && !fields[field.index].value.trim()"
@@ -103,6 +106,26 @@
                 </div>
               </ng-template>
             </div>
+            } @else {
+              <div class="dynamic-fields-stack">
+                <div class="form-section-card">
+                  <div class="form-section-head"><span class="form-section-title">Word Details</span></div>
+                  @for (field of legacyFields.controls; track $index) {
+                    <div class="field-group">
+                      <label [attr.for]="'legacy-field-' + $index">{{ legacyLabels()[$index] }}@if ($index < 2) { <span class="req-dot" aria-hidden="true">*</span> }</label>
+                      @if (legacyLabels()[$index].toLowerCase().includes('example')) {
+                        <textarea class="legacy-example" [id]="'legacy-field-' + $index" [formControl]="field" rows="3"></textarea>
+                      } @else {
+                        <input [id]="'legacy-field-' + $index" [formControl]="field" [required]="$index < 2" autocomplete="off">
+                      }
+                    </div>
+                  }
+                  @if (legacyImperative()) {
+                    <div class="field-group"><label for="legacy-imperative">Imperative (optional override)</label><input id="legacy-imperative" [formControl]="imperative" placeholder="Calculated automatically when empty" autocomplete="off"></div>
+                  }
+                </div>
+              </div>
+            }
 
             <!-- Similar Words Warning Banner -->
             <div id="similar-word-box" class="similar-alert" [class.hidden]="!similar().length" #similarBox role="alert">
@@ -134,18 +157,20 @@
         <div id="add-toast" class="add-toast" [class.hidden]="!feedback()" [class.toast-ok]="success()" [class.toast-err]="!success()" role="status" aria-live="polite">{{ feedback() }}</div>
 
         <div class="add-sheet-footer">
-          <button type="button" class="btn-sheet-clear" (click)="clear()" [disabled]="busy()" title="Clear all fields">
+          <button type="button" class="btn-sheet-clear" (click)="editWord() ? close() : clear()" [disabled]="busy()" [title]="editWord() ? 'Cancel editing' : 'Clear all fields'">
+            @if (!editWord()) {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
               <path d="M3 3v5h5"></path>
             </svg>
-            <span>Clear</span>
+            }
+            <span>{{ editWord() ? 'Cancel' : 'Clear' }}</span>
           </button>
           <button id="save-word-btn" type="submit" class="btn-primary btn-sheet-save" [disabled]="busy()">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
-            <span>{{ saving() ? 'Saving…' : 'Save Word' }}</span>
+            <span>{{ saving() ? 'Saving…' : editWord() ? 'Save changes' : 'Save Word' }}</span>
           </button>
         </div>
       </form>

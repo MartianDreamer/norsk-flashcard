@@ -1,11 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild, type OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, finalize, of, switchMap, timer, type ObservedValueOf, type Subscription } from 'rxjs';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { bokmalImperatives } from '../../../backend/imperative.ts';
+import { fields as categoryFields } from '../../../backend/config.ts';
+import { bokmalImperatives, imperativeColumn } from '../../../backend/imperative.ts';
 import { AppState } from '../../data/app-state.service';
-import type { Category } from '../../../backend/models';
+import type { Card, Category, Word } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
@@ -29,7 +30,10 @@ const control = () => new FormControl('', { nonNullable: true });
   templateUrl: './add-word.component.html',
   host: { '(document:keydown.escape)': 'close()' }
 })
-export class AddWord {
+export class AddWord implements OnInit {
+  readonly editWord = input<Word>();
+  readonly edited = output<Card>();
+  readonly canceled = output<void>();
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly sheet = inject(AddWordSheet);
@@ -41,6 +45,10 @@ export class AddWord {
   readonly query = control();
   readonly fields = Array.from({ length: 7 }, control);
   readonly imperative = control();
+  readonly legacy = signal(false);
+  readonly legacyLabels = signal<string[]>([]);
+  readonly legacyFields = new FormArray<FormControl<string>>([]);
+  readonly legacyImperative = signal(false);
   readonly exampleNo = control();
   readonly exampleEn = control();
   readonly form = new FormGroup({
@@ -59,12 +67,48 @@ export class AddWord {
   readonly success = signal(false);
   readonly autofilled = signal(false);
   private readonly queryBox = viewChild<ElementRef<HTMLInputElement>>('queryBox');
+  private readonly sheetForm = viewChild<ElementRef<HTMLFormElement>>('sheetForm');
   private readonly similarBox = viewChild<ElementRef<HTMLElement>>('similarBox');
   private calculated = '';
+  private initialExample = '';
+  private initialExampleNo = '';
+  private initialExampleEn = '';
   private destroyed = false;
   private filledTimer?: Subscription;
 
   constructor() {
+    this.destroy.onDestroy(() => {
+      this.destroyed = true;
+      if (!this.editWord()) this.sheet.formDraft = { ...this.form.getRawValue(), category: this.category(), calculated: this.calculated };
+    });
+  }
+
+  ngOnInit(): void {
+    const word = this.editWord();
+    if (word) {
+      this.category.set(word.sheet);
+      const labels = word.labels ?? categoryFields[word.sheet];
+      const standard = word.values.length <= categoryFields[word.sheet].length && labels.length <= categoryFields[word.sheet].length &&
+        labels.every((label, i) => !label || label.trim().toLowerCase() === categoryFields[word.sheet][i]?.toLowerCase());
+      if (!standard) {
+        this.legacy.set(true);
+        const length = Math.max(word.values.length, labels.length, 2);
+        const column = imperativeColumn(word);
+        this.legacyLabels.set(Array.from({ length }, (_, i) => labels[i] || categoryFields[word.sheet][i] || (i === column ? 'Imperative' : `Field ${i + 1}`)));
+        for (let i = 0; i < length; i++) this.legacyFields.push(new FormControl(word.values[i] ?? '', { nonNullable: true }));
+        this.legacyImperative.set(word.sheet === 'verb' && (column < 0 || column >= length || !!word.imperative));
+      }
+      for (let i = 0; i < this.fields.length; i++) this.fields[i].setValue(word.values[i] ?? '');
+      this.initialExample = word.values[this.layout().exampleIndex] ?? '';
+      const [norsk, ...english] = this.initialExample.split(/\r?\n/);
+      this.initialExampleNo = norsk;
+      this.initialExampleEn = english.join('\n');
+      this.exampleNo.setValue(this.initialExampleNo);
+      this.exampleEn.setValue(this.initialExampleEn);
+      this.imperative.setValue(word.imperative ?? '');
+      afterNextRender(() => this.sheetForm()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+      return;
+    }
     const draft = this.sheet.draft();
     const saved = this.sheet.formDraft;
     if (draft?.word) {
@@ -81,14 +125,13 @@ export class AddWord {
     afterNextRender(() => {
       if (matchMedia('(hover: hover) and (pointer: fine)').matches) this.queryBox()?.nativeElement.focus();
     });
-    this.destroy.onDestroy(() => {
-      this.destroyed = true;
-      this.sheet.formDraft = { ...this.form.getRawValue(), category: this.category(), calculated: this.calculated };
-    });
   }
 
   close(): void {
-    if (!this.saving()) this.sheet.close();
+    if (!this.saving()) {
+      if (this.editWord()) this.canceled.emit();
+      else this.sheet.close();
+    }
   }
 
   clear(keepFeedback = false): void {
@@ -105,6 +148,7 @@ export class AddWord {
   }
 
   selectCategory(category: Category): void {
+    if (this.editWord()) return;
     if (this.category() === category) return;
     const [english, norsk] = this.fields.map(field => field.value);
     this.resetFields();
@@ -130,6 +174,11 @@ export class AddWord {
       finalize(() => this.filling.set(false))
     ).subscribe({
       next: word => {
+        if (this.editWord() && word.category !== this.category()) {
+          this.success.set(false);
+          this.feedback.set('The suggested category differs from this word’s category.');
+          return;
+        }
         this.category.set(word.category);
         this.resetFields();
         const config = this.layout();
@@ -158,6 +207,11 @@ export class AddWord {
   save(force = false): void {
     if (this.busy()) return;
     this.attempted.set(true);
+    const original = this.editWord();
+    if (original && this.legacy()) {
+      this.saveChanges(original, this.legacyFields.getRawValue(), this.legacyImperative() ? this.imperative.value : undefined);
+      return;
+    }
     const values = this.fields.slice(0, this.layout().fieldCount).map(field => field.value.trim());
     if (!values[0] || !values[1]) {
       this.success.set(false);
@@ -168,6 +222,13 @@ export class AddWord {
     const category = this.category();
     const tab = this.app.tab() === 'read' ? 'read' : 'words';
     values[this.layout().exampleIndex] = [this.exampleNo.value.trim(), this.exampleEn.value.trim()].filter(Boolean).join('\n');
+    if (original) {
+      const editedValues = this.fields.slice(0, this.layout().fieldCount).map(field => field.value);
+      editedValues[this.layout().exampleIndex] = this.exampleNo.value === this.initialExampleNo && this.exampleEn.value === this.initialExampleEn
+        ? this.initialExample : [this.exampleNo.value, this.exampleEn.value].filter(Boolean).join('\n');
+      this.saveChanges(original, editedValues, original.sheet === 'verb' ? this.imperative.value : undefined);
+      return;
+    }
     this.saving.set(true);
     this.feedback.set('');
     const matches = force ? of([]) : this.app.data.similar(category, values);
@@ -202,5 +263,25 @@ export class AddWord {
         this.feedback.set(errorMessage(error, 'Could not save the word.'));
       }
     });
+  }
+
+  private saveChanges(original: Word, values: string[], imperative?: string): void {
+    if (!values[0]?.trim() || !values[1]?.trim()) {
+      this.success.set(false);
+      this.feedback.set('Enter both English and Norwegian.');
+      return;
+    }
+    this.saving.set(true);
+    this.feedback.set('');
+    this.app.badge('words', 'syncing', 'Saving');
+    this.app.data.updateWord(original.sheet, original.row, values, imperative)
+      .pipe(finalize(() => this.saving.set(false))).subscribe({
+        next: card => { this.app.badge('words', 'saved', 'Saved'); this.edited.emit(card); },
+        error: error => {
+          this.app.badge('words', 'error', 'Save error');
+          this.success.set(false);
+          this.feedback.set(errorMessage(error, 'Could not save the word.'));
+        }
+      });
   }
 }

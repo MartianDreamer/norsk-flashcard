@@ -1,6 +1,68 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test('edits a saved word and keeps its learning data', async ({ page }, testInfo) => {
+  const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
+  await seed(page);
+  await activate(page.getByRole('tab', { name: 'Words' }));
+  await activate(page.getByRole('button', { name: 'Add new word' }));
+  await page.locator('#f-0').fill('unfinished draft');
+  await activate(page.getByRole('button', { name: 'Close add word sheet' }));
+  await activate(page.getByRole('button', { name: 'Edit en by', exact: true }));
+  await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
+  await expect(page.getByText('AI Quick Fill')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('city');
+  await page.getByRole('textbox', { name: 'English', exact: true }).fill('town');
+  await activate(page.getByRole('button', { name: 'Cancel' }));
+  await expect(page.getByRole('button', { name: 'Edit en by', exact: true })).toBeFocused();
+  if (testInfo.project.name === 'mobile') await activate(page.getByRole('button', { name: 'Edit en by', exact: true }));
+  else await page.getByRole('button', { name: 'Edit en by', exact: true }).press('Enter');
+  await expect(page.locator('#word-detail-sheet')).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('city');
+  await page.getByRole('textbox', { name: 'English', exact: true }).fill('town');
+  await page.getByRole('textbox', { name: 'Indefinite Singular', exact: true }).fill('en småby');
+  await activate(page.getByRole('button', { name: 'Save changes' }));
+  await expect(page.getByRole('form', { name: 'Edit word' })).toBeHidden();
+  await expect(page.locator('#all-words-list').getByText('town', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit en småby', exact: true })).toBeVisible();
+  await activate(page.getByRole('button', { name: 'Add new word' }));
+  await expect(page.locator('#f-0')).toHaveValue('unfinished draft');
+  await activate(page.getByRole('button', { name: 'Close add word sheet' }));
+  await page.reload();
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(page.getByText('en småby', { exact: true })).toBeVisible();
+  const word = await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('norsk-flashkort', 3);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('words').objectStore('words').get(['noun', 2]);
+      get.onsuccess = () => { db.close(); resolve(get.result); };
+      get.onerror = () => reject(get.error);
+    };
+  }));
+  expect(word.values[0]).toBe('town');
+  expect(word.state.reps).toBe(0);
+  expect(word.rate).toBe(0.85);
+});
+
+test('edits imported words with custom columns using the shared form', async ({ page }) => {
+  await seed(page, [{
+    sheet: 'verb', row: 2, rate: null,
+    labels: ['English', 'Infinitive', 'Usage note', 'Example', 'Imperative'],
+    values: ['to write', 'å skrive', 'old note', 'Skriv!\nWrite!', 'skriv']
+  }]);
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('button', { name: 'Edit å skrive', exact: true }).click();
+  await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Usage note' }).fill('updated note');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Edit å skrive', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Usage note' })).toHaveValue('updated note');
+  await expect(page.getByRole('textbox', { name: 'Example' })).toHaveValue('Skriv!\nWrite!');
+  await expect(page.getByRole('textbox', { name: 'Imperative', exact: true })).toHaveValue('skriv');
+});
+
 test('reviews persisted cards and archives or restores the result', async ({ page }) => {
   await seed(page);
   await expect(page.getByText('3 cards ready')).toBeVisible();

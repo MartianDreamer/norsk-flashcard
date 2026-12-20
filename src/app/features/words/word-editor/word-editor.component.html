@@ -1,0 +1,12 @@
+@if (word(); as item) {
+  <app-add-word [editWord]="item" (edited)="saved.emit($event)" (canceled)="canceled.emit()" />
+} @else {
+  <div class="add-sheet" role="dialog" aria-label="Edit word" (document:keydown.escape)="canceled.emit()">
+    <header appEditorSheetHeader subtitle="Edit your saved word" closeLabel="Close word editor" (dismissed)="canceled.emit()">Edit Word</header>
+    <div class="add-sheet-body">
+      @if (loading()) { <p role="status">Loading word…</p> }
+      @else { <p role="alert">{{ error() }}</p> }
+    </div>
+    <footer class="add-sheet-footer"><button type="button" class="btn-sheet-clear" (click)="canceled.emit()">Cancel</button></footer>
+  </div>
+}
