@@ -52,14 +52,14 @@
             <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
           </header>
           <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
-               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [viewport]="pageViewport" [paragraph]="pageParagraph.element" #pages="readingPages" (changed)="pageChanged()"
+               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [positionKey]="readingPositionKey(item)" [viewport]="pageViewport" [paragraph]="pageParagraph.element" #pages="readingPages" (changed)="pageChanged()"
                (scroll)="paragraph()?.reset()">
             <div #pageViewport id="read-page-viewport" class="read-page-viewport">
               <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [cards]="lookup().cards" [choices]="choices()"
                    [selected]="selection()" [holdDelay]="holdDelay()" [maxPhrase]="maxPhrase()"
                    [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
                    [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
-                   [style.transform]="pages.transform()" (activated)="activate($event)"
+                   [style.transform]="pages.transform()" [style.visibility]="pages.ready() ? null : 'hidden'" (activated)="activate($event)"
                    (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
             </div>
           </div>

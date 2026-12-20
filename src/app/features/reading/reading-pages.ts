@@ -12,11 +12,13 @@ import { animationFrameScheduler, fromEvent, merge, take, type Subscription } fr
     '(pointercancel)': 'finish($event, true)',
     '(keydown.arrowleft)': 'keyboard($event, -1)',
     '(keydown.arrowright)': 'keyboard($event, 1)',
-    '(focusin)': 'followFocus($event)'
+    '(focusin)': 'followFocus($event)',
+    '(scroll)': 'scrolled()'
   }
 })
 export class ReadingPages {
   readonly appReadingPages = input.required<boolean>();
+  readonly positionKey = input.required<string>();
   readonly viewport = input.required<HTMLElement>();
   readonly paragraph = input.required<HTMLElement>();
   readonly changed = output<void>();
@@ -24,6 +26,7 @@ export class ReadingPages {
   readonly count = signal(1);
   readonly width = signal(0);
   readonly height = signal(0);
+  readonly ready = signal(false);
   private readonly displacement = signal(0);
   private readonly stride = computed(() => this.width() + 32);
   readonly transform = computed(() => this.appReadingPages() ?
@@ -33,34 +36,100 @@ export class ReadingPages {
   private motion?: Animation;
   private pointer?: { id: number; x: number; y: number; time: number; locked: boolean };
   private frame?: Subscription;
+  private anchor = 0;
+  private restoring = true;
+  private storageKey = '';
 
   constructor() {
     afterRenderEffect(onCleanup => {
-      if (!this.appReadingPages()) return;
+      const paginated = this.appReadingPages();
+      this.storageKey = this.positionKey();
+      try { this.anchor = Math.max(0, Number(localStorage.getItem(this.storageKey)) || 0); }
+      catch { this.anchor = 0; }
+      this.restoring = true;
+      this.ready.set(false);
       const viewport = this.viewport();
       const paragraph = this.paragraph();
+      let previousWidth = 0;
+      let previousHeight = 0;
+      let initialized = false;
       const refresh = () => {
         this.frame?.unsubscribe();
         this.frame = animationFrameScheduler.schedule(() => {
-          if (!this.appReadingPages() || !viewport.clientWidth || !viewport.clientHeight) return;
-          const progress = this.count() > 1 ? this.index() / (this.count() - 1) : 0;
+          if (!viewport.clientWidth || !viewport.clientHeight) return;
+          const resized = previousWidth !== viewport.clientWidth || previousHeight !== viewport.clientHeight;
+          previousWidth = viewport.clientWidth;
+          previousHeight = viewport.clientHeight;
+          if (!paginated) {
+            if (!initialized || resized) this.restoreContinuous();
+            initialized = true;
+            this.restoring = false;
+            this.ready.set(true);
+            return;
+          }
           this.width.set(viewport.clientWidth);
           this.height.set(viewport.clientHeight);
           // Measure after the template has applied the new column dimensions.
           this.frame = animationFrameScheduler.schedule(() => {
             const count = Math.max(1, 1 + Math.round((paragraph.scrollWidth - this.width()) / this.stride()));
-            if (count !== this.count()) this.index.set(Math.round(progress * (count - 1)));
+            const changed = count !== this.count();
             this.count.set(count);
+            if (!initialized || resized || changed) this.restorePage();
+            initialized = true;
+            this.restoring = false;
+            this.ready.set(true);
           });
         });
       };
       const resize = new ResizeObserver(refresh);
-      resize.observe(viewport);
+      resize.observe(paginated ? viewport : this.element);
       const updates = new MutationObserver(refresh);
       updates.observe(paragraph, { subtree: true, childList: true, characterData: true });
       refresh();
       onCleanup(() => { resize.disconnect(); updates.disconnect(); this.frame?.unsubscribe(); this.motion?.cancel(); });
     });
+  }
+
+  private words(): HTMLElement[] {
+    return Array.from(this.paragraph().querySelectorAll<HTMLElement>('.read-word'));
+  }
+
+  private storeAnchor(index: number): void {
+    this.anchor = index;
+    try { localStorage.setItem(this.storageKey, String(index)); } catch { /* Storage may be unavailable. */ }
+  }
+
+  private wordAtAnchor(): HTMLElement | undefined {
+    return this.words().find(word => Number(word.dataset['idx']) >= this.anchor);
+  }
+
+  private restoreContinuous(): void {
+    if (!this.anchor) { this.element.scrollTop = 0; return; }
+    const word = this.wordAtAnchor();
+    if (word) this.element.scrollTop += word.getBoundingClientRect().top - this.element.getBoundingClientRect().top - 18;
+  }
+
+  private restorePage(): void {
+    const word = this.wordAtAnchor();
+    if (!word) { this.index.set(0); return; }
+    const x = word.getBoundingClientRect().left - this.paragraph().getBoundingClientRect().left;
+    this.index.set(Math.min(this.count() - 1, Math.max(0, Math.floor((x + 2) / this.stride()))));
+  }
+
+  private savePage(target: number): void {
+    const origin = this.paragraph().getBoundingClientRect().left;
+    const word = this.words().find(item => {
+      const x = item.getBoundingClientRect().left - origin;
+      return Math.floor((x + 2) / this.stride()) === target;
+    });
+    if (word) this.storeAnchor(Number(word.dataset['idx']) || 0);
+  }
+
+  scrolled(): void {
+    if (this.restoring || this.appReadingPages()) return;
+    const top = this.element.getBoundingClientRect().top + 18;
+    const word = this.words().find(item => item.getBoundingClientRect().bottom > top);
+    if (word) this.storeAnchor(Number(word.dataset['idx']) || 0);
   }
 
   turn(delta: number): void {
@@ -71,7 +140,7 @@ export class ReadingPages {
     this.index.set(target);
     this.displacement.set(0);
     const to = this.transform();
-    if (changed) this.changed.emit();
+    if (changed) { this.savePage(target); this.changed.emit(); }
     if (!from || !to || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const motion = this.paragraph().animate([{ transform: from }, { transform: to }],
       { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -92,7 +161,10 @@ export class ReadingPages {
         !event.target.classList.contains('read-word')) return;
     const x = event.target.getBoundingClientRect().left - this.paragraph().getBoundingClientRect().left;
     const target = Math.floor((x + 2) / this.stride());
-    if (target >= 0 && target < this.count()) this.index.set(target);
+    if (target >= 0 && target < this.count() && target !== this.index()) {
+      this.index.set(target);
+      this.savePage(target);
+    }
   }
 
   start(event: PointerEvent): void {

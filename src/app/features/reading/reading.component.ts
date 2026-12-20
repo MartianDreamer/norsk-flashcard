@@ -144,6 +144,8 @@ export class Reading {
 
   title(item: SavedText): string { return item.title || defaultTitle(item.text); }
 
+  readingPositionKey(item: SavedText): string { return `read-position:${item.id}:${hashText(item.text)}`; }
+
   coverage(item: SavedText): number {
     return item.uniqueWords ? Math.min(100, Math.round(item.matchedWords / item.uniqueWords * 100)) : 0;
   }
