@@ -1,7 +1,7 @@
 import { isCategory } from './config.ts';
 import { asCard, listWords, wordId } from './cards.ts';
 import { bokmalImperatives, imperativeColumn } from './imperative.ts';
-import type { Card, Language, ReadingLookup, VocabularyPage, Word } from './models.ts';
+import type { Card, Category, Language, ReadingLookup, VocabularyPage, Word } from './models.ts';
 
 interface MatchOptions {
   maxPhraseLen?: number;
@@ -48,6 +48,10 @@ export class SimilarityMatcher {
 
   static getReason(queryRaw: string, queryNorm: string, candidateRaw: string) {
     const candNorm = SimilarityMatcher.normalize(candidateRaw);
+    return SimilarityMatcher.getReasonWithForms(queryRaw, queryNorm, candidateRaw, candNorm);
+  }
+
+  static getReasonWithForms(queryRaw: string, queryNorm: string, candidateRaw: string, candNorm: string) {
     if (!queryNorm || !candNorm) return null;
 
     const rawLow = String(queryRaw ?? '').trim().toLowerCase();
@@ -148,30 +152,29 @@ export interface DuplicatePair {
   reason: string;
 }
 
-const duplicateIgnoredWords = new Set(['a', 'an', 'the', 'en', 'ei', 'et', 'å']);
-
-function duplicateForm(value: unknown): string {
-  return SimilarityMatcher.normalize(value)
-    .split(' ')
-    .filter(token => !duplicateIgnoredWords.has(token))
-    .join(' ');
+function duplicateForm(value: unknown, category: Category): string {
+  const marker = category === 'noun' ? /^(?:a|an|the|en|ei|et)\s+/iu
+    : category === 'verb' ? /^(?:å|to)\s+/iu
+    : null;
+  const raw = String(value ?? '').normalize('NFC').trim();
+  const withoutMarker = marker ? raw.replace(marker, '') : raw;
+  return withoutMarker.toLowerCase().replace(/[^a-z0-9æøåäöü\s]/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function duplicateFullForm(value: unknown): string {
   return String(value ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function duplicateReason(a: unknown, b: unknown): string | null {
+function duplicateReason(a: unknown, b: unknown, category: Category): string | null {
   const fullA = duplicateFullForm(a);
   const fullB = duplicateFullForm(b);
   if (!fullA || !fullB) return null;
   if (fullA === fullB) return 'Exact match';
 
-  const formA = duplicateForm(a);
-  const formB = duplicateForm(b);
+  const formA = duplicateForm(a, category);
+  const formB = duplicateForm(b, category);
   if (!formA || !formB) return null;
-  if (formA === formB) return 'Same base form';
-  return SimilarityMatcher.getReason(formA, formA, formB);
+  return SimilarityMatcher.getReasonWithForms(String(a ?? ''), formA, String(b ?? ''), formB);
 }
 
 export function findDuplicatePairs(words: Word[]): DuplicatePair[] {
@@ -183,7 +186,7 @@ export function findDuplicatePairs(words: Word[]): DuplicatePair[] {
       const b = words[j];
       if (a.sheet !== b.sheet) continue;
 
-      const reasons = [0, 1].map(index => duplicateReason(a.values[index], b.values[index]));
+      const reasons = [0, 1].map(index => duplicateReason(a.values[index], b.values[index], a.sheet));
       if (reasons[0] || reasons[1]) {
         const englishA = duplicateFullForm(a.values[0]);
         const englishB = duplicateFullForm(b.values[0]);
