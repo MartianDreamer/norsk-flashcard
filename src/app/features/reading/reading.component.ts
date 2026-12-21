@@ -22,6 +22,7 @@ import { AiReview } from './ai-review/ai-review.component';
 
 @Component({
   styleUrls: [
+    '../../shared/card-action.css',
     '../../shared/route-view.css',
     '../../shared/badges.css',
     '../../shared/review-header.css',

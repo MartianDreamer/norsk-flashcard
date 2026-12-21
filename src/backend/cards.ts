@@ -66,6 +66,13 @@ export function readWord(sheet: Category, row: number) {
   return read(['words'], ({ words }) => getWord(words, [sheet, row]));
 }
 
+export function deleteWord(sheet: Category, row: number) {
+  return write(['words'], async ({ words }) => {
+    await getWord(words, [sheet, row]);
+    await words.delete([sheet, row]);
+  });
+}
+
 export function updateWord(sheet: Category, row: number, input: readonly string[], imperative?: string) {
   if (!isCategory(sheet)) throw new Error('Unknown category.');
   if (!input[0]?.trim() || !input[1]?.trim()) throw new Error('Enter both English and Norwegian.');

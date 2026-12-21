@@ -1,0 +1,18 @@
+.card-action {
+  width: 40px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.card-action:hover { color: #1d4ed8; background: #eff6ff; }
+.card-action:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+
+:host-context([data-theme="dark"]) .card-action { color: #94a3b8; }
+:host-context([data-theme="dark"]) .card-action:hover { background: #1e293b; color: #c7d2fe; }

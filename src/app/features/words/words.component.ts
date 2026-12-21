@@ -17,6 +17,7 @@ import { WordEditor } from './word-editor/word-editor.component';
 
 @Component({
   styleUrls: [
+    '../../shared/card-action.css',
     '../../shared/route-view.css',
     '../../shared/skeleton.css',
     '../../shared/badges.css',
@@ -172,6 +173,19 @@ export class Words {
     this.editTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
     this.editing.set(card);
     this.app.sheet.set('editor');
+  }
+
+  delete(card: Card, event: Event): void {
+    event.stopPropagation();
+    if (this.app.sheet() || this.closing() || !window.confirm(`Delete "${card.norsk}" and its progress?`)) return;
+    this.app.data.deleteWord(card.sheet, card.row).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.audio.stop();
+        this.study.wordDeleted(card);
+        this.app.vocabularyRevision.update(n => n + 1);
+      },
+      error: error => this.error.set(errorMessage(error, 'Could not delete word.'))
+    });
   }
 
   finishEdit(card?: Card): void {

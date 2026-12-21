@@ -89,6 +89,18 @@ export class StudySession {
     this.vocabularyChanged();
   }
 
+  wordDeleted(deleted: Card): void {
+    const cards = this.deck();
+    const removed = cards.findIndex(card => card.sheet === deleted.sheet && card.row === deleted.row);
+    if (removed >= 0) {
+      this.deck.set(cards.filter((_, index) => index !== removed));
+      this.fronts.update(fronts => fronts.filter((_, index) => index !== removed));
+      if (removed < this.index()) this.index.update(index => index - 1);
+      else if (this.index() >= this.deck().length) this.index.set(Math.max(0, this.deck().length - 1));
+    }
+    this.vocabularyChanged();
+  }
+
   nextDeck(): void {
     if (this.loading() || this.reviews.saving()) return;
     if (this.next) {

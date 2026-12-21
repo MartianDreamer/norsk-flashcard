@@ -77,13 +77,16 @@
                     </div>
                   </div>
                   <div class="word-row-actions">
-                    <button type="button" class="btn-word-edit" title="Edit word" [attr.aria-label]="'Edit ' + word.norsk" (click)="edit(word, $event)" (keydown.enter)="$event.stopPropagation()">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
+                    <button type="button" class="btn-word-edit card-action" title="Edit word" [attr.aria-label]="'Edit ' + word.norsk" (click)="edit(word, $event)" (keydown.enter)="$event.stopPropagation()">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
                     </button>
-                    <button type="button" class="btn-word-speak" title="Listen" [attr.aria-label]="'Listen to ' + word.norsk" (click)="speak($event, word)">
+                    <button type="button" class="btn-word-speak card-action" title="Listen" [attr.aria-label]="'Listen to ' + word.norsk" (click)="speak($event, word)">
                       <span [appSpeaker]="word.sheet + ':' + word.row"></span>
                     </button>
-                    <span class="word-row-chevron" aria-hidden="true">
+                    <button type="button" class="btn-word-delete card-action" title="Delete word" [attr.aria-label]="'Delete ' + word.norsk" (click)="delete(word, $event)" (keydown.enter)="$event.stopPropagation()">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path></svg>
+                    </button>
+                    <span class="word-row-chevron card-action" aria-hidden="true">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     </span>
                   </div>

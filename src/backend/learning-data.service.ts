@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { defer, type Observable } from 'rxjs';
 import { getAchievements } from './achievements.ts';
-import { addWord, readWord, saveRate, updateWord } from './cards.ts';
+import { addWord, deleteWord, readWord, saveRate, updateWord } from './cards.ts';
 import { GeminiClient, type GeneratedWord } from './gemini.ts';
 import * as texts from './reading.ts';
 import { SettingsStore } from './settings.ts';
@@ -31,6 +31,7 @@ export class LearningData {
   }
 
   word(category: Category, row: number) { return defer(() => readWord(category, row)); }
+  deleteWord(category: Category, row: number) { return defer(() => deleteWord(category, row)); }
   updateWord(category: Category, row: number, values: string[], imperative?: string) {
     return defer(() => updateWord(category, row, values, imperative));
   }

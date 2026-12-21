@@ -343,57 +343,19 @@
 .word-row-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
   flex-shrink: 0;
 }
-.btn-word-speak,
-.btn-word-edit {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 50%;
-  background: #f8fafc;
-  color: #475569;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
-}
-.btn-word-speak:hover,
-.btn-word-edit:hover {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #2563eb;
-}
-.btn-word-speak:active,
-.btn-word-edit:active {
-  transform: scale(0.92);
-}
+.btn-word-delete:hover { background: #fff1f2; color: #be123c; }
+:host-context([data-theme="dark"]) .btn-word-delete:hover { background: #4c0519; color: #fda4af; }
 .btn-word-speak.is-loading {
   background: #eff6ff;
-  border-color: #bfdbfe;
   color: #2563eb;
   opacity: 0.78;
 }
 .btn-word-speak.is-speaking {
   background: #dbeafe;
-  border-color: #93c5fd;
   color: #1d4ed8;
 }
-.word-row-chevron {
-  color: #cbd5e1;
-  display: inline-flex;
-  align-items: center;
-  transition: color 0.15s ease, transform 0.15s ease;
-}
-.word-row-card:hover .word-row-chevron {
-  color: #64748b;
-  transform: translateX(1px);
-}
-
 .word-skeleton-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -597,26 +559,14 @@
   background: rgba(244, 63, 94, 0.18);
   color: #fda4af;
 }
-:host-context([data-theme="dark"]) .btn-word-speak,
-:host-context([data-theme="dark"]) .btn-word-edit {
-  background: #0f172a;
-  border-color: #1e293b;
-  color: #94a3b8;
-}
-:host-context([data-theme="dark"]) .btn-word-speak:hover,
-:host-context([data-theme="dark"]) .btn-word-edit:hover,
 :host-context([data-theme="dark"]) .btn-word-speak.is-loading {
   background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(96, 165, 250, 0.35);
   color: #60a5fa;
 }
 :host-context([data-theme="dark"]) .btn-word-speak.is-speaking {
   background: rgba(59, 130, 246, 0.28);
-  border-color: rgba(96, 165, 250, 0.5);
   color: #93c5fd;
 }
-:host-context([data-theme="dark"]) .word-row-chevron { color: #334155; }
-:host-context([data-theme="dark"]) .word-row-card:hover .word-row-chevron { color: #94a3b8; }
 :host-context([data-theme="dark"]) .word-skeleton-card {
   background: #111827;
   border-color: #1f2937;

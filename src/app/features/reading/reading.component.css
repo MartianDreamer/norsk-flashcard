@@ -337,24 +337,9 @@
   align-items: center;
   gap: 0;
 }
-.read-saved-icon-btn {
-  width: 40px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: color .15s ease, background-color .15s ease;
-}
-.read-saved-icon-btn:hover { color: #1d4ed8; background: #eff6ff; }
-.read-saved-icon-btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
 .read-saved-del-btn:hover { background: #fff1f2; color: #be123c; }
-.read-saved-icon-btn.read-saved-ai { color: #6366f1; }
-.read-saved-icon-btn.read-saved-ai:hover { color: #4f46e5; background: #eef2ff; }
+.card-action.read-saved-ai { color: #6366f1; }
+.card-action.read-saved-ai:hover { color: #4f46e5; background: #eef2ff; }
 .read-saved-progress {
   display: flex;
   flex-direction: column;
@@ -685,8 +670,6 @@
 }
 
 
-:host-context([data-theme="dark"]) .read-saved-icon-btn { color: #94a3b8; }
-:host-context([data-theme="dark"]) .read-saved-icon-btn:hover { background: #1e293b; color: #c7d2fe; }
 :host-context([data-theme="dark"]) .read-saved-del-btn:hover { background: rgba(244, 63, 94, .15); color: #fda4af; }
-:host-context([data-theme="dark"]) .read-saved-icon-btn.read-saved-ai { color: #a5b4fc; }
-:host-context([data-theme="dark"]) .read-saved-icon-btn.read-saved-ai:hover { background: rgba(99, 102, 241, .18); }
+:host-context([data-theme="dark"]) .card-action.read-saved-ai { color: #a5b4fc; }
+:host-context([data-theme="dark"]) .card-action.read-saved-ai:hover { background: rgba(99, 102, 241, .18); }
