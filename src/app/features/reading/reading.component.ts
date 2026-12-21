@@ -51,7 +51,7 @@ export class Reading {
   readonly lookup = signal<ReadingLookup>(emptyLookup);
   readonly choices = signal<Record<string, string>>({});
   readonly selection = signal<PassageSelection | null>(null);
-  readonly passage = computed(() => findOccurrences(this.active()?.text ?? '', this.lookup()));
+  readonly passage = computed(() => findOccurrences(this.active()?.text ?? '', this.lookup(), this.choices()));
   readonly holdDelay = computed(() => ({ fast: 150, normal: 200, slow: 300 })[this.app.settings().readHoldSpeed] ?? 200);
   readonly paginated = computed(() => this.app.settings().readLayout === 'paginated');
   readonly maxPhrase = computed(() => Number(this.app.settings().readMaxPhraseLen));
@@ -61,6 +61,15 @@ export class Reading {
   readonly changedId = signal('');
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
+  readonly linkPicker = signal(false);
+  readonly linkQuery = signal('');
+  readonly linkWord = signal('');
+  readonly linkCards = signal<Card[]>([]);
+  readonly filteredLinkCards = computed(() => {
+    const query = this.linkQuery().trim().toLowerCase();
+    return this.linkCards().filter(card => !query || `${card.norsk} ${card.english}`.toLowerCase().includes(query));
+  });
+  private linkIndex: number | null = null;
   readonly occurrence = signal<Occurrence | null>(null);
   readonly selectedIndex = signal<number | null>(null);
   readonly revealed = signal(false);
@@ -182,6 +191,7 @@ export class Reading {
   closeReader(): void {
     if (!this.active()) return;
     this.finishReview();
+    this.linkPicker.set(false);
     this.pageChanged();
     this.active.set(null);
     this.app.sheet.set(null);
@@ -241,9 +251,12 @@ export class Reading {
     this.lookingUp.set(true);
     this.lookupRequest = forkJoin({
       lookup: cached && Date.now() - cached.time < 5 * 60_000 ? of(cached.lookup) : this.app.data.lookup(item.text, limit),
-      choices: this.app.data.choices(hash)
+      choices: this.app.data.choices(hash),
+      cards: this.app.data.linkCards()
     }).pipe(
-      switchMap(({ lookup, choices }) => {
+      switchMap(({ lookup, choices, cards }) => {
+        this.linkCards.set(cards);
+        lookup = { ...lookup, cards: { ...lookup.cards, ...Object.fromEntries(cards.map(card => [`${card.sheet}:${card.row}`, card])) } };
         this.lookupCache.set(key, { lookup, time: Date.now() });
         if (this.lookupCache.size > 20) {
           const oldest = this.lookupCache.keys().next().value;
@@ -369,10 +382,38 @@ export class Reading {
     if (!range || !item) return;
     const language = this.lookup().language ?? 'norsk';
     const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
-    if (action === 'speak' || action === 'speak-selection') {
+    if (action === 'link') {
+      const selection = this.selection();
+      if (!selection || selection.start !== selection.end) {
+        this.notify('Select a single word to link.', 'info');
+        return;
+      }
+      this.linkIndex = selection.start;
+      this.linkWord.set(range.text);
+      this.linkQuery.set('');
+      this.linkPicker.set(true);
+    } else if (action === 'speak' || action === 'speak-selection') {
       this.notify(action === 'speak' ? 'Reading sentence…' : 'Reading selection…', 'info', 1800);
       this.audio.speak(action === 'speak' ? sentence : range.text, 'read-text', language);
     } else this.addWord.open({ word: range.text, sentence, language });
+  }
+
+  linkCard(card: Card): void {
+    const index = this.linkIndex;
+    const item = this.active();
+    if (index === null || !item) return;
+    const token = this.passage().tokens[index];
+    if (token?.type !== 'word') return;
+    const choiceKey = `${hashText(item.text)}:${index}:${token.norm}`;
+    const cardKey = `link:${card.sheet}:${card.row}`;
+    this.app.data.choose(choiceKey, cardKey).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.choices.update(choices => ({ ...choices, [choiceKey]: cardKey }));
+        this.linkPicker.set(false);
+        this.notify(`Linked “${token.text}” to ${card.norsk}.`, 'ok');
+      },
+      error: () => this.notify('Could not save word link.', 'err')
+    });
   }
 
   private range(): { start: number; end: number; text: string } | null {
@@ -437,6 +478,7 @@ export class Reading {
     if (event.defaultPrevented || this.aiReview() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
+      else if (this.linkPicker()) this.linkPicker.set(false);
       else if (this.picker()) this.picker.set(false);
       else if (this.selectedIndex() !== null) this.closeReview();
       else if (this.active()) this.closeReader();

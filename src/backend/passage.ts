@@ -46,7 +46,7 @@ export function tokenize(text: string): Token[] {
   return tokens;
 }
 
-export function findOccurrences(text: string, lookup: ReadingLookup): Passage {
+export function findOccurrences(text: string, lookup: ReadingLookup, choices: Record<string, string> = {}): Passage {
   const tokens = tokenize(text);
   const hash = hashText(text);
   const occurrences: Record<number, Occurrence> = {};
@@ -56,6 +56,16 @@ export function findOccurrences(text: string, lookup: ReadingLookup): Passage {
   for (let index = 0; index < tokens.length; index++) {
     const first = tokens[index];
     if (first.type !== 'word') continue;
+    const linkKey = `${hash}:${index}:${first.norm}`;
+    const linked = choices[linkKey];
+    if (linked?.startsWith('link:') && lookup.cards[linked.slice(5)]) {
+      const cardKey = linked.slice(5);
+      const occurrence: Occurrence = { index, last: index, norm: first.norm, key: linkKey, text: first.text,
+        entries: [{ key: cardKey, matchSource: lookup.language ?? 'norsk', matchedForm: first.text }] };
+      occurrences[index] = occurrence;
+      matched.add(first.norm);
+      continue;
+    }
     let norm = first.norm;
     let last = index;
     let best: Occurrence | undefined;
@@ -68,6 +78,8 @@ export function findOccurrences(text: string, lookup: ReadingLookup): Passage {
       const separator = tokens[last + 1];
       const next = tokens[last + 2];
       if (next?.type !== 'word' || separator?.type !== 'sep' || !/^[ \t]+$/.test(separator.text)) break;
+      const nextLink = choices[`${hash}:${last + 2}:${next.norm}`];
+      if (nextLink?.startsWith('link:') && lookup.cards[nextLink.slice(5)]) break;
       norm += ' ' + next.norm;
       last += 2;
     }

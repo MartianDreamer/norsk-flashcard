@@ -93,6 +93,40 @@
       <dialog appWordActions [selectionText]="selectionText()" (chosen)="wordAction($event)"
               (closed)="selection.set(null)"></dialog>
 
+      @if (linkPicker()) {
+        <div class="read-match-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-link-title" #linkBox (click)="$event.target === linkBox && linkPicker.set(false)">
+          <div class="read-match-picker-dialog">
+            <div class="read-save-dialog-head">
+              <div class="read-match-picker-heading">
+                <div id="read-link-title" class="read-save-dialog-title">Link word</div>
+                <div class="read-match-picker-sub">Choose a card for “{{ linkWord() }}”</div>
+              </div>
+              <span class="read-word-count-pill">{{ filteredLinkCards().length }} {{ filteredLinkCards().length === 1 ? 'word' : 'words' }}</span>
+            </div>
+            <div class="read-link-search-wrap">
+              <svg class="read-link-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
+              <input class="read-link-search" type="search" aria-label="Search existing words" placeholder="Search words..." autocomplete="off" autocorrect="off" spellcheck="false" [value]="linkQuery()" (input)="linkQuery.set($any($event.target).value)">
+            </div>
+            <div class="read-match-picker-list">
+              @for (card of filteredLinkCards(); track card.sheet + ':' + card.row) {
+                <button type="button" class="read-match-picker-item" (click)="linkCard(card)">
+                  <div class="read-match-picker-item-top">
+                    <div class="read-match-picker-badges"><span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>@if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }</div>
+                    @if (card.lastScore | ratingLabel; as label) { <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span> }
+                  </div>
+                  <div class="read-match-picker-primary">{{ norwegian() ? card.norsk : card.english }}</div>
+                  <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
+                  @if (example(card); as example) {
+                    <div class="read-match-picker-example"><div class="read-match-picker-example-no">{{ example.norsk }}</div><div class="read-match-picker-example-en">{{ example.english }}</div></div>
+                  }
+                </button>
+              } @empty { <p class="read-link-empty">No words found. Try a different search.</p> }
+            </div>
+            <div class="read-save-actions"><button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="linkPicker.set(false)">Cancel</button></div>
+          </div>
+        </div>
+      }
+
       <div id="read-match-picker-modal" class="read-match-picker-modal" [class.hidden]="!picker()" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" #pickerBox (click)="$event.target === pickerBox && picker.set(false)">
         <div class="read-match-picker-dialog">
           <div class="read-save-dialog-head">

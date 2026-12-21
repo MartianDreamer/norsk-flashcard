@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import type { PassageSelection } from '../passage-text/passage-text.component';
 
-export type WordAction = 'add' | 'context' | 'speak-selection' | 'speak';
+export type WordAction = 'add' | 'link' | 'context' | 'speak-selection' | 'speak';
 
 @Component({
   styleUrls: [
@@ -91,7 +91,7 @@ export class WordActions {
     if (!dismissal) return;
     this.dialog.close();
     if (dismissal.pointer) this.dialog.closest('app-reading')?.querySelector<HTMLElement>('#read-reader-panel :focus')?.blur();
-    if (dismissal.action === 'add' || dismissal.action === 'context') this.chosen.emit(dismissal.action);
+    if (dismissal.action === 'add' || dismissal.action === 'link' || dismissal.action === 'context') this.chosen.emit(dismissal.action);
     this.close();
   }
 }

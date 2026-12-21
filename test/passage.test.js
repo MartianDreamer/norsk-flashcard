@@ -26,3 +26,18 @@ test('keeps punctuation, paragraph breaks and sentence boundaries in the reader'
   assert.deepEqual(tokenize('blå-grønn og O’Neill').filter(token => token.type === 'word').map(token => token.norm),
     ['blå-grønn', 'og', 'o’neill']);
 });
+
+test('manual word links override matches and survive phrase matching', () => {
+  const text = 'en katt sover';
+  const lookup = {
+    maxPhraseLen: 3, language: 'norsk',
+    cards: { 'noun:2': { norsk: 'katt' } },
+    wordMap: { 'en katt': [{ key: 'noun:2', matchSource: 'norsk', matchedForm: 'en katt' }] }
+  };
+  const choiceKey = `${hashText(text)}:2:katt`;
+  const result = findOccurrences(text, lookup, { [choiceKey]: 'link:noun:2' });
+  assert.equal(result.occurrences[2].key, choiceKey);
+  assert.equal(result.occurrences[2].entries[0].key, 'noun:2');
+  assert.equal(result.occurrences[0], undefined);
+  assert.equal(findOccurrences(text, lookup, { [choiceKey]: 'link:deleted:1' }).occurrences[0].norm, 'en katt');
+});

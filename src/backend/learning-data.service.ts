@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { defer, type Observable } from 'rxjs';
 import { getAchievements } from './achievements.ts';
-import { addWord, deleteWord, readWord, saveRate, updateWord } from './cards.ts';
+import { addWord, asCard, deleteWord, listWords, readWord, saveRate, updateWord } from './cards.ts';
 import { GeminiClient, type GeneratedWord } from './gemini.ts';
 import * as texts from './reading.ts';
 import { SettingsStore } from './settings.ts';
@@ -39,6 +39,7 @@ export class LearningData {
   similar(category: Category, values: string[]) { return defer(() => SimilarityMatcher.findSimilar(category, values)); }
 
   saveRate(card: Card, rate: number | null): Observable<boolean> { return defer(() => saveRate(card.sheet, card.row, rate)); }
+  linkCards(): Observable<Card[]> { return defer(async () => (await listWords()).map(word => asCard(word))); }
   lookup(text: string, length: number): Observable<ReadingLookup> { return defer(() => VocabRepository.lookupWords(text, length)); }
   texts(): Observable<SavedText[]> { return defer(() => texts.listSavedTexts()); }
   saveText(item: Pick<SavedText, 'title' | 'text' | 'matchedWords' | 'uniqueWords'> & { id?: string }) {
