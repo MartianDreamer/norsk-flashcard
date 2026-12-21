@@ -94,7 +94,7 @@
               (closed)="selection.set(null)"></dialog>
 
       @if (linkPicker()) {
-        <div class="read-match-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-link-title" #linkBox (click)="$event.target === linkBox && linkPicker.set(false)">
+        <div class="read-match-picker-modal read-link-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-link-title" #linkBox (click)="$event.target === linkBox && linkPicker.set(false)">
           <div class="read-match-picker-dialog">
             <div class="read-save-dialog-head">
               <div class="read-match-picker-heading">

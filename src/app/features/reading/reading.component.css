@@ -687,3 +687,10 @@
 :host-context([data-theme="dark"]) .read-link-search { background: #0f172a; border-color: #334155; color: #f8fafc; }
 :host-context([data-theme="dark"]) .read-link-search:focus { border-color: #3b82f6; }
 :host-context([data-theme="dark"]) .read-link-empty { color: #94a3b8; }
+
+.read-match-picker-modal.read-link-picker-modal,
+:host-context([data-theme="dark"]) .read-match-picker-modal.read-link-picker-modal {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
