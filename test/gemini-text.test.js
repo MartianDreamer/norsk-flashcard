@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { firstValueFrom } from 'rxjs';
 import { addWord } from '../src/backend/cards.ts';
-import { GeminiClient } from '../src/backend/gemini.ts';
+import { GeminiClient, prepareTextBatches } from '../src/backend/gemini.ts';
 
 test('text analysis sends only matching vocabulary and deduplicates results', async () => {
   await addWord('verb', ['to read', 'å lese', 'leser', 'leste', 'har lest', 'IPA', 'Eg les.\nI read.']);
@@ -19,19 +19,12 @@ test('text analysis sends only matching vocabulary and deduplicates results', as
     return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(words) }] } }] }) };
   };
   try {
-    const words = await firstValueFrom(GeminiClient.generateTextWords('Eg leser kanskje. ' + 'hei '.repeat(210) + 'Båten er stor.'));
+    const words = await firstValueFrom(GeminiClient.generateTextWords('Eg leser kanskje. Båten er stor.'));
     assert.deepEqual(words.map(word => word.fields[1]), ['ei bok']);
-    assert.ok(prompts.length > 1);
-    const existing = prompt => prompt.split('EXISTING VOCABULARY:\n')[1].split('\nPASSAGE:\n')[0];
-    assert.match(existing(prompts[0]), /å lese\tto read\tEg les\.\\nI read\./);
-    assert.match(existing(prompts[0]), /kanskje\tperhaps\tKanskje i morgon\.\\nMaybe tomorrow\.\tSome note/);
-    assert.doesNotMatch(existing(prompts[0]), /båt|leste|IPA/);
-    assert.match(existing(prompts.at(-1)), /ein båt\tboat/);
-    assert.doesNotMatch(existing(prompts.at(-1)), /å lese|kanskje|båtar/);
-    for (const prompt of prompts) {
-      assert.match(prompt, /same Norwegian written variety as the passage/);
-      assert.doesNotMatch(prompt, /bokmål/i);
-    }
+    assert.ok(prompts.length);
+    assert.match(prompts[0], /known list contains matched words/);
+    assert.match(prompts[0], /leser/);
+    assert.doesNotMatch(prompts[0], /Some note/);
   } finally {
     globalThis.fetch = oldFetch;
     globalThis.localStorage = oldLocalStorage;
@@ -64,7 +57,7 @@ test('unsubscribing aborts the in-flight Gemini request', async () => {
   }
 });
 
-test('keeps successful sections and retries only the failed request after 30 seconds', async t => {
+test('keeps successful sections and retries only the failed request after 15 seconds', async t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const oldFetch = globalThis.fetch;
   const oldLocalStorage = globalThis.localStorage;
@@ -76,7 +69,7 @@ test('keeps successful sections and retries only the failed request after 30 sec
   globalThis.localStorage = { getItem: () => 'test-key' };
   globalThis.fetch = async (_url, options) => {
     const prompt = JSON.parse(options.body).contents[0].parts[0].text;
-    requests.push(prompt.split('\nPASSAGE:\n')[1]);
+    requests.push(prompt.split('\nINPUT:\n')[1]);
     if (requests.length === 2) {
       failed();
       return { ok: false, json: async () => ({ error: { message: 'Temporary error' } }) };
@@ -86,13 +79,13 @@ test('keeps successful sections and retries only the failed request after 30 sec
     return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify([word]) }] } }] }) };
   };
   try {
-    const result = firstValueFrom(GeminiClient.generateTextWords('fugl '.repeat(180), () => {}, words => partial.push(...words), seconds => countdown.push(seconds)));
+    const result = firstValueFrom(GeminiClient.generateTextWords('Ukjent setning. '.repeat(6), () => {}, words => partial.push(...words), seconds => countdown.push(seconds)));
     await failureSeen;
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(partial.map(word => word.fields[1]), ['ei bok']);
     t.mock.timers.tick(0);
-    assert.equal(countdown[0], 30);
-    t.mock.timers.tick(29999);
+    assert.equal(countdown[0], 15);
+    t.mock.timers.tick(14999);
     assert.equal(requests.length, 2);
     t.mock.timers.tick(1);
     const words = await result;
@@ -125,7 +118,7 @@ test('unsubscribing during the retry wait prevents further requests', async t =>
     await new Promise(resolve => setImmediate(resolve));
     t.mock.timers.tick(0);
     subscription.unsubscribe();
-    t.mock.timers.tick(31000);
+    t.mock.timers.tick(16000);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(calls, 1);
   } finally {
@@ -133,4 +126,13 @@ test('unsubscribing during the retry wait prevents further requests', async t =>
     globalThis.localStorage = oldLocalStorage;
     t.mock.timers.reset();
   }
+});
+
+
+test('batches isolated words without context and skips fully matched sentences', () => {
+  const known = Object.fromEntries(['jeg', 'ser', 'en', 'hund', 'i', 'dag'].map(word => [word, [{}]]));
+  assert.deepEqual(prepareTextBatches('Jeg ser en hund. Jeg ser katten i dag. Ukjent hund.', known), [
+    { type: 'words', input: JSON.stringify(['katten']) },
+    { type: 'sentences', input: JSON.stringify([{ sentence: 'Ukjent hund.', known: ['hund'] }]) }
+  ]);
 });

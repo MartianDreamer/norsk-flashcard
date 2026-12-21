@@ -62,7 +62,7 @@ test('reviews AI suggestions directly from an existing text card', async ({ page
   await expect(page.getByRole('button', { name: 'Read Other text' })).toBeVisible();
 });
 
-test('keeps successful suggestions during a retry and continues after 30 seconds', async ({ page }) => {
+test('keeps successful suggestions during a retry and continues after 15 seconds', async ({ page }) => {
   await seed(page);
   await page.evaluate(() => new Promise((resolve, reject) => {
     const request = indexedDB.open('norsk-flashkort', 3);
@@ -90,10 +90,10 @@ test('keeps successful suggestions during a retry and continues after 30 seconds
   await expect.poll(() => calls).toBe(2);
   await page.clock.runFor(1);
   const dialog = page.getByRole('dialog', { name: 'Review new words' });
-  await expect(dialog.getByText('AI request failed. Retrying in 30s…')).toBeVisible();
+  await expect(dialog.getByText('AI request failed. Retrying in 15s…')).toBeVisible();
   await expect(dialog.getByText('ei bok')).toBeVisible();
   await dialog.getByRole('checkbox').uncheck();
-  await page.clock.runFor(29999);
+  await page.clock.runFor(14999);
   await expect.poll(() => calls).toBe(3);
   await expect(dialog.getByText('Analysis complete · 2 suggestions ready to review')).toBeVisible();
   await expect(dialog.getByRole('checkbox')).not.toBeChecked();
