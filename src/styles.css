@@ -20,17 +20,20 @@ app-root[data-theme="dark"] {
   width: 0;
   height: 0;
 }
-input[type="text"],
-input[type="search"],
-input[type="email"],
-input[type="number"],
-input[type="tel"],
-input[type="url"],
+/* iOS zooms focused editable controls when their font is smaller than 16px. */
+input:not([type="hidden"]):not([type="range"]):not([type="file"]),
 textarea,
 select {
   font-size: 16px !important;
   user-select: text;
   -webkit-user-select: text;
+}
+/* Keep a 16px computed size for iOS while rendering single-line text at 14px. */
+input:not([type="hidden"]):not([type="range"]):not([type="file"]) {
+  width: 114.285714% !important;
+  flex-shrink: 0;
+  transform: scale(0.875);
+  transform-origin: left center;
 }
 html,
 body {

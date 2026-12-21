@@ -6,6 +6,9 @@ test('opens the add word form and saves a new word', async ({ page }) => {
   await page.getByRole('tab', { name: 'Words' }).click();
   await page.getByRole('button', { name: 'Add new word' }).click();
   await expect(page.getByRole('form', { name: 'Add word' })).toBeVisible();
+  // Inputs without a type attribute default to text and must not trigger iOS focus zoom.
+  await expect(page.locator('#f-ex-no')).toHaveCSS('font-size', '16px');
+  await expect(page.locator('#f-ex-no')).toHaveCSS('transform', 'matrix(0.875, 0, 0, 0.875, 0, 0)');
   await expect(page.getByText('AI Quick Fill')).toBeVisible();
   await expect(page.locator('#similar-word-box')).toBeHidden();
   await page.getByRole('textbox', { name: 'English', exact: true }).fill('hedgehog');

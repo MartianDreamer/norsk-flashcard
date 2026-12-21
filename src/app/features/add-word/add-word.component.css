@@ -66,6 +66,7 @@
 }
 .btn-input-clear {
   position: absolute;
+  z-index: 1;
   right: 6px;
   width: 26px;
   height: 26px;
@@ -275,6 +276,7 @@
 }
 .btn-field-speak {
   position: absolute;
+  z-index: 1;
   right: 6px;
   width: 30px;
   height: 30px;
@@ -311,6 +313,7 @@
 }
 .example-lang-tag {
   position: absolute;
+  z-index: 1;
   left: 10px;
   font-size: 10px;
   font-weight: 800;

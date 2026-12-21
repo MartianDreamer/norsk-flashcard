@@ -2,6 +2,10 @@
   display: flex;
   gap: 8px;
 }
+.archive-input-wrap {
+  flex: 1;
+  min-width: 0;
+}
 .archive-input {
   flex: 1;
   min-width: 0;

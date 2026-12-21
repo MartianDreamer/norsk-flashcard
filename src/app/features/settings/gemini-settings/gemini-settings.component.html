@@ -21,7 +21,7 @@
               Paste the key below and select <strong>Submit</strong>.
             </p>
             <div class="archive-controls">
-              <input type="password" id="gemini-key-input" [formControl]="key" (keydown.enter)="submit()" class="archive-input" placeholder="Paste new Gemini API key" aria-label="Gemini API key" aria-describedby="gemini-key-help" autocomplete="off" spellcheck="false" />
+              <div class="archive-input-wrap"><input type="password" id="gemini-key-input" [formControl]="key" (keydown.enter)="submit()" class="archive-input" placeholder="Paste new Gemini API key" aria-label="Gemini API key" aria-describedby="gemini-key-help" autocomplete="off" spellcheck="false" /></div>
               <button type="button" id="gemini-key-btn" class="btn-archive" (click)="submit()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Submit' }}</button>
             </div>
             <div id="gemini-key-toast" [appStatusMessage]="feedback.message()"></div>

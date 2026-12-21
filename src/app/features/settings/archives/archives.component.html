@@ -17,7 +17,7 @@
               </div>
             </div>
             <div class="archive-controls">
-              <input type="text" id="archive-label-input" [formControl]="label" class="archive-input" placeholder="Optional label (e.g. Week 1)" maxlength="40" />
+              <div class="archive-input-wrap"><input type="text" id="archive-label-input" [formControl]="label" class="archive-input" placeholder="Optional label (e.g. Week 1)" maxlength="40" /></div>
               <button type="button" id="archive-btn" class="btn-archive" (click)="archive()" [disabled]="busy() || !progress().activeReviews">Archive</button>
             </div>
             <div id="archive-toast" [appStatusMessage]="feedback.message()"></div>
