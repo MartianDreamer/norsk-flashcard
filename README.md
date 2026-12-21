@@ -79,4 +79,4 @@ To verify a release on iOS, open the previous service-worker-enabled build in Sa
 
 Development of Norsk Flashkort is supported by OpenAI Codex and Cursor.
 
-To find new vocabulary in a saved text, choose **Find words with AI** on its card in Read. Gemini receives the text in sections and locally matched saved vocabulary (first form, English, and any example or note). Review the suggestions before adding them.
+To find new vocabulary in a saved text, choose **Find words with AI** on its card in Read. Gemini receives the text in sections and locally matched saved vocabulary (first form, English, and any example or note). Review the suggestions before adding them. If an AI request fails, completed suggestions remain available while the failed section retries every 30 seconds; closing the review stops retries.

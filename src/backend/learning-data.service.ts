@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { defer, type Observable } from 'rxjs';
 import { getAchievements } from './achievements.ts';
 import { addWord, readWord, saveRate, updateWord } from './cards.ts';
-import { GeminiClient } from './gemini.ts';
+import { GeminiClient, type GeneratedWord } from './gemini.ts';
 import * as texts from './reading.ts';
 import { SettingsStore } from './settings.ts';
 import * as study from './study.ts';
@@ -66,8 +66,9 @@ export class LearningData {
   deleteArchive(name: string): Observable<{ summary: Progress }> { return defer(() => study.deleteProgressArchive(name)); }
   geminiStatus() { return defer(() => GeminiClient.getApiKeyStatus()); }
   rotateGeminiKey(key: string) { return defer(() => GeminiClient.rotateApiKey(key)); }
-  generateTextWords(text: string, progress: (part: number, total: number) => void) {
-    return defer(() => GeminiClient.generateTextWords(text, progress));
+  generateTextWords(text: string, progress: (part: number, total: number) => void,
+    onResults: (words: GeneratedWord[]) => void, onRetry: (seconds: number) => void) {
+    return defer(() => GeminiClient.generateTextWords(text, progress, onResults, onRetry));
   }
   generateWord(word: string) { return defer(() => GeminiClient.generateWord(word)); }
 }

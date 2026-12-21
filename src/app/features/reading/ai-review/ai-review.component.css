@@ -4,7 +4,7 @@
 .ai-heading h2 { margin: 5px 0 0; color: #0f172a; font-size: 18px; }
 .ai-eyebrow { color: #6366f1; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
 .ai-description { margin: 0; color: #64748b; font-size: 14px; line-height: 1.5; }
-.ai-status { padding: 10px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; }
+.ai-status { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; }
 .ai-tabs { display: flex; flex-shrink: 0; gap: 2px; overflow-x: auto; border-bottom: 1px solid #e2e8f0; }
 .ai-tabs button { flex: 1 0 auto; padding: 10px 6px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #64748b; font-size: 12px; font-weight: 700; cursor: pointer; }
 .ai-tabs button[aria-selected="true"] { color: #4f46e5; border-bottom-color: #4f46e5; }
@@ -26,3 +26,9 @@
 :host-context([data-theme="dark"]) .ai-status { background: #1e293b; color: #cbd5e1; }
 :host-context([data-theme="dark"]) .ai-item, :host-context([data-theme="dark"]) .ai-tabs { border-color: #334155; }
 :host-context([data-theme="dark"]) .ai-select { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+
+.ai-spinner { width: 14px; height: 14px; flex-shrink: 0; border: 2px solid #c7d2fe; border-top-color: #4f46e5; border-radius: 50%; animation: ai-spin .8s linear infinite; }
+.ai-save-status { color: #475569; font-size: 12px; font-weight: 700; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+:host-context([data-theme="dark"]) .ai-save-status { color: #cbd5e1; }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation-duration: 2s; } }

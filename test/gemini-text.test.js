@@ -63,3 +63,74 @@ test('unsubscribing aborts the in-flight Gemini request', async () => {
     globalThis.localStorage = oldLocalStorage;
   }
 });
+
+test('keeps successful sections and retries only the failed request after 30 seconds', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const oldFetch = globalThis.fetch;
+  const oldLocalStorage = globalThis.localStorage;
+  const requests = [];
+  const partial = [];
+  const countdown = [];
+  let failed;
+  const failureSeen = new Promise(resolve => { failed = resolve; });
+  globalThis.localStorage = { getItem: () => 'test-key' };
+  globalThis.fetch = async (_url, options) => {
+    const prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    requests.push(prompt.split('\nPASSAGE:\n')[1]);
+    if (requests.length === 2) {
+      failed();
+      return { ok: false, json: async () => ({ error: { message: 'Temporary error' } }) };
+    }
+    const word = requests.length === 1 ? { category: 'noun', fields: ['book', 'ei bok'] }
+      : { category: 'verb', fields: ['to sing', 'å synge'] };
+    return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify([word]) }] } }] }) };
+  };
+  try {
+    const result = firstValueFrom(GeminiClient.generateTextWords('fugl '.repeat(180), () => {}, words => partial.push(...words), seconds => countdown.push(seconds)));
+    await failureSeen;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(partial.map(word => word.fields[1]), ['ei bok']);
+    t.mock.timers.tick(0);
+    assert.equal(countdown[0], 30);
+    t.mock.timers.tick(29999);
+    assert.equal(requests.length, 2);
+    t.mock.timers.tick(1);
+    const words = await result;
+    assert.deepEqual(words.map(word => word.fields[1]), ['ei bok', 'å synge']);
+    assert.equal(requests.length, 3);
+    assert.equal(requests[1], requests[2]);
+  } finally {
+    globalThis.fetch = oldFetch;
+    globalThis.localStorage = oldLocalStorage;
+    t.mock.timers.reset();
+  }
+});
+
+test('unsubscribing during the retry wait prevents further requests', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const oldFetch = globalThis.fetch;
+  const oldLocalStorage = globalThis.localStorage;
+  let calls = 0;
+  let markFailed;
+  const failed = new Promise(resolve => { markFailed = resolve; });
+  globalThis.localStorage = { getItem: () => 'test-key' };
+  globalThis.fetch = async () => {
+    calls++;
+    markFailed();
+    return { ok: false, json: async () => ({ error: { message: 'Unavailable' } }) };
+  };
+  try {
+    const subscription = GeminiClient.generateTextWords('Ei bok.').subscribe();
+    await failed;
+    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(0);
+    subscription.unsubscribe();
+    t.mock.timers.tick(31000);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = oldFetch;
+    globalThis.localStorage = oldLocalStorage;
+    t.mock.timers.reset();
+  }
+});
