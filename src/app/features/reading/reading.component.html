@@ -1,6 +1,6 @@
     <div class="read-shell">
       <div class="read-container">
-        <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing()" aria-labelledby="read-saved-heading">
+        <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing() || !!aiReview()" aria-labelledby="read-saved-heading">
           <header class="read-toolbar">
             <div class="read-toolbar-heading">
               <h2 id="read-saved-heading">Texts</h2>
@@ -14,10 +14,13 @@
                 <div class="read-saved-card-header">
                   <button type="button" class="read-saved-open" [attr.data-id]="item.id" [attr.aria-label]="'Read ' + title(item)" (click)="open(item, $event)">{{ title(item) }}</button>
                   <div class="read-saved-actions">
-                    <button type="button" class="btn-read-chip" title="Edit saved text" [attr.aria-label]="'Edit ' + title(item)" (click)="edit(item)">
+                    <button type="button" class="read-saved-icon-btn read-saved-ai" title="Find words with AI" [attr.aria-label]="'Find words with AI in ' + title(item)" (click)="openAiReview(item, $event)">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 15v4m-2-2h4M5 3v3M3.5 4.5h3"></path></svg>
+                    </button>
+                    <button type="button" class="read-saved-icon-btn" title="Edit saved text" [attr.aria-label]="'Edit ' + title(item)" (click)="edit(item)">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
                     </button>
-                    <button type="button" class="btn-read-chip read-saved-del-btn" title="Delete saved text" [attr.aria-label]="'Delete ' + title(item)" (click)="remove(item)">
+                    <button type="button" class="read-saved-icon-btn read-saved-del-btn" title="Delete saved text" [attr.aria-label]="'Delete ' + title(item)" (click)="remove(item)">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path></svg>
                     </button>
                   </div>
@@ -160,4 +163,8 @@
     </div>
 @if (editing(); as edit) {
   <app-text-editor [item]="edit.item" (canceled)="cancelEdit()" (saved)="textSaved($event)" />
+}
+
+@if (aiReview(); as item) {
+  <app-ai-review [text]="item.text" (saved)="refreshAiTextProgress(item)" (closed)="closeAiReview()" />
 }

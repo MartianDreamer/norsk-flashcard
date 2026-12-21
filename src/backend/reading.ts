@@ -48,6 +48,17 @@ export function saveReadingPosition(id: string, text: string, position: number) 
   });
 }
 
+export function updateTextProgress(id: string, text: string, matchedWords: number, uniqueWords: number) {
+  return write(['texts'], async ({ texts }) => {
+    const item = await texts.get(id);
+    if (!item || item.text !== text) return { ok: false, matchedWords: 0, uniqueWords: 0 };
+    item.matchedWords = count(matchedWords);
+    item.uniqueWords = count(uniqueWords);
+    await texts.put(item);
+    return { ok: true, matchedWords: item.matchedWords, uniqueWords: item.uniqueWords };
+  });
+}
+
 export function touchTextVisit({ id, text, matchedWords, uniqueWords }: Pick<SavedText, 'id'> & Partial<Pick<SavedText, 'text' | 'matchedWords' | 'uniqueWords'>>) {
   return write(['texts'], async ({ texts }) => {
     const item = id && await texts.get(id);

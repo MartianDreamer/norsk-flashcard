@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
-import { deleteText, listSavedTexts, saveReadingPosition, saveText, touchTextVisit } from '../src/backend/reading.ts';
+import { deleteText, listSavedTexts, saveReadingPosition, saveText, touchTextVisit, updateTextProgress } from '../src/backend/reading.ts';
 
 test('reading positions travel with each saved text through backup and edits', async () => {
   const first = (await saveText({ title: 'First', text: 'en to tre' })).item;
@@ -25,4 +25,18 @@ test('reading positions travel with each saved text through backup and edits', a
   await deleteText(first.id);
   assert.deepEqual(await saveReadingPosition(first.id, 'new text', 1), { ok: false });
   await assert.rejects(async () => saveReadingPosition(second.id, second.text, -1), /Invalid reading position/);
+});
+
+
+test('updating matches preserves visit time and reading position and ignores stale text', async () => {
+  const item = (await saveText({ title: 'Progress', text: 'ei bok' })).item;
+  await saveReadingPosition(item.id, item.text, 2);
+  assert.equal((await updateTextProgress(item.id, item.text, 1, 2)).ok, true);
+  const updated = (await listSavedTexts()).find(text => text.id === item.id);
+  assert.equal(updated.lastVisitedAtMs, item.lastVisitedAtMs);
+  assert.equal(updated.readingPosition, 2);
+  assert.equal(updated.matchedWords, 1);
+  assert.equal(updated.uniqueWords, 2);
+  assert.equal((await updateTextProgress(item.id, 'stale content', 9, 9)).ok, false);
+  assert.equal((await listSavedTexts()).find(text => text.id === item.id).matchedWords, 1);
 });
