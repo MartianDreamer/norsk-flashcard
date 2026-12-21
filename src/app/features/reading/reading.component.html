@@ -6,7 +6,10 @@
               <h2 id="read-saved-heading">Texts</h2>
               <p id="read-saved-count" class="read-saved-sub" aria-live="polite">{{ loaded() ? items().length + (items().length === 1 ? ' text' : ' texts') : '' }}</p>
             </div>
-            <button appAddButton id="read-add-btn" #addButton (click)="edit()" aria-label="Add new text"></button>
+            <button
+              appAddButton [iconOnly]="true" id="read-add-btn" #addButton
+              (click)="edit()" aria-label="Add new text" title="Add text"
+            ></button>
           </header>
           <div id="read-saved-list" class="read-saved-list">
             @for (item of items(); track item.id) {

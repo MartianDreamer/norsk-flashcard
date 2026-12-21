@@ -58,11 +58,6 @@
 :host button svg {
   pointer-events: none;
 }
-#read-add-btn {
-  height: 44px;
-  justify-content: center;
-}
-
 #read-close-btn {
   width: 32px;
   height: 32px;

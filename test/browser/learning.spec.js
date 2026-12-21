@@ -1,6 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test('uses matching icon-only Add buttons on Words and Read', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Words' }).click();
+  const wordsAdd = page.getByRole('button', { name: 'Add new word' });
+  await expect(wordsAdd).toHaveClass(/icon-only/);
+  await expect(wordsAdd).toHaveCSS('width', '42px');
+  await expect(wordsAdd).toHaveCSS('height', '42px');
+
+  await page.getByRole('tab', { name: 'Read' }).click();
+  const readAdd = page.getByRole('button', { name: 'Add new text' });
+  await expect(readAdd).toHaveClass(/icon-only/);
+  await expect(readAdd).toHaveCSS('width', '42px');
+  await expect(readAdd).toHaveCSS('height', '42px');
+});
+
 test('opens the add word form and saves a new word', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Words' }).click();
