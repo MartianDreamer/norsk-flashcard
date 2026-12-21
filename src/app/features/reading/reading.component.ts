@@ -221,9 +221,11 @@ export class Reading {
   }
 
   refreshAiTextProgress(item: SavedText): void {
-    this.app.data.lookup(item.text, this.maxPhrase()).pipe(
-      switchMap(lookup => {
-        const { matchedWords, uniqueWords } = findOccurrences(item.text, lookup);
+    forkJoin({ lookup: this.app.data.lookup(item.text, this.maxPhrase()),
+      choices: this.app.data.choices(hashText(item.text)), cards: this.app.data.linkCards() }).pipe(
+      switchMap(({ lookup, choices, cards }) => {
+        lookup = { ...lookup, cards: { ...lookup.cards, ...Object.fromEntries(cards.map(card => [`${card.sheet}:${card.row}`, card])) } };
+        const { matchedWords, uniqueWords } = findOccurrences(item.text, lookup, choices);
         return this.app.data.updateTextProgress(item.id, item.text, matchedWords, uniqueWords);
       }), takeUntilDestroyed(this.destroy)
     ).subscribe({

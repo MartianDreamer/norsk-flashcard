@@ -20,7 +20,7 @@ test('text analysis sends only matching vocabulary and deduplicates results', as
   };
   try {
     const words = await firstValueFrom(GeminiClient.generateTextWords('Eg leser kanskje. Båten er stor.'));
-    assert.deepEqual(words.map(word => word.fields[1]), ['ei bok']);
+    assert.deepEqual(words.map(word => word.fields[1]), ['ei bok', 'å lese']);
     assert.ok(prompts.length);
     assert.match(prompts[0], /known list contains matched words/);
     assert.match(prompts[0], /leser/);

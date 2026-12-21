@@ -7,7 +7,8 @@ import { AppState } from '../../../data/app-state.service';
 import { errorMessage } from '../../../shared/errors';
 import { CloseButton } from '../../../shared/close-button/close-button.component';
 
-interface Suggestion extends GeneratedWord { id: number; selected: boolean }
+type SimilarWord = { norsk: string; english: string; reason: string };
+interface Suggestion extends GeneratedWord { id: number; selected: boolean; checking: boolean; checkFailed: boolean; expanded: boolean; matches: SimilarWord[] }
 
 @Component({
   selector: 'app-ai-review',
@@ -34,6 +35,8 @@ export class AiReview implements OnInit {
   private readonly seen = new Set<string>();
   private nextId = 0;
   protected readonly selected = computed(() => this.items().filter(item => item.selected).length);
+  protected readonly checking = computed(() => this.items().some(item => item.checking));
+  protected readonly duplicates = computed(() => this.items().filter(item => item.matches.length).length);
   protected readonly current = computed(() => this.items().filter(item => item.category === this.active()));
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
 
@@ -65,7 +68,16 @@ export class AiReview implements OnInit {
     });
     if (!added.length) return;
     if (!this.items().length && this.nextId === 0) this.active.set(added[0].category);
-    this.items.update(items => [...items, ...added.map(word => ({ ...word, id: this.nextId++, selected: true }))]);
+    const suggestions = added.map(word => ({ ...word, id: this.nextId++, selected: false, checking: true, checkFailed: false, expanded: false, matches: [] as SimilarWord[] }));
+    this.items.update(items => [...items, ...suggestions]);
+    for (const item of suggestions) {
+      this.app.data.similar(item.category, item.fields).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: matches => this.items.update(items => items.map(current => current.id === item.id
+          ? { ...current, checking: false, matches, selected: matches.length === 0 } : current)),
+        error: () => this.items.update(items => items.map(current => current.id === item.id
+          ? { ...current, checking: false, checkFailed: true } : current))
+      });
+    }
   }
 
   protected detail(item: Suggestion): string { return item.fields.slice(2).filter(Boolean).join(' · '); }
@@ -73,9 +85,12 @@ export class AiReview implements OnInit {
   protected select(id: number, checked: boolean): void {
     this.items.update(items => items.map(item => item.id === id ? { ...item, selected: checked } : item));
   }
+  protected toggleMatches(id: number): void {
+    this.items.update(items => items.map(item => item.id === id ? { ...item, expanded: !item.expanded } : item));
+  }
   protected toggleAll(): void {
     const selected = this.selected() !== this.items().length;
-    this.items.update(items => items.map(item => ({ ...item, selected })));
+    this.items.update(items => items.map(item => ({ ...item, selected: item.checking ? false : selected })));
   }
   protected close(): void { if (!this.saving()) this.closed.emit(); }
   protected key(event: KeyboardEvent): void {
@@ -91,7 +106,7 @@ export class AiReview implements OnInit {
     target.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
   protected add(): void {
-    if (this.saving() || !this.selected()) return;
+    if (this.saving() || this.checking() || !this.selected()) return;
     const selected = this.items().filter(item => item.selected);
     this.saving.set(true);
     this.saveStatus.set('');

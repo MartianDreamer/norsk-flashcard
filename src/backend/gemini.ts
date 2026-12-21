@@ -4,6 +4,9 @@ import { matchesCalculatedImperative } from './imperative.ts';
 import type { Category } from './models.ts';
 import { isCategory } from './config.ts';
 import { VocabRepository } from './vocabulary.ts';
+import { getWordChoicesForText } from './reading.ts';
+import { findOccurrences, hashText } from './passage.ts';
+import { asCard, listWords } from './cards.ts';
 
 interface GeminiResponse {
   error?: { message?: string };
@@ -36,14 +39,15 @@ function readApiKey() {
 
 interface TextBatch { type: 'words' | 'sentences'; input: string }
 
-export function prepareTextBatches(text: string, wordMap: Record<string, unknown>): TextBatch[] {
+export function prepareTextBatches(text: string, wordMap: Record<string, unknown>, matchedOffsets: ReadonlySet<number> = new Set()): TextBatch[] {
   const isolated = new Set<string>();
   const sentences: { sentence: string; known: string[] }[] = [];
-  const parts = text.match(/[^.!?\n]+(?:[.!?]+|(?=\n)|$)/g) ?? [];
+  const parts = text.matchAll(/[^.!?\n]+(?:[.!?]+|(?=\n)|$)/g);
   for (const part of parts) {
-    const sentence = part.trim();
+    const leading = part[0].length - part[0].trimStart().length;
+    const sentence = part[0].trim();
     const words = Array.from(sentence.matchAll(/[\p{L}]+(?:['’-][\p{L}]+)*/gu), match =>
-      ({ text: match[0], index: match.index, matched: false }));
+      ({ text: match[0], index: match.index, matched: matchedOffsets.has(part.index + leading + match.index) }));
     for (let i = 0; i < words.length; i++) {
       let phrase = words[i].text.toLowerCase();
       let longest = wordMap[phrase] ? 1 : 0;
@@ -53,6 +57,7 @@ export function prepareTextBatches(text: string, wordMap: Record<string, unknown
         phrase += ' ' + next.text.toLowerCase();
         if (wordMap[phrase]) longest = length;
       }
+      if (words[i].matched) continue;
       if (longest) {
         for (let j = 0; j < longest; j++) words[i + j].matched = true;
         i += longest - 1;
@@ -118,15 +123,18 @@ export class GeminiClient {
   static generateTextWords(inputText: string, progress: (part: number, total: number) => void = () => {},
     onResults: (words: GeneratedWord[]) => void = () => {}, onRetry: (seconds: number) => void = () => {}) {
     return defer(() => {
-      const text = String(inputText ?? '').trim();
-      if (!text) throw new Error('Open a text first.');
+      const text = String(inputText ?? '');
+      if (!text.trim()) throw new Error('Open a text first.');
       const apiKey = readApiKey();
       if (!apiKey) throw new Error('Enter your Gemini API key in Settings to process text.');
       const seen = new Set<string>();
       const normalize = (value: string) => value.toLowerCase().replace(/^(en|ei|et|å)\s+/i, '').replace(/\s+/g, ' ').trim();
-      return from(VocabRepository.lookupWords(text, 4)).pipe(
-        switchMap(lookup => {
-          const batches = prepareTextBatches(text, lookup.wordMap);
+      return from(Promise.all([VocabRepository.lookupWords(text, 4), getWordChoicesForText(hashText(text)), listWords()])).pipe(
+        switchMap(([lookup, choices, words]) => {
+          lookup.cards = { ...lookup.cards, ...Object.fromEntries(words.map(word => [word.sheet + ':' + word.row, asCard(word)])) };
+          const passage = findOccurrences(text, lookup, choices);
+          const matchedOffsets = new Set(passage.tokens.flatMap((token, index) => token.type === 'word' && passage.occurrences[index] ? [token.offset] : []));
+          const batches = prepareTextBatches(text, lookup.wordMap, matchedOffsets);
           return from(batches).pipe(
         concatMap((batch, index) => defer(() => {
             const instruction = batch.type === 'words'
@@ -171,10 +179,8 @@ export class GeminiClient {
               if (seen.has(key)) return false;
               seen.add(key); return true;
             });
-            return defer(() => VocabRepository.lookupWords(unique.map(item => normalize(item.fields[1])), 4)).pipe(
-              map(lookup => unique.filter(item => !lookup.wordMap[normalize(item.fields[1])])),
-              tap(onResults)
-            );
+            onResults(unique);
+            return from([unique]);
           })
         )),
         toArray(),

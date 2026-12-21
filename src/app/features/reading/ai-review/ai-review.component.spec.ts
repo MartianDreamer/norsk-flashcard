@@ -14,7 +14,7 @@ const words = [
 describe('AiReview', () => {
   it('unsubscribes when a pending review is closed', () => {
     const canceled = vi.fn();
-    const app = { data: { generateTextWords: () => new Observable(() => canceled) } };
+    const app = { data: { similar: () => of([]), generateTextWords: () => new Observable(() => canceled) } };
     TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
     const fixture = TestBed.createComponent(AiReview);
     fixture.componentRef.setInput('text', 'Ei bok');
@@ -30,7 +30,7 @@ describe('AiReview', () => {
   it('keeps unsaved suggestions after a partial save failure', () => {
     const add = vi.fn().mockReturnValueOnce(of({ sheet: 'noun', row: 2 }))
       .mockReturnValueOnce(throwError(() => new Error('Storage unavailable')));
-    const app = { data: { generateTextWords: () => of(words), add }, vocabularyRevision: signal(0), activityRevision: signal(0) };
+    const app = { data: { similar: () => of([]), generateTextWords: () => of(words), add }, vocabularyRevision: signal(0), activityRevision: signal(0) };
     TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
     const fixture = TestBed.createComponent(AiReview);
     fixture.componentRef.setInput('text', 'Ei bok');
@@ -58,7 +58,7 @@ describe('AiReview', () => {
       retry = onRetry;
       return pending.asObservable();
     });
-    const app = { data: { generateTextWords, add: () => of({ sheet: 'noun', row: 2 }) },
+    const app = { data: { similar: () => of([]), generateTextWords, add: () => of({ sheet: 'noun', row: 2 }) },
       vocabularyRevision: signal(0), activityRevision: signal(0) };
     TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
     const fixture = TestBed.createComponent(AiReview);
@@ -82,6 +82,41 @@ describe('AiReview', () => {
     expect(element.querySelector('.ai-status')?.textContent).toContain('1 suggestion ready');
     expect(element.querySelector('.ai-add')?.textContent).toContain('Add 1 selected');
     expect(element.textContent).not.toContain('ei bok');
+    fixture.destroy();
+  });
+
+  it('warns about possible duplicates before allowing them to be added', () => {
+    const matches = [{ norsk: 'en bok', english: 'book', reason: 'Same base form' }];
+    const app = { data: { generateTextWords: () => of([words[0]]), similar: () => of(matches) } };
+    TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
+    const fixture = TestBed.createComponent(AiReview);
+    fixture.componentRef.setInput('text', 'Ei bok');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Possible duplicate');
+    expect(element.textContent).toContain('en bok — book');
+    expect(element.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
+    expect(element.querySelector<HTMLButtonElement>('.ai-add')?.disabled).toBe(true);
+    fixture.destroy();
+  });
+
+  it('expands similar cards without changing the selection', () => {
+    const matches = [
+      { norsk: 'en bok', english: 'book', reason: 'Same base form' },
+      { norsk: 'en bokhylle', english: 'bookshelf', reason: 'Shared word' }
+    ];
+    const app = { data: { generateTextWords: () => of([words[0]]), similar: () => of(matches) } };
+    TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
+    const fixture = TestBed.createComponent(AiReview);
+    fixture.componentRef.setInput('text', 'Ei bok');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).not.toContain('en bokhylle');
+    element.querySelector<HTMLButtonElement>('.ai-more-matches')?.click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('en bokhylle');
+    expect(element.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
+    expect(element.querySelector('.ai-more-matches')?.getAttribute('aria-expanded')).toBe('true');
     fixture.destroy();
   });
 
