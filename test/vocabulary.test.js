@@ -5,7 +5,9 @@ import { addWord, readWord, updateWord } from '../src/backend/cards.ts';
 import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
 import { FsrsScheduler } from '../src/backend/scheduler.ts';
 import { bokmalImperatives } from '../src/backend/imperative.ts';
-import { VocabRepository } from '../src/backend/vocabulary.ts';
+import { findDuplicatePairs, VocabRepository } from '../src/backend/vocabulary.ts';
+
+const duplicateWord = (sheet, row, values) => ({ sheet, row, values, state: FsrsScheduler.emptyState() });
 
 test('derives Bokmål imperatives from infinitives and verb phrases', () => {
   assert.deepEqual(bokmalImperatives('å skrive / snakke; å komme'), ['skriv', 'snakk', 'kom']);
@@ -69,22 +71,54 @@ test('uses explicit verb overrides for reading and keeps imperative forms out of
   assert.equal(words[4].imperative, 'tør');
 });
 
-test('finds possible duplicate pairs across the entire deck and updates after deletion', async () => {
+test('finds possible duplicate pairs only within a category and updates after deletion', async () => {
   const { deleteWord } = await import('../src/backend/cards.ts');
   const state = FsrsScheduler.emptyState();
   await restoreData({
     format: 'norsk-flashkort', version: 1, settings: {}, archives: [], texts: [], choices: [],
     words: [
-      { sheet: 'noun', row: 2, values: ['a house', 'et hus'], state },
-      { sheet: 'misc', row: 2, values: ['home', 'HUS'], state },
+      { sheet: 'noun', row: 2, values: ['home', 'et hus'], state },
+      { sheet: 'misc', row: 2, values: ['home', 'et hus'], state },
+      { sheet: 'noun', row: 3, values: ['home', 'et hus'], state },
       { sheet: 'verb', row: 2, values: ['to run', 'å løpe'], state },
-      { sheet: 'verb', row: 3, values: ['to sprint', 'å løpe'], state }
+      { sheet: 'verb', row: 3, values: ['to run', 'å løpe'], state }
     ]
   });
   const pairs = await VocabRepository.duplicatePairs();
-  assert.ok(pairs.some(pair => pair.cards[0].norsk === 'et hus' && pair.cards[1].norsk === 'HUS'));
-  assert.ok(pairs.some(pair => pair.cards.every(card => card.norsk === 'å løpe')));
+  assert.equal(pairs.length, 2);
+  assert.ok(pairs.every(pair => pair.cards[0].sheet === pair.cards[1].sheet));
+  assert.ok(pairs.some(pair => pair.cards.every(card => card.sheet === 'noun')));
+  assert.ok(pairs.some(pair => pair.cards.every(card => card.sheet === 'verb')));
   assert.ok(pairs.every(pair => pair.reason));
-  await deleteWord('misc', 2);
-  assert.ok((await VocabRepository.duplicatePairs()).every(pair => pair.cards.every(card => card.sheet !== 'misc')));
+  await deleteWord('noun', 3);
+  assert.equal((await VocabRepository.duplicatePairs()).length, 1);
+});
+
+test('ignores category-specific leading markers and sorts exact bilingual matches first', () => {
+  const words = [
+    duplicateWord('noun', 2, ['the cat', 'en katt']),
+    duplicateWord('noun', 3, ['the dog', 'et hund']),
+    duplicateWord('noun', 4, ['house', 'en hus']),
+    duplicateWord('noun', 5, ['home', 'et hus']),
+    duplicateWord('noun', 6, ['home', 'et hus']),
+    duplicateWord('noun', 7, ['a suite', 'en suite']),
+    duplicateWord('noun', 8, ['the suite', 'ei suite']),
+    duplicateWord('noun', 9, ['an hour', 'et time']),
+    duplicateWord('noun', 10, ['the hour', 'en time']),
+    duplicateWord('misc', 2, ['home', 'et hus']),
+    duplicateWord('verb', 2, ['to like', 'å like']),
+    duplicateWord('verb', 3, ['to take', 'å take']),
+    duplicateWord('adjective', 2, ['ancient', 'mer interessant']),
+    duplicateWord('adjective', 3, ['tiny', 'mest interessant'])
+  ];
+
+  const pairs = findDuplicatePairs(words);
+  assert.equal(pairs[0].reason, 'Exact English and Norwegian match');
+  assert.deepEqual(pairs[0].cards.map(card => [card.sheet, card.row]), [['noun', 5], ['noun', 6]]);
+  assert.ok(pairs.every(pair => pair.cards[0].sheet === pair.cards[1].sheet));
+  assert.ok(pairs.some(pair => pair.reason === 'Norwegian: Same base form' && pair.cards.some(card => card.row === 7) && pair.cards.some(card => card.row === 8)));
+  assert.ok(pairs.some(pair => pair.reason === 'Norwegian: Same base form' && pair.cards.some(card => card.row === 9) && pair.cards.some(card => card.row === 10)));
+  assert.ok(!pairs.some(pair => pair.cards.some(card => card.row === 2 || card.row === 3) && pair.cards[0].sheet === 'noun'));
+  assert.ok(!pairs.some(pair => pair.cards.every(card => card.sheet === 'verb')));
+  assert.ok(!pairs.some(pair => pair.cards.every(card => card.sheet === 'adjective')));
 });
