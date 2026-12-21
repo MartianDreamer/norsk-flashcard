@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'button[appAddButton]',
@@ -8,8 +8,10 @@ import { Component } from '@angular/core';
          stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
       <path d="M12 5v14M5 12h14"></path>
     </svg>
-    <span>Add</span>
+    @if (!iconOnly()) { <span>Add</span> }
   `,
-  host: { type: 'button', class: 'btn-add-word' }
+  host: { type: 'button', class: 'btn-add-word', '[class.icon-only]': 'iconOnly()' }
 })
-export class AddButton {}
+export class AddButton {
+  readonly iconOnly = input(false);
+}

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, finalize, of, timer, type Subscription } from 'rxjs';
 import { AppState, type WordsFilter } from '../../data/app-state.service';
+import type { DuplicatePair } from '../../../backend/vocabulary';
 import type { Card, VocabularyPage } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
@@ -41,6 +42,10 @@ export class Words {
   readonly query = new FormControl(this.app.wordsView().query, { nonNullable: true });
   readonly page = signal<VocabularyPage>({ items: [], extraPages: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 1 });
   readonly loading = signal(true);
+  readonly reviewingDuplicates = signal(false);
+  readonly duplicates = signal<DuplicatePair[]>([]);
+  readonly duplicatesLoading = signal(false);
+  private duplicateRequest?: Subscription;
   readonly error = signal('');
   readonly direction = signal(0);
   readonly detail = signal<Card | null>(null);
@@ -77,8 +82,29 @@ export class Words {
       this.app.vocabularyRevision();
       const added = this.addWord.added();
       this.cache.clear();
-      untracked(() => this.load(added !== lastAdd && added?.tab === 'words' ? 1 : this.app.wordsView().page));
+      untracked(() => {
+        if (this.reviewingDuplicates()) this.loadDuplicates();
+        this.load(added !== lastAdd && added?.tab === 'words' ? 1 : this.app.wordsView().page);
+      });
       lastAdd = added;
+    });
+  }
+
+  toggleDuplicates(): void {
+    this.reviewingDuplicates.update(value => !value);
+    if (this.reviewingDuplicates()) this.loadDuplicates();
+    else this.duplicateRequest?.unsubscribe();
+  }
+
+  private loadDuplicates(): void {
+    this.duplicateRequest?.unsubscribe();
+    this.duplicatesLoading.set(true);
+    this.error.set('');
+    this.duplicateRequest = this.app.data.duplicates().pipe(
+      takeUntilDestroyed(this.destroy), finalize(() => this.duplicatesLoading.set(false))
+    ).subscribe({
+      next: pairs => this.duplicates.set(pairs),
+      error: error => this.error.set(errorMessage(error, 'Could not check for duplicates.'))
     });
   }
 

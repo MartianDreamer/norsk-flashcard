@@ -26,9 +26,55 @@
               <path d="M16 16h5v5"></path>
             </svg>
           </button>
-          <button appAddButton (click)="addWord.open()" aria-label="Add new word"></button>
+          <button type="button" id="words-duplicates-btn" class="btn-words-duplicates"
+                  [class.is-active]="reviewingDuplicates()" [attr.aria-pressed]="reviewingDuplicates()"
+                  [attr.aria-label]="reviewingDuplicates() ? 'Back to all words' : 'Review possible duplicates'"
+                  [attr.title]="reviewingDuplicates() ? 'Back to all words' : 'Review possible duplicates'"
+                  (click)="toggleDuplicates()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="11" height="14" rx="2"></rect>
+              <rect x="9" y="7" width="11" height="14" rx="2"></rect>
+            </svg>
+          </button>
+          <button appAddButton [iconOnly]="true" (click)="addWord.open()" aria-label="Add new word" title="Add word"></button>
         </div>
 
+        @if (reviewingDuplicates()) {
+          <div class="words-duplicate-intro">Possible matches across all categories. Similar words can have different meanings, so review before deleting.</div>
+          <div [appScroll]="duplicateList">
+            <div class="words-list" #duplicateList>
+              @if (duplicatesLoading()) {
+                <div class="words-empty-state" role="status">Checking for possible duplicates…</div>
+              } @else if (error()) {
+                <div class="words-empty-state" role="alert">{{ error() }}</div>
+              } @else {
+                @for (pair of duplicates(); track pair.cards[0].sheet + ':' + pair.cards[0].row + '-' + pair.cards[1].sheet + ':' + pair.cards[1].row) {
+                  <div class="duplicate-group">
+                    <div class="duplicate-reason">{{ pair.reason }}</div>
+                    @for (word of pair.cards; track word.sheet + ':' + word.row) {
+                      <div class="word-row-card" tabindex="0" role="button" (click)="open(word)" (keydown.enter)="open(word)">
+                        <div class="word-row-main">
+                          <div class="word-row-en">{{ word.english }}</div>
+                          <div class="word-row-no">{{ word.norsk }}</div>
+                          <div class="word-row-meta">
+                            <span class="word-cat-pill" [class]="'badge-' + word.sheet">{{ categories[word.sheet] }}</span>
+                            <span class="word-score-pill" [class]="scoreClass(word.avgScore)">{{ word.avgScore > 0 ? '★ ' + (+word.avgScore).toFixed(1) : 'New' }}</span>
+                          </div>
+                        </div>
+                        <div class="word-row-actions">
+                          <button type="button" class="btn-word-edit card-action" [attr.aria-label]="'Edit ' + word.norsk" (click)="edit(word, $event)" (keydown.enter)="$event.stopPropagation()">✎</button>
+                          <button type="button" class="btn-word-delete card-action" [attr.aria-label]="'Delete ' + word.norsk" (click)="delete(word, $event)" (keydown.enter)="$event.stopPropagation()">✕</button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @empty {
+                  <div class="words-empty-state">No possible duplicates found.</div>
+                }
+              }
+            </div>
+          </div>
+        } @else {
         <div id="words-filter-bar" class="words-filter-bar" role="tablist" aria-label="Filter by category">
           @for (filter of filters; track filter.id) {
             <button type="button" class="words-filter-pill" [class]="category() === filter.id ? 'filter-chip-' + filter.id : ''"
@@ -122,6 +168,7 @@
             </svg>
           </button>
         </div>
+        }
       </div>
 
       <!-- Full-height word detail overlay -->

@@ -68,3 +68,23 @@ test('uses explicit verb overrides for reading and keeps imperative forms out of
   assert.equal(Object.hasOwn(words[3], 'imperative'), false);
   assert.equal(words[4].imperative, 'tør');
 });
+
+test('finds possible duplicate pairs across the entire deck and updates after deletion', async () => {
+  const { deleteWord } = await import('../src/backend/cards.ts');
+  const state = FsrsScheduler.emptyState();
+  await restoreData({
+    format: 'norsk-flashkort', version: 1, settings: {}, archives: [], texts: [], choices: [],
+    words: [
+      { sheet: 'noun', row: 2, values: ['a house', 'et hus'], state },
+      { sheet: 'misc', row: 2, values: ['home', 'HUS'], state },
+      { sheet: 'verb', row: 2, values: ['to run', 'å løpe'], state },
+      { sheet: 'verb', row: 3, values: ['to sprint', 'å løpe'], state }
+    ]
+  });
+  const pairs = await VocabRepository.duplicatePairs();
+  assert.ok(pairs.some(pair => pair.cards[0].norsk === 'et hus' && pair.cards[1].norsk === 'HUS'));
+  assert.ok(pairs.some(pair => pair.cards.every(card => card.norsk === 'å løpe')));
+  assert.ok(pairs.every(pair => pair.reason));
+  await deleteWord('misc', 2);
+  assert.ok((await VocabRepository.duplicatePairs()).every(pair => pair.cards.every(card => card.sheet !== 'misc')));
+});

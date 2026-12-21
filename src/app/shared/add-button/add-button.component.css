@@ -18,3 +18,4 @@
 }
 :host(:hover) { filter: brightness(1.05); }
 :host(:active) { transform: scale(0.95); }
+:host(.icon-only) { width: 42px; padding: 0; justify-content: center; gap: 0; }

@@ -1,7 +1,7 @@
 import { isCategory } from './config.ts';
 import { asCard, listWords, wordId } from './cards.ts';
 import { bokmalImperatives, imperativeColumn } from './imperative.ts';
-import type { Language, ReadingLookup, VocabularyPage, Word } from './models.ts';
+import type { Card, Language, ReadingLookup, VocabularyPage, Word } from './models.ts';
 
 interface MatchOptions {
   maxPhraseLen?: number;
@@ -143,7 +143,36 @@ export class SimilarityMatcher {
   }
 }
 
+export interface DuplicatePair {
+  cards: [Card, Card];
+  reason: string;
+}
+
+export function findDuplicatePairs(words: Word[]): DuplicatePair[] {
+  const pairs: DuplicatePair[] = [];
+  const now = Date.now();
+  for (let i = 0; i < words.length; i++) {
+    for (let j = i + 1; j < words.length; j++) {
+      const a = words[i];
+      const b = words[j];
+      const reasons = [0, 1].map(index => {
+        const raw = a.values[index] ?? '';
+        return SimilarityMatcher.getReason(raw, SimilarityMatcher.normalize(raw), b.values[index] ?? '');
+      });
+      if (reasons[0] || reasons[1]) {
+        const reason = reasons[1] ? `Norwegian: ${reasons[1]}` : `English: ${reasons[0]}`;
+        pairs.push({ cards: [asCard(a, now), asCard(b, now)], reason });
+      }
+    }
+  }
+  return pairs;
+}
+
 export class VocabRepository {
+  static async duplicatePairs(): Promise<DuplicatePair[]> {
+    return findDuplicatePairs(await listWords());
+  }
+
   static async getWordsPage(params: { category?: string; query?: string; pageSize?: number; pageCount?: number; page?: number } = {}): Promise<VocabularyPage> {
     const category = String(params?.category || 'all').trim().toLowerCase();
     const query = String(params?.query || '').trim().toLowerCase();

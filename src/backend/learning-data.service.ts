@@ -26,6 +26,8 @@ export class LearningData {
     return defer(() => VocabRepository.getWordsPage({ category, query, page, pageCount }));
   }
 
+  duplicates() { return defer(() => VocabRepository.duplicatePairs()); }
+
   add(category: Category, values: string[], imperative: string): Observable<{ sheet: Category; row: number }> {
     return defer(() => addWord(category, values, { imperative }));
   }
