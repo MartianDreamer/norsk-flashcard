@@ -24,7 +24,7 @@ export class AppState {
   readonly wordsView = signal<{ query: string; category: WordsFilter; page: number }>({
     query: '', category: 'all', page: 1
   });
-  readonly sheet = signal<'add' | 'reader' | 'word' | 'reading-card' | 'editor' | null>(null);
+  readonly sheet = signal<'add' | 'reader' | 'word' | 'reading-card' | 'editor' | 'ai-review' | null>(null);
   readonly status = signal<Partial<Record<Tab, { state: string; message: string }>>>({});
   readonly initial = this.data.initial().pipe(
     tap(result => this.settings.set(result.settings)),

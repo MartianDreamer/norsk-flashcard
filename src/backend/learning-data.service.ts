@@ -44,6 +44,9 @@ export class LearningData {
     return defer(() => texts.saveText(item));
   }
 
+  updateTextProgress(id: string, text: string, matchedWords: number, uniqueWords: number) {
+    return defer(() => texts.updateTextProgress(id, text, matchedWords, uniqueWords));
+  }
   touchText(item: Pick<SavedText, 'id' | 'text' | 'matchedWords' | 'uniqueWords'>) { return defer(() => texts.touchTextVisit(item)); }
   saveReadingPosition(id: string, text: string, position: number) { return defer(() => texts.saveReadingPosition(id, text, position)); }
   deleteText(id: string) { return defer(() => texts.deleteText(id)); }
@@ -63,5 +66,8 @@ export class LearningData {
   deleteArchive(name: string): Observable<{ summary: Progress }> { return defer(() => study.deleteProgressArchive(name)); }
   geminiStatus() { return defer(() => GeminiClient.getApiKeyStatus()); }
   rotateGeminiKey(key: string) { return defer(() => GeminiClient.rotateApiKey(key)); }
+  generateTextWords(text: string, progress: (part: number, total: number) => void) {
+    return defer(() => GeminiClient.generateTextWords(text, progress));
+  }
   generateWord(word: string) { return defer(() => GeminiClient.generateWord(word)); }
 }

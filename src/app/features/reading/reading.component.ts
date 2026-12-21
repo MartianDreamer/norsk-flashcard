@@ -18,6 +18,7 @@ import { PassageText, type PassageSelection } from './passage-text/passage-text.
 import { ReadingPages } from './reading-pages';
 import { TextEditor } from './text-editor/text-editor.component';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
+import { AiReview } from './ai-review/ai-review.component';
 
 @Component({
   styleUrls: [
@@ -30,7 +31,7 @@ import { WordActions, type WordAction } from './word-actions/word-actions.compon
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe, AiReview],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)', '(window:resize)': 'pageChanged()' }
 })
@@ -55,6 +56,7 @@ export class Reading {
   readonly maxPhrase = computed(() => Number(this.app.settings().readMaxPhraseLen));
   readonly norwegian = computed(() => this.lookup().language !== 'english');
   readonly editing = signal<{ item?: SavedText } | null>(null);
+  readonly aiReview = signal<SavedText | null>(null);
   readonly changedId = signal('');
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
@@ -91,6 +93,7 @@ export class Reading {
   private readonly menu = viewChild(WordActions);
   private readonly editor = viewChild(TextEditor);
   private readonly readerTitle = viewChild<ElementRef<HTMLElement>>('readerTitle');
+  private aiReturnFocus?: HTMLElement;
   private readonly addButton = viewChild('addButton', { read: ElementRef<HTMLButtonElement> });
   private returnFocus?: HTMLElement;
   private lookupRequest?: Subscription;
@@ -188,6 +191,37 @@ export class Reading {
       const target = this.returnFocus?.isConnected ? this.returnFocus : this.addButton()?.nativeElement;
       target?.focus({ preventScroll: true });
     }, { injector: this.injector });
+  }
+
+  openAiReview(item: SavedText, event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) this.aiReturnFocus = event.currentTarget;
+    this.feedback.clear();
+    this.aiReview.set(item);
+    this.app.sheet.set('ai-review');
+  }
+
+  closeAiReview(): void {
+    this.aiReview.set(null);
+    this.app.sheet.set(null);
+    afterNextRender(() => {
+      const target = this.aiReturnFocus?.isConnected ? this.aiReturnFocus : this.addButton()?.nativeElement;
+      target?.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+
+  refreshAiTextProgress(item: SavedText): void {
+    this.app.data.lookup(item.text, this.maxPhrase()).pipe(
+      switchMap(lookup => {
+        const { matchedWords, uniqueWords } = findOccurrences(item.text, lookup);
+        return this.app.data.updateTextProgress(item.id, item.text, matchedWords, uniqueWords);
+      }), takeUntilDestroyed(this.destroy)
+    ).subscribe({
+      next: result => {
+        const current = this.items().find(saved => saved.id === item.id && saved.text === item.text);
+        if (result.ok && current) this.upsert({ ...current, matchedWords: result.matchedWords, uniqueWords: result.uniqueWords });
+      },
+      error: () => this.notify('Words added, but text progress could not be updated.', 'err')
+    });
   }
 
   savePosition(item: SavedText, position: number): void {
@@ -399,7 +433,7 @@ export class Reading {
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
+    if (event.defaultPrevented || this.aiReview() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
       else if (this.picker()) this.picker.set(false);

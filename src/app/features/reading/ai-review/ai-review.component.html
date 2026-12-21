@@ -1,0 +1,30 @@
+<div #dialog tabindex="-1" class="ai-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-review-title" (keydown)="key($event)">
+  <div class="ai-dialog">
+    <header class="ai-heading">
+      <div><div class="ai-eyebrow">✦ AI VOCABULARY</div><h2 id="ai-review-title">Review new words</h2></div>
+      <button appCloseButton aria-label="Close" [disabled]="saving()" (click)="close()"></button>
+    </header>
+    <p class="ai-description">Review the suggestions from your text. Select the words you want to add to your deck.</p>
+    <div class="ai-status" role="status">{{ status() }}</div>
+    @if (items().length) {
+      <div class="ai-tabs" role="tablist" aria-label="Word categories">
+        @for (category of categories; track category.id) {
+          <button type="button" role="tab" [id]="'ai-tab-' + category.id" [attr.aria-controls]="'ai-panel-' + category.id"
+                  [attr.aria-selected]="active() === category.id" [attr.tabindex]="active() === category.id ? 0 : -1"
+                  (click)="active.set(category.id)">{{ category.label }} <span>{{ count(category.id) }}</span></button>
+        }
+      </div>
+      <div class="ai-list" role="tabpanel" [id]="'ai-panel-' + active()" [attr.aria-labelledby]="'ai-tab-' + active()">
+        @for (item of current(); track item.id) {
+          <label class="ai-item"><input type="checkbox" [checked]="item.selected" [disabled]="busy()" (change)="select(item.id, $any($event.target).checked)">
+            <span class="ai-item-body"><strong>{{ item.fields[1] }}</strong><span>{{ item.fields[0] }}</span><small>{{ detail(item) }}</small></span>
+          </label>
+        } @empty { <p class="ai-empty">No suggestions in this category.</p> }
+      </div>
+    }
+    <footer class="ai-footer">
+      <button type="button" class="ai-select" [disabled]="busy() || !items().length" (click)="toggleAll()">{{ selected() === items().length && selected() ? 'Deselect all' : 'Select all' }}</button>
+      <button type="button" class="btn-primary ai-add" [disabled]="busy() || !selected()" (click)="add()">Add {{ selected() }} selected</button>
+    </footer>
+  </div>
+</div>
