@@ -2,7 +2,7 @@
   <div class="ai-dialog">
     <header class="ai-heading">
       <div><div class="ai-eyebrow">✦ AI VOCABULARY</div><h2 id="ai-review-title">Review new words</h2></div>
-      <button appCloseButton aria-label="Close" [disabled]="busy()" (click)="close()"></button>
+      <button appCloseButton aria-label="Close" [disabled]="saving()" (click)="close()"></button>
     </header>
     <p class="ai-description">Review the suggestions from your text. Select the words you want to add to your deck.</p>
     <div class="ai-status" role="status">{{ status() }}</div>
