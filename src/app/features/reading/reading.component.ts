@@ -390,7 +390,7 @@ export class Reading {
       }
       this.linkIndex = selection.start;
       this.linkWord.set(range.text);
-      this.linkQuery.set('');
+      this.linkQuery.set(range.text);
       this.linkPicker.set(true);
     } else if (action === 'speak' || action === 'speak-selection') {
       this.notify(action === 'speak' ? 'Reading sentence…' : 'Reading selection…', 'info', 1800);

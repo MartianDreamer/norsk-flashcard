@@ -8,7 +8,10 @@ test('links a word to a card and restores it after reload', async ({ page }) => 
   const word = page.locator('.read-word').filter({ hasText: /^bor$/ });
   await word.click({ button: 'right' });
   await page.getByRole('button', { name: 'Link word' }).click();
-  await page.getByRole('searchbox', { name: 'Search existing words' }).fill('city');
+  const search = page.getByRole('searchbox', { name: 'Search existing words' });
+  await expect(search).toHaveValue('bor');
+  await expect(page.getByText('No words found. Try a different search.')).toBeVisible();
+  await search.fill('city');
   await expect(page.getByRole('button', { name: /en by.*city/ })).toBeVisible();
   await page.getByRole('button', { name: /en by.*city/ }).click();
   await expect(word).toHaveClass(/is-matched/);
