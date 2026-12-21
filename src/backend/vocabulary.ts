@@ -152,12 +152,22 @@ export interface DuplicatePair {
   reason: string;
 }
 
-function duplicateForm(value: unknown, category: Category): string {
-  const marker = category === 'noun' ? /^(?:a|an|the|en|ei|et)\s+/iu
-    : category === 'verb' ? /^(?:å|to)\s+/iu
+type DuplicateField = 'english' | 'norsk';
+
+function duplicateMarker(value: unknown, category: Category, field: DuplicateField): string | null {
+  const marker = category === 'noun' && field === 'english' ? /^(a|an|the)\s+/iu
+    : category === 'noun' && field === 'norsk' ? /^(en|ei|et)\s+/iu
+    : category === 'verb' && field === 'english' ? /^(to)\s+/iu
+    : category === 'verb' && field === 'norsk' ? /^(å)\s+/iu
+    : category === 'adjective' && field === 'norsk' ? /^(mer|mest)\s+/iu
     : null;
+  return marker?.exec(String(value ?? '').normalize('NFC').trim())?.[1]?.toLowerCase() ?? null;
+}
+
+function duplicateForm(value: unknown, category: Category, field: DuplicateField): string {
   const raw = String(value ?? '').normalize('NFC').trim();
-  const withoutMarker = marker ? raw.replace(marker, '') : raw;
+  const leadingMarker = duplicateMarker(raw, category, field);
+  const withoutMarker = leadingMarker ? raw.replace(/^\S+\s+/u, '') : raw;
   return withoutMarker.toLowerCase().replace(/[^a-z0-9æøåäöü\s]/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -165,14 +175,18 @@ function duplicateFullForm(value: unknown): string {
   return String(value ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function duplicateReason(a: unknown, b: unknown, category: Category): string | null {
+function duplicateReason(a: unknown, b: unknown, category: Category, field: DuplicateField): string | null {
   const fullA = duplicateFullForm(a);
   const fullB = duplicateFullForm(b);
   if (!fullA || !fullB) return null;
   if (fullA === fullB) return 'Exact match';
 
-  const formA = duplicateForm(a, category);
-  const formB = duplicateForm(b, category);
+  const markerA = duplicateMarker(a, category, field);
+  const markerB = duplicateMarker(b, category, field);
+  if (category === 'adjective' && field === 'norsk' && markerA && markerB && markerA !== markerB) return null;
+
+  const formA = duplicateForm(a, category, field);
+  const formB = duplicateForm(b, category, field);
   if (!formA || !formB) return null;
   return SimilarityMatcher.getReasonWithForms(String(a ?? ''), formA, String(b ?? ''), formB);
 }
@@ -186,7 +200,7 @@ export function findDuplicatePairs(words: Word[]): DuplicatePair[] {
       const b = words[j];
       if (a.sheet !== b.sheet) continue;
 
-      const reasons = [0, 1].map(index => duplicateReason(a.values[index], b.values[index], a.sheet));
+      const reasons = [0, 1].map(index => duplicateReason(a.values[index], b.values[index], a.sheet, index === 0 ? 'english' : 'norsk'));
       if (reasons[0] || reasons[1]) {
         const englishA = duplicateFullForm(a.values[0]);
         const englishB = duplicateFullForm(b.values[0]);
