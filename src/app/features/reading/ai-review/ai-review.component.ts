@@ -27,9 +27,12 @@ export class AiReview implements OnInit {
   ];
   protected readonly active = signal<Category>('noun');
   protected readonly items = signal<Suggestion[]>([]);
-  protected readonly busy = signal(true);
+  protected readonly processing = signal(true);
   protected readonly saving = signal(false);
   protected readonly status = signal('Reading your text with Gemini…');
+  protected readonly saveStatus = signal('');
+  private readonly seen = new Set<string>();
+  private nextId = 0;
   protected readonly selected = computed(() => this.items().filter(item => item.selected).length);
   protected readonly current = computed(() => this.items().filter(item => item.category === this.active()));
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
@@ -39,14 +42,30 @@ export class AiReview implements OnInit {
   ngOnInit(): void {
     this.app.data.generateTextWords(this.text(), (part, total) => {
       this.status.set(`Reading your text with Gemini… ${part} of ${total}`);
-    }).pipe(takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false))).subscribe({
+    }, words => this.appendWords(words), seconds => {
+      this.status.set(`AI request failed. Retrying in ${seconds}s…`);
+    }).pipe(takeUntilDestroyed(this.destroy), finalize(() => this.processing.set(false))).subscribe({
       next: words => {
-        this.items.set(words.map((word, id) => ({ ...word, id, selected: true })));
-        if (words.length) this.active.set(words[0].category);
-        this.status.set(words.length ? `${words.length} suggestions ready to review` : 'No new words found.');
+        this.appendWords(words);
+        const remaining = this.items().length;
+        this.status.set(remaining ? `Analysis complete · ${remaining} ${remaining === 1 ? 'suggestion' : 'suggestions'} ready to review` :
+          words.length ? 'Analysis complete. No remaining suggestions.' : 'No new words found.');
       },
       error: error => this.status.set(errorMessage(error, 'Could not process this text.'))
     });
+  }
+
+  private appendWords(words: GeneratedWord[]): void {
+    const added = words.filter(word => {
+      const normalized = word.fields[1].toLowerCase().replace(/^(en|ei|et|å)\s+/i, '').replace(/\s+/g, ' ').trim();
+      const key = `${word.category}:${normalized}`;
+      if (this.seen.has(key)) return false;
+      this.seen.add(key);
+      return true;
+    });
+    if (!added.length) return;
+    if (!this.items().length && this.nextId === 0) this.active.set(added[0].category);
+    this.items.update(items => [...items, ...added.map(word => ({ ...word, id: this.nextId++, selected: true }))]);
   }
 
   protected detail(item: Suggestion): string { return item.fields.slice(2).filter(Boolean).join(' · '); }
@@ -72,14 +91,14 @@ export class AiReview implements OnInit {
     target.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
   protected add(): void {
-    if (this.busy() || !this.selected()) return;
+    if (this.saving() || !this.selected()) return;
     const selected = this.items().filter(item => item.selected);
-    this.busy.set(true);
     this.saving.set(true);
+    this.saveStatus.set('');
     let saved = 0;
     from(selected).pipe(
       concatMap(word => defer(() => {
-        this.status.set(`Adding words… ${saved + 1} of ${selected.length}`);
+        this.saveStatus.set(`Adding words… ${saved + 1} of ${selected.length}`);
         return this.app.data.add(word.category, word.fields, word.imperative ?? '');
       }).pipe(tap(() => {
         this.items.update(items => items.filter(item => item.id !== word.id));
@@ -93,11 +112,10 @@ export class AiReview implements OnInit {
           this.saved.emit();
         }
         this.saving.set(false);
-        this.busy.set(false);
       })
     ).subscribe({
-      complete: () => this.status.set(`Added ${saved} ${saved === 1 ? 'word' : 'words'} to your deck.`),
-      error: error => this.status.set(`Added ${saved} words. ${errorMessage(error, 'Could not save the remaining words.')}`)
+      complete: () => this.saveStatus.set(`Added ${saved} ${saved === 1 ? 'word' : 'words'} to your deck.`),
+      error: error => this.saveStatus.set(`Added ${saved} words. ${errorMessage(error, 'Could not save the remaining words.')}`)
     });
   }
 }

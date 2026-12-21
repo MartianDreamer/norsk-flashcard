@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import type { GeneratedWord } from '../../../../backend/gemini';
 import { describe, expect, it, vi } from 'vitest';
 import { AppState } from '../../../data/app-state.service';
 import { AiReview } from './ai-review.component';
@@ -40,11 +41,48 @@ describe('AiReview', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(add).toHaveBeenCalledTimes(2);
-    expect(element.querySelector('.ai-status')?.textContent).toContain('Added 1 words. Storage unavailable');
+    expect(element.querySelector('.ai-save-status')?.textContent).toContain('Added 1 words. Storage unavailable');
     expect(element.querySelector('.ai-add')?.textContent).toContain('Add 1 selected');
     expect(saved).toHaveBeenCalledOnce();
     expect(app.vocabularyRevision()).toBe(1);
     expect(app.activityRevision()).toBe(1);
     fixture.destroy();
   });
+
+  it('keeps partial results selectable during a retry and does not restore saved items', () => {
+    const pending = new Subject<GeneratedWord[]>();
+    let deliver: (results: GeneratedWord[]) => void = () => {};
+    let retry: (seconds: number) => void = () => {};
+    const generateTextWords = vi.fn((_text: string, _progress: unknown, results: typeof deliver, onRetry: typeof retry) => {
+      deliver = results;
+      retry = onRetry;
+      return pending.asObservable();
+    });
+    const app = { data: { generateTextWords, add: () => of({ sheet: 'noun', row: 2 }) },
+      vocabularyRevision: signal(0), activityRevision: signal(0) };
+    TestBed.configureTestingModule({ providers: [{ provide: AppState, useValue: app }] });
+    const fixture = TestBed.createComponent(AiReview);
+    fixture.componentRef.setInput('text', 'Ei bok');
+    fixture.detectChanges();
+    deliver([words[0]]);
+    retry(30);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.ai-status')?.textContent).toContain('Retrying in 30s');
+    expect(element.querySelector('.ai-spinner')).not.toBeNull();
+    expect(element.querySelector<HTMLInputElement>('input[type="checkbox"]')?.disabled).toBe(false);
+    element.querySelector<HTMLButtonElement>('.ai-add')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.ai-save-status')?.textContent).toContain('Added 1 word');
+    expect(element.querySelector('.ai-status')?.textContent).toContain('Retrying in 30s');
+    deliver([words[1]]);
+    pending.next(words);
+    pending.complete();
+    fixture.detectChanges();
+    expect(element.querySelector('.ai-status')?.textContent).toContain('1 suggestion ready');
+    expect(element.querySelector('.ai-add')?.textContent).toContain('Add 1 selected');
+    expect(element.textContent).not.toContain('ei bok');
+    fixture.destroy();
+  });
+
 });
