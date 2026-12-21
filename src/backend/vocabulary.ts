@@ -148,24 +148,62 @@ export interface DuplicatePair {
   reason: string;
 }
 
+const duplicateIgnoredWords = new Set(['a', 'an', 'the', 'en', 'ei', 'et', 'å']);
+
+function duplicateForm(value: unknown): string {
+  return SimilarityMatcher.normalize(value)
+    .split(' ')
+    .filter(token => !duplicateIgnoredWords.has(token))
+    .join(' ');
+}
+
+function duplicateFullForm(value: unknown): string {
+  return String(value ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function duplicateReason(a: unknown, b: unknown): string | null {
+  const fullA = duplicateFullForm(a);
+  const fullB = duplicateFullForm(b);
+  if (!fullA || !fullB) return null;
+  if (fullA === fullB) return 'Exact match';
+
+  const formA = duplicateForm(a);
+  const formB = duplicateForm(b);
+  if (!formA || !formB) return null;
+  if (formA === formB) return 'Same base form';
+  return SimilarityMatcher.getReason(formA, formA, formB);
+}
+
 export function findDuplicatePairs(words: Word[]): DuplicatePair[] {
-  const pairs: DuplicatePair[] = [];
+  const pairs: { pair: DuplicatePair; priority: number }[] = [];
   const now = Date.now();
   for (let i = 0; i < words.length; i++) {
     for (let j = i + 1; j < words.length; j++) {
       const a = words[i];
       const b = words[j];
-      const reasons = [0, 1].map(index => {
-        const raw = a.values[index] ?? '';
-        return SimilarityMatcher.getReason(raw, SimilarityMatcher.normalize(raw), b.values[index] ?? '');
-      });
+      if (a.sheet !== b.sheet) continue;
+
+      const reasons = [0, 1].map(index => duplicateReason(a.values[index], b.values[index]));
       if (reasons[0] || reasons[1]) {
-        const reason = reasons[1] ? `Norwegian: ${reasons[1]}` : `English: ${reasons[0]}`;
-        pairs.push({ cards: [asCard(a, now), asCard(b, now)], reason });
+        const englishA = duplicateFullForm(a.values[0]);
+        const englishB = duplicateFullForm(b.values[0]);
+        const norwegianA = duplicateFullForm(a.values[1]);
+        const norwegianB = duplicateFullForm(b.values[1]);
+        const sameEnglish = !!englishA && englishA === englishB;
+        const sameNorwegian = !!norwegianA && norwegianA === norwegianB;
+        const priority = sameEnglish && sameNorwegian ? 0
+          : sameEnglish || sameNorwegian ? 1
+          : reasons.includes('Same base form') ? 2
+          : 3;
+        const reason = priority === 0 ? 'Exact English and Norwegian match'
+          : sameNorwegian ? 'Norwegian: Exact match'
+          : sameEnglish ? 'English: Exact match'
+          : reasons[1] ? `Norwegian: ${reasons[1]}` : `English: ${reasons[0]}`;
+        pairs.push({ pair: { cards: [asCard(a, now), asCard(b, now)], reason }, priority });
       }
     }
   }
-  return pairs;
+  return pairs.sort((a, b) => a.priority - b.priority).map(({ pair }) => pair);
 }
 
 export class VocabRepository {
