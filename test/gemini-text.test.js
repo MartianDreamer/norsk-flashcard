@@ -5,6 +5,28 @@ import { firstValueFrom } from 'rxjs';
 import { addWord } from '../src/backend/cards.ts';
 import { GeminiClient, prepareTextBatches } from '../src/backend/gemini.ts';
 
+test('Gemini translates with the saved key and requests translation only', async () => {
+  const oldFetch = globalThis.fetch;
+  const oldLocalStorage = globalThis.localStorage;
+  let request;
+  globalThis.localStorage = { getItem: () => 'test-key' };
+  globalThis.fetch = async (_url, options) => {
+    request = options;
+    return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ translation: 'I live in a city.' }) }] } }] }) };
+  };
+  try {
+    const result = await GeminiClient.translate('Jeg bor i en by.', 'norsk', new AbortController().signal);
+    assert.equal(result, 'I live in a city.');
+    assert.equal(request.headers['x-goog-api-key'], 'test-key');
+    const prompt = JSON.parse(request.body).contents[0].parts[0].text;
+    assert.match(prompt, /Norwegian Bokmål text into English/);
+    assert.match(prompt, /Jeg bor i en by\./);
+  } finally {
+    globalThis.fetch = oldFetch;
+    globalThis.localStorage = oldLocalStorage;
+  }
+});
+
 test('text analysis sends only matching vocabulary and deduplicates results', async () => {
   await addWord('verb', ['to read', 'å lese', 'leser', 'leste', 'har lest', 'IPA', 'Eg les.\nI read.']);
   await addWord('misc', ['perhaps', 'kanskje', 'adverb', 'Kanskje i morgon.\nMaybe tomorrow.', 'IPA', 'Some note']);

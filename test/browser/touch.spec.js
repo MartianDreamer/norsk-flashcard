@@ -43,15 +43,21 @@ test('opens the match chooser from a held word', async ({ page, context }) => {
 
 test('translates a held reading word', async ({ page, context }) => {
   await seed(page);
+  await page.evaluate(() => localStorage.setItem('norsk_flashkort_gemini_key', 'test-key'));
   await page.route('https://translate.googleapis.com/translate_a/single**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[['I', 'Jeg']]]) }));
+  await page.route('https://generativelanguage.googleapis.com/**', route =>
+    route.fulfill({ json: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ translation: 'Me' }) }] } }] } }));
   await page.getByRole('tab', { name: 'Read' }).tap();
   await page.getByRole('button', { name: 'Read Eksempel' }).tap();
   const point = await center(page.locator('.read-word[data-word="Jeg"]'));
   const touch = await context.newCDPSession(page);
   await drag(touch, point, point, 275);
   await page.getByRole('button', { name: 'Translate', exact: true }).tap();
-  await expect(page.getByRole('dialog', { name: 'Translation' }).locator('.read-translation-result')).toHaveText('I');
+  const dialog = page.getByRole('dialog', { name: 'Translation' });
+  await expect(dialog.locator('.read-translation-result')).toHaveText('I');
+  await dialog.getByRole('button', { name: 'Ask AI' }).tap();
+  await expect(dialog.locator('.read-translation-ai-result')).toHaveText('Me');
 });
 
 test('links a selected phrase to a card and restores it after reload', async ({ page, context }) => {

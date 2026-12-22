@@ -700,10 +700,26 @@
 .read-translation-result { font-weight: 700; }
 .read-translation-message { margin: 0; color: #64748b; font-size: 14px; }
 .read-translation-link { display: inline-block; margin-top: 8px; color: #2563eb; font-size: 13px; font-weight: 700; }
+.read-translation-ai-btn {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.read-translation-ai-btn:disabled { opacity: 0.6; cursor: wait; }
+.read-translation-ai-btn svg { flex-shrink: 0; }
 :host-context([data-theme="dark"]) .read-translation-label,
 :host-context([data-theme="dark"]) .read-translation-message { color: #94a3b8; }
 :host-context([data-theme="dark"]) .read-translation-text { color: #f8fafc; }
 :host-context([data-theme="dark"]) .read-translation-link { color: #93c5fd; }
+:host-context([data-theme="dark"]) .read-translation-ai-btn {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: #6366f1;
+  color: #c7d2fe;
+}
 
 @media (min-width: 768px) {
   .read-saved-list {

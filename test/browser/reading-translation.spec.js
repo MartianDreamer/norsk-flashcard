@@ -48,3 +48,29 @@ test('translates a selection across sentences', async ({ page }, testInfo) => {
   const dialog = page.getByRole('dialog', { name: 'Translation' });
   await expect(dialog.locator('.read-translation-result')).toHaveText('I live in a city. Today the sun shines.');
 });
+
+test('asks Gemini for another translation inside the dialog', async ({ page }) => {
+  await seed(page);
+  await page.evaluate(() => localStorage.setItem('norsk_flashkort_gemini_key', 'test-key'));
+  let prompt = '';
+  await page.route('https://translate.googleapis.com/translate_a/single**', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[['I', 'Jeg']]]) }));
+  await page.route('https://generativelanguage.googleapis.com/**', route => {
+    prompt = route.request().postDataJSON().contents[0].parts[0].text;
+    return route.fulfill({ json: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ translation: 'Me' }) }] } }] } });
+  });
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await page.locator('.read-word[data-word="Jeg"]').click({ button: 'right' });
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Translation' });
+  await expect(dialog.locator('.read-translation-result')).toHaveText('I');
+  await dialog.getByRole('button', { name: 'Ask AI' }).click();
+  await expect(dialog.locator('.read-translation-ai-result')).toHaveText('Me');
+  expect(prompt).toContain('Norwegian Bokmål text into English');
+  expect(prompt).toContain('TEXT:\nJeg');
+  await page.evaluate(() => localStorage.removeItem('norsk_flashkort_gemini_key'));
+  await dialog.getByRole('button', { name: 'Ask AI' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Enter your Gemini API key in Settings to translate with AI.');
+  await expect(dialog.locator('.read-translation-text').filter({ hasText: 'I' })).toBeVisible();
+});

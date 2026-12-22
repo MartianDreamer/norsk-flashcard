@@ -7,7 +7,7 @@ import * as texts from './reading.ts';
 import { SettingsStore } from './settings.ts';
 import * as study from './study.ts';
 import { SimilarityMatcher, VocabRepository } from './vocabulary.ts';
-import type { Card, Category, Progress, ReadingLookup, Review, SavedText, Settings, VocabularyPage } from './models.ts';
+import type { Card, Category, Language, Progress, ReadingLookup, Review, SavedText, Settings, VocabularyPage } from './models.ts';
 
 @Injectable({ providedIn: 'root' })
 export class LearningData {
@@ -75,4 +75,7 @@ export class LearningData {
     return defer(() => GeminiClient.generateTextWords(text, progress, onResults, onRetry));
   }
   generateWord(word: string) { return defer(() => GeminiClient.generateWord(word)); }
+  translateWithGemini(text: string, language: Language, signal: AbortSignal) {
+    return defer(() => GeminiClient.translate(text, language, signal));
+  }
 }

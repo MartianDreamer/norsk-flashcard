@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
+import { finalize, firstValueFrom, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
 import { defaultTitle } from '../../../backend/reading.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
@@ -66,9 +66,12 @@ export class Reading {
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
   readonly linkPicker = signal(false);
-  readonly translation = signal<{ source: string; target: string; result: string; loading: boolean; error: boolean; url: string } | null>(null);
+  readonly translation = signal<{ source: string; language: Language; target: string; result: string; loading: boolean; error: boolean;
+    aiResult: string; aiLoading: boolean; aiError: string; url: string } | null>(null);
   private translationAbort?: AbortController;
   private translationTimeout?: ReturnType<typeof setTimeout>;
+  private translationAiAbort?: AbortController;
+  private translationAiTimeout?: ReturnType<typeof setTimeout>;
   private translationSeq = 0;
   readonly linkQuery = signal('');
   readonly linkWord = signal('');
@@ -476,7 +479,8 @@ export class Reading {
     this.closeTranslation();
     const { source, target, label } = translationLanguages(language);
     const params = new URLSearchParams({ sl: source, tl: target, text, op: 'translate' });
-    this.translation.set({ source: text, target: label, result: '', loading: true, error: false,
+    this.translation.set({ source: text, language, target: label, result: '', loading: true, error: false,
+      aiResult: '', aiLoading: false, aiError: '',
       url: `https://translate.google.com/?${params}` });
     const controller = new AbortController();
     this.translationAbort = controller;
@@ -495,12 +499,38 @@ export class Reading {
     });
   }
 
+  askAiTranslation(): void {
+    const translation = this.translation();
+    if (!translation || translation.aiLoading) return;
+    const controller = new AbortController();
+    this.translationAiAbort = controller;
+    const seq = this.translationSeq;
+    this.translation.update(current => current ? { ...current, aiResult: '', aiError: '', aiLoading: true } : null);
+    this.translationAiTimeout = setTimeout(() => controller.abort(), 30000);
+    firstValueFrom(this.app.data.translateWithGemini(translation.source, translation.language, controller.signal)).then(result => {
+      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, aiResult: result, aiLoading: false } : null);
+    }).catch(error => {
+      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, aiLoading: false,
+        aiError: controller.signal.aborted ? 'AI translation timed out.' : errorMessage(error, 'AI translation unavailable.') } : null);
+    }).finally(() => {
+      if (seq === this.translationSeq) {
+        clearTimeout(this.translationAiTimeout);
+        this.translationAiTimeout = undefined;
+        this.translationAiAbort = undefined;
+      }
+    });
+  }
+
   closeTranslation(): void {
     this.translationSeq++;
     this.translationAbort?.abort();
     this.translationAbort = undefined;
+    this.translationAiAbort?.abort();
+    this.translationAiAbort = undefined;
     clearTimeout(this.translationTimeout);
     this.translationTimeout = undefined;
+    clearTimeout(this.translationAiTimeout);
+    this.translationAiTimeout = undefined;
     this.translation.set(null);
   }
 
