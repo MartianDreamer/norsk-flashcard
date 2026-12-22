@@ -22,6 +22,7 @@ export type WordAction = 'add' | 'edit' | 'link' | 'rechoose' | 'context' | 'del
 })
 export class WordActions {
   readonly selectionText = input.required<string>();
+  readonly linked = input(false);
   readonly canDelete = input(false);
   readonly canEdit = input(false);
   readonly canRechoose = input(false);

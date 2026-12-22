@@ -88,6 +88,13 @@ export function getWordChoicesForText(hash: string) {
   });
 }
 
+export function removeWordLink(choiceKey: string) {
+  return write(['choices'], async ({ choices }) => {
+    const choice = await choices.get(choiceKey);
+    if (choice?.cardKey.startsWith('link:')) await choices.delete(choiceKey);
+  });
+}
+
 export function saveWordChoice({ choiceKey, cardKey }: Pick<WordChoice, 'choiceKey' | 'cardKey'>, removeKeys: string[] = []) {
   return write(['choices'], async ({ choices }) => {
     if (!choiceKey || !cardKey) return { ok: false };

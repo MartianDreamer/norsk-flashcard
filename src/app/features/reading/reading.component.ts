@@ -91,6 +91,14 @@ export class Reading {
   readonly deleteWordError = signal('');
   readonly deleteCandidates = signal<Card[]>([]);
   readonly editingWord = signal<Card | null>(null);
+  readonly linkKey = signal<string | null>(null);
+  readonly selectedLink = computed(() => {
+    const selection = this.selection();
+    if (!selection) return null;
+    const occurrence = this.passage().occurrences[selection.start];
+    return occurrence && selection.end <= occurrence.last && this.choices()[occurrence.key]?.startsWith('link:')
+      ? occurrence.key : null;
+  });
   readonly selectionCards = computed(() => {
     const selection = this.selection();
     if (!selection) return [];
@@ -505,6 +513,7 @@ export class Reading {
     } else if (action === 'link') {
       const selection = this.selection();
       if (!selection) return;
+      this.linkKey.set(this.selectedLink());
       this.linkSelection = { start: selection.start, end: selection.end, text: range.text, source: item.text };
       this.linkWord.set(range.text);
       this.linkQuery.set(range.text);
@@ -613,6 +622,25 @@ export class Reading {
         this.notify(`Linked “${selection.text}” to ${card.norsk}.`, 'ok');
       },
       error: () => this.notify('Could not save word link.', 'err')
+    });
+  }
+
+  unlinkWord(): void {
+    const key = this.linkKey();
+    const selection = this.linkSelection;
+    if (!key || !selection || selection.source !== this.active()?.text) return;
+    this.app.data.unlink(key).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: () => {
+        this.choices.update(choices => {
+          const updated = { ...choices };
+          delete updated[key];
+          return updated;
+        });
+        this.linkPicker.set(false);
+        this.linkSelection = null;
+        this.notify(`Unlinked “${selection.text}”.`, 'ok');
+      },
+      error: () => this.notify('Could not remove word link.', 'err')
     });
   }
 

@@ -93,7 +93,7 @@
         <div id="read-toast" class="read-toast" [class]="notice ? 'toast-' + notice.tone : ''" [class.hidden]="!notice" role="status">{{ notice?.text }}</div>
       </div>
 
-      <dialog appWordActions [selectionText]="selectionText()" [canDelete]="selectionCards().length > 0" [canEdit]="selectionCards().length > 0"
+      <dialog appWordActions [linked]="!!selectedLink()" [selectionText]="selectionText()" [canDelete]="selectionCards().length > 0" [canEdit]="selectionCards().length > 0"
               [canRechoose]="!!rechooseOccurrence()"
               [canAddWithContext]="canAddWithContext()" [canReadSentence]="canReadSentence()" (chosen)="wordAction($event)"
               (closed)="selection.set(null)"></dialog>
@@ -146,7 +146,12 @@
                 </button>
               } @empty { <p class="read-link-empty">No words found. Try a different search.</p> }
             </div>
-            <div class="read-save-actions"><button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="linkPicker.set(false)">Cancel</button></div>
+            <div class="read-save-actions">
+              @if (linkKey()) {
+                <button type="button" class="btn-read-modal" (click)="unlinkWord()">Unlink word</button>
+              }
+              <button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="linkPicker.set(false)">Cancel</button>
+            </div>
           </div>
         </div>
       }

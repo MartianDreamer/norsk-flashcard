@@ -110,7 +110,7 @@ test('re-chooses a saved reading match', async ({ page }, testInfo) => {
   await expect(options.filter({ hasText: 'this day' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('links a word to a card and restores it after reload', async ({ page }) => {
+test('links a word to a card and restores it after reload', async ({ page }, testInfo) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Eksempel' }).click();
@@ -118,6 +118,7 @@ test('links a word to a card and restores it after reload', async ({ page }) => 
   await word.click({ button: 'right' });
   await page.getByRole('button', { name: 'Link word' }).click();
   const search = page.getByRole('searchbox', { name: 'Search existing words' });
+  await expect(page.getByRole('button', { name: 'Unlink word' })).toHaveCount(0);
   await expect(search).toHaveValue('bor');
   await expect(page.getByText('No words found. Try a different search.')).toBeVisible();
   await search.fill('city');
@@ -130,8 +131,17 @@ test('links a word to a card and restores it after reload', async ({ page }) => 
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Eksempel' }).click();
   await expect(word).toHaveClass(/is-matched/);
-  await word.click();
-  await expect(page.locator('#read-study-sheet')).toBeVisible();
+  const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
+  await word.click({ button: 'right' });
+  await activate(page.locator('#read-word-menu').getByRole('button', { name: 'Unlink word' }));
+  await activate(page.locator('.read-link-picker-modal').getByRole('button', { name: 'Unlink word' }));
+  await expect(word).not.toHaveClass(/is-matched/);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await expect(word).not.toHaveClass(/is-matched/);
+  await word.click({ button: 'right' });
+  await expect(page.getByRole('button', { name: 'Link word', exact: true })).toBeVisible();
 });
 
 test('deletes the linked card from its reading context menu', async ({ page }) => {

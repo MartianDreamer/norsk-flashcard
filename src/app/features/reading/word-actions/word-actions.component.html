@@ -10,7 +10,7 @@
           </button>
           <button type="button" class="btn-read-chip" data-action="link" (click)="choose($event, 'link')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
-            Link word
+            {{ linked() ? 'Unlink word' : 'Link word' }}
           </button>
           @if (canRechoose()) {
             <button type="button" class="btn-read-chip" data-action="rechoose" (click)="choose($event, 'rechoose')">
