@@ -41,6 +41,36 @@ test('chooses which matching card to delete', async ({ page }) => {
   await expect(page.locator('#read-study-prompt')).toHaveText('i dag');
 });
 
+test('re-chooses a saved reading match', async ({ page }, testInfo) => {
+  const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
+  await seed(page, [{ sheet: 'misc', row: 4, values: ['this day', 'i dag', 'Time'], rate: null }]);
+  await activate(page.getByRole('tab', { name: 'Read' }));
+  await activate(page.getByRole('button', { name: 'Read Eksempel' }));
+  const phrase = page.locator('.read-word.is-phrase-start', { hasText: /^I$/ });
+  await activate(phrase);
+  const options = page.getByRole('listbox', { name: 'Matching cards' }).getByRole('option');
+  await expect(options).toHaveCount(2);
+  await activate(options.filter({ hasText: 'today' }));
+  await expect(page.locator('#read-study-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#read-study-sheet')).toBeHidden();
+
+  await phrase.click({ button: 'right' });
+  await activate(page.getByRole('button', { name: 'Re-choose word' }));
+  await expect(options.filter({ hasText: 'today' })).toHaveAttribute('aria-selected', 'true');
+  await activate(options.filter({ hasText: 'this day' }));
+  await expect(page.locator('#read-study-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#read-study-sheet')).toBeHidden();
+
+  await page.reload();
+  await activate(page.getByRole('tab', { name: 'Read' }));
+  await activate(page.getByRole('button', { name: 'Read Eksempel' }));
+  await phrase.click({ button: 'right' });
+  await activate(page.getByRole('button', { name: 'Re-choose word' }));
+  await expect(options.filter({ hasText: 'this day' })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('links a word to a card and restores it after reload', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).click();

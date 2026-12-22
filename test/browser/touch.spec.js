@@ -30,6 +30,17 @@ test('deletes a matched word from its touch context menu', async ({ page, contex
   await expect(page.locator('#read-stats-text')).toHaveText('1 matched · 8 unique');
 });
 
+test('opens the match chooser from a held word', async ({ page, context }) => {
+  await seed(page, [{ sheet: 'misc', row: 4, values: ['this day', 'i dag', 'Time'], rate: null }]);
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const point = await center(page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }));
+  const touch = await context.newCDPSession(page);
+  await drag(touch, point, point, 275);
+  await page.getByRole('button', { name: 'Re-choose word' }).tap();
+  await expect(page.getByRole('listbox', { name: 'Matching cards' }).getByRole('option')).toHaveCount(2);
+});
+
 test('links a selected phrase to a card and restores it after reload', async ({ page, context }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).tap();

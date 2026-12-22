@@ -88,6 +88,12 @@ export class Reading {
     const cards = occurrence.entries.map(entry => this.lookup().cards[entry.key]).filter((card): card is Card => !!card);
     return [...new Map(cards.map(card => [`${card.sheet}:${card.row}`, card])).values()];
   });
+  readonly rechooseOccurrence = computed(() => {
+    const selection = this.selection();
+    if (!selection) return null;
+    const occurrence = this.passage().occurrences[selection.start];
+    return occurrence && selection.end <= occurrence.last && occurrence.entries.length > 1 ? occurrence : null;
+  });
   readonly exit = signal<Score | null>(null);
   readonly reviewMatch = computed(() => this.occurrence()?.entries[this.selectedIndex() ?? -1]);
   readonly reviewPrompt = computed(() => {
@@ -435,7 +441,12 @@ export class Reading {
     if ((action === 'context' && !this.canAddWithContext()) || (action === 'speak' && !this.canReadSentence())) return;
     const language = this.lookup().language ?? 'norsk';
     const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
-    if (action === 'delete') {
+    if (action === 'rechoose') {
+      const occurrence = this.rechooseOccurrence();
+      if (!occurrence) return;
+      this.occurrence.set(occurrence);
+      this.picker.set(true);
+    } else if (action === 'delete') {
       const cards = this.selectionCards();
       this.deleteWordError.set('');
       if (cards.length === 1) this.deleteWord(cards[0]);
