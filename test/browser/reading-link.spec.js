@@ -1,6 +1,43 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test('edits a matched word from the reading context menu', async ({ page }, testInfo) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  const phrase = page.locator('.read-word', { hasText: /^by$/i });
+  await phrase.click({ button: 'right' });
+  await page.screenshot({ path: testInfo.outputPath('read-word-context-menu.png') });
+  await page.getByRole('button', { name: 'Edit word' }).click();
+  const editor = page.getByRole('form', { name: 'Edit word' });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('city');
+  await editor.getByRole('textbox', { name: 'English', exact: true }).fill('town');
+  await editor.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
+  await phrase.click();
+  await expect(page.locator('#read-study-sheet')).toBeVisible();
+  await page.locator('#read-study-sheet').getByRole('button', { name: 'Close reading card' }).click();
+  await expect(page.locator('#read-study-sheet')).toBeHidden();
+  await phrase.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Edit word' }).click();
+  await expect(editor.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('town');
+});
+
+test('chooses which matching word to edit', async ({ page }) => {
+  await seed(page, [{ sheet: 'misc', row: 4, values: ['this day', 'i dag', 'Time'], rate: null }]);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click({ button: 'right' });
+  await page.getByRole('button', { name: 'Edit word' }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a word to edit' });
+  await expect(picker.getByRole('button', { name: /this day/ })).toBeVisible();
+  await picker.getByRole('button', { name: /this day/ }).click();
+  await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('this day');
+});
+
 test('deletes a matched card from the reading view', async ({ page }, testInfo) => {
   const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
   await seed(page);

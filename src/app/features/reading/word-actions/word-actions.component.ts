@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import type { PassageSelection } from '../passage-text/passage-text.component';
 
-export type WordAction = 'add' | 'link' | 'rechoose' | 'context' | 'delete' | 'speak-selection' | 'speak' | 'translate';
+export type WordAction = 'add' | 'edit' | 'link' | 'rechoose' | 'context' | 'delete' | 'speak-selection' | 'speak' | 'translate';
 
 @Component({
   styleUrls: [
@@ -23,6 +23,7 @@ export type WordAction = 'add' | 'link' | 'rechoose' | 'context' | 'delete' | 's
 export class WordActions {
   readonly selectionText = input.required<string>();
   readonly canDelete = input(false);
+  readonly canEdit = input(false);
   readonly canRechoose = input(false);
   readonly canAddWithContext = input(true);
   readonly canReadSentence = input(true);
@@ -97,7 +98,7 @@ export class WordActions {
     if (!dismissal) return;
     this.dialog.close();
     if (dismissal.pointer) this.dialog.closest('app-reading')?.querySelector<HTMLElement>('#read-reader-panel :focus')?.blur();
-    if (dismissal.action === 'add' || dismissal.action === 'link' || dismissal.action === 'rechoose' || dismissal.action === 'context' || dismissal.action === 'delete' || dismissal.action === 'translate') this.chosen.emit(dismissal.action);
+    if (dismissal.action === 'add' || dismissal.action === 'edit' || dismissal.action === 'link' || dismissal.action === 'rechoose' || dismissal.action === 'context' || dismissal.action === 'delete' || dismissal.action === 'translate') this.chosen.emit(dismissal.action);
     this.close();
   }
 }

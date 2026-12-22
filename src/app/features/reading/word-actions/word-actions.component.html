@@ -4,6 +4,12 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Add word
           </button>
+          @if (canEdit()) {
+            <button type="button" class="btn-read-chip" data-action="edit" (click)="choose($event, 'edit')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>
+              Edit word
+            </button>
+          }
           <button type="button" class="btn-read-chip" data-action="context" [disabled]="!canAddWithContext()" (click)="choose($event, 'context')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h6m8-5v8m-4-4h8"/></svg>
             Add with context

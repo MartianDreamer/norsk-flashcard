@@ -273,12 +273,13 @@ export class AddWord implements OnInit {
     }
     this.saving.set(true);
     this.feedback.set('');
-    this.app.badge('words', 'syncing', 'Saving');
+    const tab = this.app.tab() === 'read' ? 'read' : 'words';
+    this.app.badge(tab, 'syncing', 'Saving');
     this.app.data.updateWord(original.sheet, original.row, values, imperative)
       .pipe(finalize(() => this.saving.set(false))).subscribe({
-        next: card => { this.app.badge('words', 'saved', 'Saved'); this.edited.emit(card); },
+        next: card => { this.app.badge(tab, 'saved', 'Saved'); this.edited.emit(card); },
         error: error => {
-          this.app.badge('words', 'error', 'Save error');
+          this.app.badge(tab, 'error', 'Save error');
           this.success.set(false);
           this.feedback.set(errorMessage(error, 'Could not save the word.'));
         }

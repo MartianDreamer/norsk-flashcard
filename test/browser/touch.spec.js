@@ -30,6 +30,19 @@ test('deletes a matched word from its touch context menu', async ({ page, contex
   await expect(page.locator('#read-stats-text')).toHaveText('1 matched · 8 unique');
 });
 
+test('opens the word editor from a held reading word', async ({ page, context }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const point = await center(page.locator('.read-word[data-word="by"]'));
+  const touch = await context.newCDPSession(page);
+  await drag(touch, point, point, 275);
+  await page.getByRole('button', { name: 'Edit word' }).tap();
+  const editor = page.getByRole('form', { name: 'Edit word' });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('city');
+});
+
 test('opens the match chooser from a held word', async ({ page, context }) => {
   await seed(page, [{ sheet: 'misc', row: 4, values: ['this day', 'i dag', 'Time'], rate: null }]);
   await page.getByRole('tab', { name: 'Read' }).tap();

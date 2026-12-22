@@ -20,6 +20,7 @@ import { TextEditor } from './text-editor/text-editor.component';
 import { translateText, translationLanguages } from './translate-text';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
 import { AiReview } from './ai-review/ai-review.component';
+import { WordEditor } from '../words/word-editor/word-editor.component';
 import { RatingButtons } from '../../shared/rating-buttons/rating-buttons.component';
 import { StudySession } from '../study/study-session.service';
 
@@ -35,7 +36,7 @@ import { StudySession } from '../study/study-session.service';
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe, AiReview, RatingButtons],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview, RatingButtons],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)', '(window:resize)': 'pageChanged()' }
 })
@@ -88,6 +89,8 @@ export class Reading {
   readonly deletingWord = signal(false);
   readonly deleteWordError = signal('');
   readonly deleteCandidates = signal<Card[]>([]);
+  readonly editCandidates = signal<Card[]>([]);
+  readonly editingWord = signal<Card | null>(null);
   readonly selectionCards = computed(() => {
     const selection = this.selection();
     if (!selection) return [];
@@ -232,6 +235,7 @@ export class Reading {
     if (!this.active()) return;
     this.finishReview();
     this.linkPicker.set(false);
+    this.editCandidates.set([]);
     this.closeTranslation();
     this.pageChanged();
     this.active.set(null);
@@ -392,6 +396,22 @@ export class Reading {
     });
   }
 
+  editWord(card: Card): void {
+    this.editCandidates.set([]);
+    this.editingWord.set(card);
+    this.app.sheet.set('editor');
+  }
+
+  finishWordEdit(card?: Card): void {
+    if (card) {
+      this.study.wordEdited(card);
+      this.app.vocabularyRevision.update(n => n + 1);
+      this.notify(`Updated "${card.norsk}".`, 'ok');
+    }
+    this.editingWord.set(null);
+    this.app.sheet.set(this.active() ? 'reader' : null);
+  }
+
   private finishReview(): void {
     this.reviewTimer?.unsubscribe();
     this.picker.set(false);
@@ -436,7 +456,7 @@ export class Reading {
 
   openMenu(selection: PassageSelection): void {
     const menu = this.menu();
-    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.translation() || this.deletingWord() || this.deleteCandidates().length) return;
+    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.translation() || this.deletingWord() || this.deleteCandidates().length || this.editCandidates().length) return;
     this.pages()?.cancelPending();
     this.selection.set(selection);
     this.feedback.clear();
@@ -455,6 +475,10 @@ export class Reading {
       if (!occurrence) return;
       this.occurrence.set(occurrence);
       this.picker.set(true);
+    } else if (action === 'edit') {
+      const cards = this.selectionCards();
+      if (cards.length === 1) this.editWord(cards[0]);
+      else if (cards.length > 1) this.editCandidates.set(cards);
     } else if (action === 'delete') {
       const cards = this.selectionCards();
       this.deleteWordError.set('');
@@ -633,9 +657,10 @@ export class Reading {
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented || this.aiReview() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
+    if (event.defaultPrevented || this.aiReview() || this.editingWord() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
+      else if (this.editCandidates().length) this.editCandidates.set([]);
       else if (this.translation()) this.closeTranslation();
       else if (this.deleteCandidates().length) { if (!this.deletingWord()) this.deleteCandidates.set([]); }
       else if (this.linkPicker()) this.linkPicker.set(false);
