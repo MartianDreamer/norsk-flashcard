@@ -7,6 +7,8 @@ test('edits a matched word from the reading context menu', async ({ page }, test
   await page.getByRole('button', { name: 'Read Eksempel' }).click();
   const phrase = page.locator('.read-word', { hasText: /^by$/i });
   await phrase.click({ button: 'right' });
+  expect(await page.locator('#read-word-menu [data-action]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-action'))))
+    .toEqual(['add', 'context', 'link', 'edit', 'delete', 'speak-selection', 'speak', 'translate']);
   await page.screenshot({ path: testInfo.outputPath('read-word-context-menu.png') });
   await page.getByRole('button', { name: 'Edit word' }).click();
   const editor = page.getByRole('form', { name: 'Edit word' });

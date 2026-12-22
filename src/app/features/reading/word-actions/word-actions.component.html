@@ -4,12 +4,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Add word
           </button>
-          @if (canEdit()) {
-            <button type="button" class="btn-read-chip" data-action="edit" (click)="choose($event, 'edit')">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>
-              Edit word
-            </button>
-          }
           <button type="button" class="btn-read-chip" data-action="context" [disabled]="!canAddWithContext()" (click)="choose($event, 'context')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h6m8-5v8m-4-4h8"/></svg>
             Add with context
@@ -24,6 +18,18 @@
               Re-choose word
             </button>
           }
+          @if (canEdit()) {
+            <button type="button" class="btn-read-chip" data-action="edit" (click)="choose($event, 'edit')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>
+              Edit word
+            </button>
+          }
+          @if (canDelete()) {
+            <button type="button" class="btn-read-chip" data-action="delete" (click)="choose($event, 'delete')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg>
+              Delete word
+            </button>
+          }
           <button type="button" class="btn-read-chip" data-action="speak-selection" (click)="choose($event, 'speak-selection')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-5 4H2v6h4l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
             Read aloud
@@ -36,10 +42,4 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12M9 3v3m4 0c-.5 5-3 9-8 12m1-8c1 2 3 4 6 5m2 4 4-10 4 10m-6-3h5"/></svg>
             Translate
           </button>
-          @if (canDelete()) {
-          <button type="button" class="btn-read-chip" data-action="delete" (click)="choose($event, 'delete')">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg>
-            Delete word
-          </button>
-          }
         </div>
