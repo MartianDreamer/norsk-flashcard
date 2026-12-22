@@ -66,6 +66,7 @@ export class Reading {
   readonly changedId = signal('');
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
+  readonly editChoice = signal(false);
   readonly linkPicker = signal(false);
   readonly translation = signal<{ source: string; language: Language; target: string; result: string; loading: boolean; error: string;
     aiResult: string; aiLoading: boolean; aiError: string; url: string } | null>(null);
@@ -89,7 +90,6 @@ export class Reading {
   readonly deletingWord = signal(false);
   readonly deleteWordError = signal('');
   readonly deleteCandidates = signal<Card[]>([]);
-  readonly editCandidates = signal<Card[]>([]);
   readonly editingWord = signal<Card | null>(null);
   readonly selectionCards = computed(() => {
     const selection = this.selection();
@@ -235,7 +235,6 @@ export class Reading {
     if (!this.active()) return;
     this.finishReview();
     this.linkPicker.set(false);
-    this.editCandidates.set([]);
     this.closeTranslation();
     this.pageChanged();
     this.active.set(null);
@@ -336,6 +335,7 @@ export class Reading {
       return;
     }
     this.feedback.clear();
+    this.editChoice.set(false);
     this.occurrence.set(occurrence);
     const choice = this.choices()[occurrence.key];
     const selected = occurrence.entries.length === 1 ? 0 : occurrence.entries.findIndex(entry => entry.key === choice);
@@ -347,6 +347,13 @@ export class Reading {
     const occurrence = this.occurrence();
     if (!occurrence) return;
     const key = occurrence.entries[index].key;
+    if (this.editChoice()) {
+      const card = this.lookup().cards[key];
+      if (!card) return;
+      this.closePicker();
+      this.editWord(card);
+      return;
+    }
     this.choices.update(choices => ({ ...choices, [occurrence.key]: key }));
     this.app.data.choose(occurrence.key, key).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       error: () => this.notify('Could not save card choice.', 'err')
@@ -354,8 +361,13 @@ export class Reading {
     this.openReview(index);
   }
 
-  private openReview(index: number): void {
+  closePicker(): void {
     this.picker.set(false);
+    this.editChoice.set(false);
+  }
+
+  private openReview(index: number): void {
+    this.closePicker();
     this.closing.set(false);
     this.selectedIndex.set(index);
     this.revealed.set(false);
@@ -366,7 +378,7 @@ export class Reading {
 
   closeReview(): void {
     if (this.selectedIndex() === null || this.closing()) return;
-    this.picker.set(false);
+    this.closePicker();
     this.closing.set(true);
     this.audio.stop();
     this.reviewTimer = timer(150 * this.app.scale()).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.finishReview());
@@ -397,7 +409,6 @@ export class Reading {
   }
 
   editWord(card: Card): void {
-    this.editCandidates.set([]);
     this.editingWord.set(card);
     this.app.sheet.set('editor');
   }
@@ -414,7 +425,7 @@ export class Reading {
 
   private finishReview(): void {
     this.reviewTimer?.unsubscribe();
-    this.picker.set(false);
+    this.closePicker();
     this.occurrence.set(null);
     this.selectedIndex.set(null);
     this.revealed.set(false);
@@ -456,7 +467,7 @@ export class Reading {
 
   openMenu(selection: PassageSelection): void {
     const menu = this.menu();
-    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.translation() || this.deletingWord() || this.deleteCandidates().length || this.editCandidates().length) return;
+    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.translation() || this.deletingWord() || this.deleteCandidates().length) return;
     this.pages()?.cancelPending();
     this.selection.set(selection);
     this.feedback.clear();
@@ -473,12 +484,19 @@ export class Reading {
     if (action === 'rechoose') {
       const occurrence = this.rechooseOccurrence();
       if (!occurrence) return;
+      this.editChoice.set(false);
       this.occurrence.set(occurrence);
       this.picker.set(true);
     } else if (action === 'edit') {
       const cards = this.selectionCards();
       if (cards.length === 1) this.editWord(cards[0]);
-      else if (cards.length > 1) this.editCandidates.set(cards);
+      else if (cards.length > 1) {
+        const occurrence = this.rechooseOccurrence();
+        if (!occurrence) return;
+        this.occurrence.set(occurrence);
+        this.editChoice.set(true);
+        this.picker.set(true);
+      }
     } else if (action === 'delete') {
       const cards = this.selectionCards();
       this.deleteWordError.set('');
@@ -660,11 +678,10 @@ export class Reading {
     if (event.defaultPrevented || this.aiReview() || this.editingWord() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
-      else if (this.editCandidates().length) this.editCandidates.set([]);
       else if (this.translation()) this.closeTranslation();
       else if (this.deleteCandidates().length) { if (!this.deletingWord()) this.deleteCandidates.set([]); }
       else if (this.linkPicker()) this.linkPicker.set(false);
-      else if (this.picker()) this.picker.set(false);
+      else if (this.picker()) this.closePicker();
       else if (this.selectedIndex() !== null) this.closeReview();
       else if (this.active()) this.closeReader();
       else return;

@@ -34,8 +34,8 @@ test('chooses which matching word to edit', async ({ page }) => {
   await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click({ button: 'right' });
   await page.getByRole('button', { name: 'Edit word' }).click();
   const picker = page.getByRole('dialog', { name: 'Choose a word to edit' });
-  await expect(picker.getByRole('button', { name: /this day/ })).toBeVisible();
-  await picker.getByRole('button', { name: /this day/ }).click();
+  await expect(picker.getByRole('option', { name: /this day/ })).toBeVisible();
+  await picker.getByRole('option', { name: /this day/ }).click();
   await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('this day');
 });
