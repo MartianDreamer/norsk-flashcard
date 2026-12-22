@@ -7,7 +7,6 @@ import { errorMessage } from '../../../shared/errors';
 import { StatusMessageView } from '../../../shared/status-message/status-message.component';
 import { StatusMessages } from '../../../shared/status-message.service';
 import { ReloadBlocker } from '../reload-blocker.directive';
-import { SegmentedControl, type SegmentOption } from '../../../shared/segmented-control/segmented-control.component';
 import { DriveSync } from '../drive-sync.service';
 
 @Component({
@@ -20,17 +19,13 @@ import { DriveSync } from '../drive-sync.service';
   ],
   selector: 'section[appLocalData]',
   providers: [StatusMessages],
-  imports: [ReloadBlocker, StatusMessageView, SegmentedControl],
+  imports: [ReloadBlocker, StatusMessageView],
   templateUrl: './local-data.component.html'
 })
 export class LocalData {
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly reviews = inject(ReviewQueue);
-  protected readonly syncModes: readonly SegmentOption<'manual' | 'automatic'>[] = [
-    { value: 'manual', label: 'Manual' },
-    { value: 'automatic', label: 'Automatic' }
-  ];
   readonly drive = inject(DriveSync);
   readonly busy = signal(false);
   protected readonly feedback = inject(StatusMessages);

@@ -34,11 +34,10 @@
                   <span class="setting-desc">Use the same Google account on each device.</span>
                 </div>
               </div>
-              <button class="btn-mini btn-mini-neutral drive-sync-button" id="sync-drive" type="button" (click)="drive.run()" [class.is-syncing]="drive.busy()" [attr.aria-busy]="drive.busy() || null" [disabled]="!drive.ready() || drive.busy()">Sync now</button>
             </div>
-            <div appSegmentedControl id="drive-sync-mode-segmented" aria-label="Google Drive sync mode"
-                 [options]="syncModes" [value]="drive.mode()" [disabled]="!drive.ready() || drive.busy()"
-                 (selected)="drive.setMode($event)"></div>
+            <div class="archive-controls data-controls">
+              <button class="btn-archive drive-sync-button" id="sync-drive" type="button" (click)="drive.run()" [class.is-syncing]="drive.busy()" [attr.aria-busy]="drive.busy() || null" [disabled]="!drive.ready() || drive.busy()">Sync now</button>
+            </div>
             <span class="setting-desc" id="drive-status" role="status">{{ drive.message() }}</span>
             <div id="drive-conflict" [hidden]="!drive.conflict()">
               <div class="archive-controls drive-conflict-actions">

@@ -1,8 +1,7 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, RendererFactory2, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, RendererFactory2, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, defer, finalize, fromEvent, merge, of, switchMap, tap, throwError, timeout, timer, type Subscription } from 'rxjs';
-import { PageVisibility } from '../../shared/page-visibility.service';
+import { Observable, defer, finalize, fromEvent, of, switchMap, tap, throwError, timeout } from 'rxjs';
 import { driveScope, getDriveSyncState, syncDrive } from '../../../backend/drive-sync.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
@@ -22,18 +21,15 @@ interface OAuthClient {
 }
 
 interface Conflict { key: string; heads: { id: string; date: string }[] }
-type Mode = 'manual' | 'automatic';
 
-const storageKey = 'norsk_flashkort_drive_auto_sync';
-const authorize = 'Tap Sync now to connect Google Drive.';
+const authorize = 'Connect Google Drive to sync this device.';
 const messages: Record<string, string> = {
   empty: 'There is no data to sync yet.',
   uploaded: 'Saved to Google Drive.',
   changed: 'The earlier copy was synced. Tap Sync now again to save newer edits.',
   current: 'This device and Google Drive are up to date.',
-  'restore-pending': 'A Drive copy is ready to restore. It will sync while you’re in Settings, or you can tap Sync now.',
+  'restore-pending': 'A Drive copy is ready to restore. Sync now again while you’re in Settings.',
   stale: 'The available copies changed. Tap Sync now to check again.',
-  paused: 'Automatic sync paused.',
   authorize,
   'pending-reviews': 'Waiting for study results to save.'
 };
@@ -44,16 +40,12 @@ export class DriveSync {
   private readonly reviews = inject(ReviewQueue);
   private readonly clientId = typeof GOOGLE_DRIVE_CLIENT_ID === 'undefined' ? '' : GOOGLE_DRIVE_CLIENT_ID.trim();
   private readonly destroy = inject(DestroyRef);
-  private readonly visibility = inject(PageVisibility);
   private readonly page = inject(DOCUMENT);
   private readonly renderer = inject(RendererFactory2).createRenderer(null, null);
   private token?: { value: string; expires: number };
-  private timer?: Subscription;
-  private nextCheck = 0;
   readonly ready = signal(false);
   readonly busy = signal(false);
   readonly restoring = signal(false);
-  readonly mode = signal<Mode>(localStorage.getItem(storageKey) === 'true' ? 'automatic' : 'manual');
   readonly conflict = signal<Conflict | null>(null);
   readonly selected = signal('');
   readonly message = signal('');
@@ -67,10 +59,7 @@ export class DriveSync {
     this.renderer.setProperty(script, 'src', 'https://accounts.google.com/gsi/client');
     this.renderer.setProperty(script, 'referrerPolicy', 'strict-origin-when-cross-origin');
     this.renderer.setProperty(script, 'async', true);
-    fromEvent(script, 'load').pipe(takeUntilDestroyed()).subscribe(() => {
-      this.ready.set(true);
-      if (this.mode() === 'automatic' && !this.hasToken()) this.message.set(authorize);
-    });
+    fromEvent(script, 'load').pipe(takeUntilDestroyed()).subscribe(() => this.ready.set(true));
     fromEvent(script, 'error').pipe(takeUntilDestroyed()).subscribe(() => {
       this.message.set('Google sign-in could not load. Check your connection and reload.');
     });
@@ -81,26 +70,7 @@ export class DriveSync {
       },
       error: () => { /* The next sync can still report its own status. */ }
     });
-    effect(() => {
-      this.visibility.hidden();
-      untracked(() => this.schedule());
-    });
-    merge(fromEvent(window, 'online'), fromEvent(window, 'offline'))
-      .pipe(takeUntilDestroyed()).subscribe(() => this.schedule());
-    fromEvent<StorageEvent>(window, 'storage').pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event.key !== storageKey) return;
-      this.mode.set(event.newValue === 'true' ? 'automatic' : 'manual');
-      this.schedule();
-    });
     this.destroy.onDestroy(() => this.renderer.removeChild(this.page.head, script));
-  }
-
-  setMode(mode: Mode): void {
-    this.mode.set(mode);
-    localStorage.setItem(storageKey, String(mode === 'automatic'));
-    if (!this.conflict() && mode === 'automatic' && !this.hasToken()) this.message.set(authorize);
-    else if (this.message() === authorize) this.message.set('');
-    this.schedule();
   }
 
   apply(): void {
@@ -108,29 +78,10 @@ export class DriveSync {
     const conflict = this.conflict();
     if (!copy || !conflict) return;
     if (copy !== 'local' && !window.confirm('Replace the data on this device with the selected Drive copy?')) return;
-    this.run(false, { key: conflict.key, copy });
+    this.run({ key: conflict.key, copy });
   }
 
   private hasToken(): boolean { return !!this.token && this.token.expires - Date.now() >= 60_000; }
-
-  private canCheck(): boolean {
-    return this.ready() && this.mode() === 'automatic' && !this.conflict() &&
-      !this.busy() && !this.visibility.hidden() && navigator.onLine;
-  }
-
-  private schedule(): void {
-    this.timer?.unsubscribe();
-    if (!this.canCheck() || !this.hasToken() || !this.token) return;
-    const delay = Math.max(0, Math.min(this.nextCheck, this.token.expires - 60_000 + 1) - Date.now());
-    this.timer = timer(delay).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
-      if (!this.canCheck()) return;
-      if (!this.hasToken()) { this.message.set(authorize); return; }
-      if (this.reviews.saving()) {
-        this.nextCheck = Date.now() + 5000;
-        this.schedule();
-      } else this.run(true);
-    });
-  }
 
   private requestToken(): Observable<{ value: string; expires: number }> {
     const oauth = (globalThis as typeof globalThis & { google?: { accounts: { oauth2: OAuthClient } } }).google?.accounts.oauth2;
@@ -160,25 +111,22 @@ export class DriveSync {
     }));
   }
 
-  run(automatic = false, resolution?: { key: string; copy: string }): void {
+  run(resolution?: { key: string; copy: string }): void {
     if (this.busy() || !this.ready()) return;
-    if (this.reviews.saving() || (!automatic && this.app.tab() !== 'settings')) {
+    if (this.reviews.saving() || this.app.tab() !== 'settings') {
       this.message.set('Wait for your study results to save, then try again from Settings.');
       return;
     }
     this.busy.set(true);
     this.message.set('Syncing with Google Drive…');
-    this.timer?.unsubscribe();
-    const authorization = !automatic && !this.hasToken() ? this.requestToken() : of(this.token);
-    const canRestoreNow = () => this.app.tab() === 'settings' && !this.reviews.saving() &&
-      (!automatic || (!this.visibility.hidden() && this.mode() === 'automatic' && !this.app.sheet() &&
-        !this.page.activeElement?.matches('input[type="text"], input[type="password"], textarea, [contenteditable="true"]')));
+    const authorization = this.hasToken() ? of(this.token!) : this.requestToken();
+    const canRestoreNow = () => this.app.tab() === 'settings' && !this.reviews.saving();
     const synchronize = () => {
-      if (automatic && (this.mode() !== 'automatic' || this.visibility.hidden() || !navigator.onLine)) return { status: 'paused' };
-      if (!this.hasToken() || !this.token) return { status: 'authorize' };
-      if (this.reviews.saving()) return { status: 'pending-reviews' };
+      if (!this.hasToken() || !this.token) return { status: 'authorize' } as const;
+      if (this.reviews.saving()) return { status: 'pending-reviews' } as const;
       return syncDrive(this.token.value, {
-        resolution, canRestoreNow,
+        resolution,
+        canRestoreNow,
         applyRestore: restore => {
           this.restoring.set(true);
           return restore();
@@ -195,11 +143,7 @@ export class DriveSync {
         });
       }),
       takeUntilDestroyed(this.destroy),
-      finalize(() => {
-        this.busy.set(false);
-        this.nextCheck = Date.now() + 120_000;
-        this.schedule();
-      })
+      finalize(() => this.busy.set(false))
     ).subscribe({
       next: result => {
         if (result.status === 'restored') {
@@ -210,8 +154,7 @@ export class DriveSync {
           this.message.set('Different copies were found. Choose the copy to use on all devices.');
         } else {
           if (!['paused', 'authorize', 'pending-reviews'].includes(result.status)) this.conflict.set(null);
-          this.message.set(result.status === 'changed' && this.mode() === 'automatic'
-            ? 'Saved to Google Drive. Newer edits will sync on the next check.' : messages[result.status] ?? '');
+          this.message.set(messages[result.status] ?? '');
         }
       },
       error: error => {

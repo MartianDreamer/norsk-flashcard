@@ -55,7 +55,7 @@ Gemini auto-fill sends the entered word and API key directly to Google. The key 
 
 On a configured installation, open **Settings → Local data → Sync now** and choose your Google account. Sync after studying and before switching devices. Use the same account on every device. If browser data was cleared, sync on the empty installation to restore your Drive copy. If both copies changed, choose the one to use on all devices. The app syncs whole copies and keeps prior revisions in its private Drive app folder. Your Gemini API key stays in local browser storage.
 
-Choose **Automatic** on each device to check Drive about every two minutes while the app is visible and online. This batches edits and skips uploads when the data matches Drive. Incoming copies apply while you’re in Settings so a restore can reload the app without interrupting a study session. Tap **Sync now** to reconnect after reloading the app or when Google authorization expires. Conflicts pause automatic sync until you choose a copy.
+Sync is manual: tap **Sync now** in Settings when you want to upload or restore a Drive copy. Incoming copies apply while you’re in Settings so a restore can reload the app without interrupting a study session. The Google access token stays in memory for the current page session and expires, so you may need to connect again after reloading the app or when authorization expires. If both copies changed, choose the one to use on all devices.
 
 To enable sync for your deployment:
 
