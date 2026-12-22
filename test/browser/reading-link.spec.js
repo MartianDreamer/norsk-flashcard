@@ -1,6 +1,46 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test('deletes a matched card from the reading view', async ({ page }, testInfo) => {
+  const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
+  await seed(page);
+  await activate(page.getByRole('tab', { name: 'Read' }));
+  await activate(page.getByRole('button', { name: 'Read Eksempel' }));
+  const phrase = page.locator('.read-word.is-phrase-start', { hasText: /^I$/ });
+  await phrase.click({ button: 'right' });
+  await expect(page.getByRole('button', { name: 'Delete word', exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.dismiss());
+  await activate(page.getByRole('button', { name: 'Delete word', exact: true }));
+  await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
+  await phrase.click({ button: 'right' });
+  page.once('dialog', dialog => dialog.accept());
+  await activate(page.getByRole('button', { name: 'Delete word', exact: true }));
+  await expect(page.locator('#read-stats-text')).toHaveText('1 matched · 8 unique');
+  await page.reload();
+  await activate(page.getByRole('tab', { name: 'Read' }));
+  await activate(page.getByRole('button', { name: 'Read Eksempel' }));
+  await expect(page.locator('#read-stats-text')).toHaveText('1 matched · 8 unique');
+  await activate(page.getByRole('button', { name: 'Close', exact: true }));
+  await activate(page.getByRole('tab', { name: 'Words' }));
+  await expect(page.getByRole('button', { name: 'Edit i dag' })).toHaveCount(0);
+});
+
+test('chooses which matching card to delete', async ({ page }) => {
+  await seed(page, [{ sheet: 'misc', row: 4, values: ['this day', 'i dag', 'Time'], rate: null }]);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click({ button: 'right' });
+  await page.getByRole('button', { name: 'Delete word', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a word to delete' });
+  await expect(picker.getByRole('button', { name: /this day/ })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await picker.getByRole('button', { name: /this day/ }).click();
+  await expect(picker).toBeHidden();
+  await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
+  await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
+  await expect(page.locator('#read-study-prompt')).toHaveText('i dag');
+});
+
 test('links a word to a card and restores it after reload', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).click();
@@ -23,4 +63,29 @@ test('links a word to a card and restores it after reload', async ({ page }) => 
   await expect(word).toHaveClass(/is-matched/);
   await word.click();
   await expect(page.locator('#read-study-sheet')).toBeVisible();
+});
+
+test('deletes the linked card from its reading context menu', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  const word = page.locator('.read-word').filter({ hasText: /^bor$/ });
+  await word.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Link word' }).click();
+  await page.getByRole('searchbox', { name: 'Search existing words' }).fill('city');
+  await page.getByRole('button', { name: /en by.*city/ }).click();
+  await expect(word).toHaveClass(/is-matched/);
+  await word.click({ button: 'right' });
+  let confirmation = '';
+  page.once('dialog', dialog => { confirmation = dialog.message(); return dialog.accept(); });
+  await page.getByRole('button', { name: 'Delete word', exact: true }).click();
+  await expect(word).not.toHaveClass(/is-matched/);
+  expect(confirmation).toContain('en by');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await expect(word).not.toHaveClass(/is-matched/);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(page.getByRole('button', { name: 'Edit en by' })).toHaveCount(0);
 });

@@ -20,6 +20,7 @@ import { TextEditor } from './text-editor/text-editor.component';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
 import { AiReview } from './ai-review/ai-review.component';
 import { RatingButtons } from '../../shared/rating-buttons/rating-buttons.component';
+import { StudySession } from '../study/study-session.service';
 
 @Component({
   styleUrls: [
@@ -42,6 +43,7 @@ export class Reading {
   private readonly injector = inject(Injector);
   readonly app = inject(AppState);
   private readonly reviews = inject(ReviewQueue);
+  private readonly study = inject(StudySession);
   private readonly addWord = inject(AddWordSheet);
   private readonly audio = inject(AudioPlayer);
   readonly items = signal<SavedText[]>([]);
@@ -70,11 +72,22 @@ export class Reading {
     const query = this.linkQuery().trim().toLowerCase();
     return this.linkCards().filter(card => !query || `${card.norsk} ${card.english}`.toLowerCase().includes(query));
   });
-  private linkIndex: number | null = null;
+  private linkSelection: { start: number; end: number; text: string; source: string } | null = null;
   readonly occurrence = signal<Occurrence | null>(null);
   readonly selectedIndex = signal<number | null>(null);
   readonly revealed = signal(false);
   readonly closing = signal(false);
+  readonly deletingWord = signal(false);
+  readonly deleteWordError = signal('');
+  readonly deleteCandidates = signal<Card[]>([]);
+  readonly selectionCards = computed(() => {
+    const selection = this.selection();
+    if (!selection) return [];
+    const occurrence = this.passage().occurrences[selection.start];
+    if (!occurrence || selection.end > occurrence.last) return [];
+    const cards = occurrence.entries.map(entry => this.lookup().cards[entry.key]).filter((card): card is Card => !!card);
+    return [...new Map(cards.map(card => [`${card.sheet}:${card.row}`, card])).values()];
+  });
   readonly exit = signal<Score | null>(null);
   readonly reviewMatch = computed(() => this.occurrence()?.entries[this.selectedIndex() ?? -1]);
   readonly reviewPrompt = computed(() => {
@@ -328,6 +341,30 @@ export class Reading {
     this.reviewTimer = timer(150 * this.app.scale()).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.finishReview());
   }
 
+  deleteWord(card: Card): void {
+    if (this.deletingWord() || !window.confirm(`Delete "${card.norsk}" and its progress?`)) return;
+    this.deleteWordError.set('');
+    this.deletingWord.set(true);
+    this.reviews.flushBeforeWrite().pipe(
+      switchMap(() => this.app.data.deleteWord(card.sheet, card.row)),
+      finalize(() => this.deletingWord.set(false)),
+      takeUntilDestroyed(this.destroy)
+    ).subscribe({
+      next: () => {
+        this.audio.stop();
+        this.study.wordDeleted(card);
+        this.deleteCandidates.set([]);
+        this.app.vocabularyRevision.update(n => n + 1);
+        this.notify(`Deleted "${card.norsk}".`, 'ok');
+      },
+      error: error => {
+        const message = errorMessage(error, 'Could not delete word.');
+        if (this.deleteCandidates().length) this.deleteWordError.set(message);
+        else this.notify(message, 'err');
+      }
+    });
+  }
+
   private finishReview(): void {
     this.reviewTimer?.unsubscribe();
     this.picker.set(false);
@@ -372,7 +409,7 @@ export class Reading {
 
   openMenu(selection: PassageSelection): void {
     const menu = this.menu();
-    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker()) return;
+    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.deletingWord() || this.deleteCandidates().length) return;
     this.pages()?.cancelPending();
     this.selection.set(selection);
     this.feedback.clear();
@@ -385,13 +422,15 @@ export class Reading {
     if (!range || !item) return;
     const language = this.lookup().language ?? 'norsk';
     const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
-    if (action === 'link') {
+    if (action === 'delete') {
+      const cards = this.selectionCards();
+      this.deleteWordError.set('');
+      if (cards.length === 1) this.deleteWord(cards[0]);
+      else if (cards.length > 1) this.deleteCandidates.set(cards);
+    } else if (action === 'link') {
       const selection = this.selection();
-      if (!selection || selection.start !== selection.end) {
-        this.notify('Select a single word to link.', 'info');
-        return;
-      }
-      this.linkIndex = selection.start;
+      if (!selection) return;
+      this.linkSelection = { start: selection.start, end: selection.end, text: range.text, source: item.text };
       this.linkWord.set(range.text);
       this.linkQuery.set(range.text);
       this.linkPicker.set(true);
@@ -402,18 +441,33 @@ export class Reading {
   }
 
   linkCard(card: Card): void {
-    const index = this.linkIndex;
+    const selection = this.linkSelection;
     const item = this.active();
-    if (index === null || !item) return;
-    const token = this.passage().tokens[index];
+    if (!selection || !item || item.text !== selection.source) return;
+    const { start, end } = selection;
+    const token = this.passage().tokens[start];
     if (token?.type !== 'word') return;
-    const choiceKey = `${hashText(item.text)}:${index}:${token.norm}`;
-    const cardKey = `link:${card.sheet}:${card.row}`;
-    this.app.data.choose(choiceKey, cardKey).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    const hash = hashText(item.text);
+    const choiceKey = `${hash}:${start}:${token.norm}`;
+    const cardKey = `link:${card.sheet}:${card.row}${end === start ? '' : `:${end}`}`;
+    const removeKeys = Object.entries(this.choices()).flatMap(([key, value]) => {
+      const parts = key.split(':');
+      const link = value.split(':');
+      if (parts[0] !== hash || link[0] !== 'link' || (link.length !== 3 && link.length !== 4)) return [];
+      const from = Number(parts[1]);
+      const to = link.length === 4 ? Number(link[3]) : from;
+      return Number.isSafeInteger(from) && Number.isSafeInteger(to) && from <= end && to >= start ? [key] : [];
+    });
+    this.app.data.choose(choiceKey, cardKey, removeKeys).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => {
-        this.choices.update(choices => ({ ...choices, [choiceKey]: cardKey }));
+        this.choices.update(choices => {
+          const updated = { ...choices };
+          for (const key of removeKeys) delete updated[key];
+          return { ...updated, [choiceKey]: cardKey };
+        });
         this.linkPicker.set(false);
-        this.notify(`Linked “${token.text}” to ${card.norsk}.`, 'ok');
+        this.linkSelection = null;
+        this.notify(`Linked “${selection.text}” to ${card.norsk}.`, 'ok');
       },
       error: () => this.notify('Could not save word link.', 'err')
     });
@@ -481,6 +535,7 @@ export class Reading {
     if (event.defaultPrevented || this.aiReview() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
+      else if (this.deleteCandidates().length) { if (!this.deletingWord()) this.deleteCandidates.set([]); }
       else if (this.linkPicker()) this.linkPicker.set(false);
       else if (this.picker()) this.picker.set(false);
       else if (this.selectedIndex() !== null) this.closeReview();

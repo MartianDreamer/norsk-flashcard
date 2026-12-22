@@ -215,6 +215,7 @@
   color: #be123c;
   border: 1px solid #fecdd3;
 }
+.read-delete-error { color: #b91c1c; text-align: center; }
 .read-study-context {
   font-size: 11px;
   font-weight: 700;

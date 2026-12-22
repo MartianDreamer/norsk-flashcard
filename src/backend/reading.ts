@@ -88,9 +88,10 @@ export function getWordChoicesForText(hash: string) {
   });
 }
 
-export function saveWordChoice({ choiceKey, cardKey }: Pick<WordChoice, 'choiceKey' | 'cardKey'>) {
+export function saveWordChoice({ choiceKey, cardKey }: Pick<WordChoice, 'choiceKey' | 'cardKey'>, removeKeys: string[] = []) {
   return write(['choices'], async ({ choices }) => {
     if (!choiceKey || !cardKey) return { ok: false };
+    await Promise.all(removeKeys.map(key => choices.delete(key)));
     await choices.put({ choiceKey, cardKey, updatedAtMs: Date.now() });
     const excess = await choices.count() - 5000;
     if (excess > 0) {

@@ -18,6 +18,60 @@ async function drag(touch, from, to, hold = 0) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
+test('deletes a matched word from its touch context menu', async ({ page, context }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const point = await center(page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }));
+  const touch = await context.newCDPSession(page);
+  await drag(touch, point, point, 275);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete word', exact: true }).tap();
+  await expect(page.locator('#read-stats-text')).toHaveText('1 matched · 8 unique');
+});
+
+test('links a selected phrase to a card and restores it after reload', async ({ page, context }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const first = page.locator('.read-word[data-word="Jeg"]');
+  const last = page.locator('.read-word[data-word="bor"]');
+  const touch = await context.newCDPSession(page);
+  await drag(touch, await center(first), await center(last), 275);
+  await expect(page.getByRole('dialog', { name: 'Actions for Jeg bor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Link word' }).tap();
+  const search = page.getByRole('searchbox', { name: 'Search existing words' });
+  await expect(search).toHaveValue('Jeg bor');
+  await search.fill('city');
+  await page.getByRole('button', { name: /en by.*city/ }).tap();
+  await expect(first).toHaveClass(/is-phrase-start/);
+  await expect(last).toHaveClass(/is-phrase-end/);
+  await last.tap();
+  await expect(page.locator('#read-study-prompt')).toHaveText('Jeg bor');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  await expect(first).toHaveClass(/is-phrase-start/);
+  await expect(last).toHaveClass(/is-phrase-end/);
+  await first.tap();
+  await expect(page.locator('#read-study-prompt')).toHaveText('Jeg bor');
+  await page.keyboard.press('Escape');
+  const point = await center(last);
+  await drag(touch, point, point, 275);
+  await page.getByRole('button', { name: 'Link word' }).tap();
+  await page.getByRole('searchbox', { name: 'Search existing words' }).fill('today');
+  await page.getByRole('button', { name: /i dag.*today/ }).tap();
+  await expect(first).not.toHaveClass(/is-phrase-start/);
+  await last.tap();
+  await expect(page.locator('#read-study-prompt')).toHaveText('bor');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  await expect(first).not.toHaveClass(/is-phrase-start/);
+  await last.tap();
+  await expect(page.locator('#read-study-prompt')).toHaveText('bor');
+});
+
 test('swipes to reveal and rate, and extends a held reading selection', async ({ page, context }) => {
   await seed(page);
   const touch = await context.newCDPSession(page);

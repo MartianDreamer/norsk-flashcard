@@ -41,3 +41,18 @@ test('manual word links override matches and survive phrase matching', () => {
   assert.equal(result.occurrences[0], undefined);
   assert.equal(findOccurrences(text, lookup, { [choiceKey]: 'link:deleted:1' }).occurrences[0].norm, 'en katt');
 });
+
+test('manual phrase links match the complete selected span and override automatic matches', () => {
+  const text = 'Jeg bor i en by. Jeg bor her.';
+  const lookup = { ...emptyLookup, maxPhraseLen: 1, language: 'norsk',
+    cards: { 'noun:2': { norsk: 'en by' } },
+    wordMap: { jeg: [{ key: 'noun:2', matchSource: 'norsk', matchedForm: 'jeg' }] } };
+  const key = `${hashText(text)}:2:bor`;
+  const passage = findOccurrences(text, lookup, { [key]: 'link:noun:2:6' });
+  assert.equal(passage.occurrences[2].text, 'bor i en');
+  assert.equal(passage.occurrences[2], passage.occurrences[6]);
+  assert.equal(passage.occurrences[2].entries[0].key, 'noun:2');
+  assert.equal(passage.occurrences[0].last, 0);
+  assert.equal(passage.occurrences[10].text, 'Jeg');
+  assert.equal(findOccurrences(text, lookup, { [key]: 'link:noun:2:999' }).occurrences[2], undefined);
+});

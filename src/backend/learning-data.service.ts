@@ -55,7 +55,7 @@ export class LearningData {
   saveReadingPosition(id: string, text: string, position: number) { return defer(() => texts.saveReadingPosition(id, text, position)); }
   deleteText(id: string) { return defer(() => texts.deleteText(id)); }
   choices(hash: string): Observable<Record<string, string>> { return defer(() => texts.getWordChoicesForText(hash)); }
-  choose(choiceKey: string, cardKey: string) { return defer(() => texts.saveWordChoice({ choiceKey, cardKey })); }
+  choose(choiceKey: string, cardKey: string, removeKeys: string[] = []) { return defer(() => texts.saveWordChoice({ choiceKey, cardKey }, removeKeys)); }
 
   achievements() { return defer(() => getAchievements()); }
   progress(): Observable<Progress> { return defer(() => study.getProgressSummary()); }

@@ -93,8 +93,27 @@
         <div id="read-toast" class="read-toast" [class]="notice ? 'toast-' + notice.tone : ''" [class.hidden]="!notice" role="status">{{ notice?.text }}</div>
       </div>
 
-      <dialog appWordActions [selectionText]="selectionText()" (chosen)="wordAction($event)"
+      <dialog appWordActions [selectionText]="selectionText()" [canDelete]="selectionCards().length > 0" (chosen)="wordAction($event)"
               (closed)="selection.set(null)"></dialog>
+
+      @if (deleteCandidates().length) {
+        <div class="read-match-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-delete-title">
+          <div class="read-match-picker-dialog">
+            <div class="read-save-dialog-head"><div id="read-delete-title" class="read-save-dialog-title">Choose a word to delete</div></div>
+            <div class="read-match-picker-list">
+              @for (card of deleteCandidates(); track card.sheet + ':' + card.row) {
+                <button type="button" class="read-match-picker-item" [disabled]="deletingWord()" (click)="deleteWord(card)">
+                  <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+                  <div class="read-match-picker-primary">{{ card.norsk }}</div>
+                  <div class="read-match-picker-secondary">{{ card.english }}</div>
+                </button>
+              }
+            </div>
+            @if (deleteWordError(); as message) { <p class="read-delete-error" role="alert">{{ message }}</p> }
+            <div class="read-save-actions"><button type="button" class="btn-read-modal btn-read-modal-cancel" [disabled]="deletingWord()" (click)="deleteCandidates.set([])">Cancel</button></div>
+          </div>
+        </div>
+      }
 
       @if (linkPicker()) {
         <div class="read-match-picker-modal read-link-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-link-title" #linkBox (click)="$event.target === linkBox && linkPicker.set(false)">
