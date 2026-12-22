@@ -4,7 +4,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Add word
           </button>
-          <button type="button" class="btn-read-chip" data-action="context" (click)="choose($event, 'context')">
+          <button type="button" class="btn-read-chip" data-action="context" [disabled]="!canAddWithContext()" (click)="choose($event, 'context')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h6m8-5v8m-4-4h8"/></svg>
             Add with context
           </button>
@@ -16,7 +16,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-5 4H2v6h4l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
             Read aloud
           </button>
-          <button type="button" class="btn-read-chip" data-action="speak" (click)="choose($event, 'speak')">
+          <button type="button" class="btn-read-chip" data-action="speak" [disabled]="!canReadSentence()" (click)="choose($event, 'speak')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M3 12h7M3 18h9M15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></svg>
             Read sentence
           </button>

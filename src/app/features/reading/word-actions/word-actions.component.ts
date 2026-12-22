@@ -23,6 +23,8 @@ export type WordAction = 'add' | 'link' | 'context' | 'delete' | 'speak-selectio
 export class WordActions {
   readonly selectionText = input.required<string>();
   readonly canDelete = input(false);
+  readonly canAddWithContext = input(true);
+  readonly canReadSentence = input(true);
   readonly chosen = output<WordAction>();
   readonly closed = output<void>();
   protected readonly closing = signal(false);
@@ -65,6 +67,7 @@ export class WordActions {
 
   protected choose(event: MouseEvent, action: WordAction): void {
     event.stopPropagation();
+    if ((action === 'context' && !this.canAddWithContext()) || (action === 'speak' && !this.canReadSentence())) return;
     if (!event.detail || this.pressed) this.dismiss(action, event.detail > 0);
   }
 

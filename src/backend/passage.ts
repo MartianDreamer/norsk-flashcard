@@ -117,3 +117,12 @@ export function sentenceAt(text: string, start: number, end: number, language: L
   const after = text.slice(end).match(/^[^.!?\n]*[.!?]*/)?.[0] ?? '';
   return (before + text.slice(start, end) + after).trim();
 }
+
+export function spansSentences(text: string, start: number, end: number, language: Language): boolean {
+  if (end <= start) return false;
+  if (typeof Intl.Segmenter === 'function') {
+    const sentences = new Intl.Segmenter(language === 'english' ? 'en' : 'nb', { granularity: 'sentence' }).segment(text);
+    return sentences.containing(start)?.index !== sentences.containing(end - 1)?.index;
+  }
+  return /[.!?\n]/.test(text.slice(start, end - 1));
+}

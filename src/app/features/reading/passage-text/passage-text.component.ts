@@ -37,7 +37,6 @@ export class PassageText {
   readonly cards = input.required<Record<string, Card>>();
   readonly choices = input.required<Record<string, string>>();
   readonly selected = input<PassageSelection | null>(null);
-  readonly maxPhrase = input(3);
   readonly holdDelay = input(200);
   readonly activated = output<number>();
   readonly selectionStarted = output<void>();
@@ -160,14 +159,7 @@ export class PassageText {
     const endpoint = this.targetIndex(target);
     const start = this.pointer?.token;
     if (endpoint === null || start === undefined) return;
-    const step = Math.sign(endpoint - start);
-    let end = start;
-    let count = 1;
-    while (end !== endpoint && count < this.maxPhrase()) {
-      end += step;
-      if (this.appPassageText().tokens[end].type === 'word') count++;
-    }
-    this.holding.set([Math.min(start, end), Math.max(start, end)]);
+    this.holding.set([Math.min(start, endpoint), Math.max(start, endpoint)]);
   }
 
   isHeld(index: number): boolean {

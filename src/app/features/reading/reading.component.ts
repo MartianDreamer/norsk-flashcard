@@ -13,7 +13,7 @@ import { StatusMessages, type StatusMessage } from '../../shared/status-message.
 import { CloseButton } from '../../shared/close-button/close-button.component';
 import { AddButton } from '../../shared/add-button/add-button.component';
 import { Flashcard } from '../../shared/flashcard/flashcard.component';
-import { emptyLookup, findOccurrences, hashText, type Occurrence, ratings, sentenceAt } from '../../../backend/passage';
+import { emptyLookup, findOccurrences, hashText, type Occurrence, ratings, sentenceAt, spansSentences } from '../../../backend/passage';
 import { PassageText, type PassageSelection } from './passage-text/passage-text.component';
 import { ReadingPages } from './reading-pages';
 import { TextEditor } from './text-editor/text-editor.component';
@@ -110,6 +110,18 @@ export class Reading {
   readonly selectionText = computed(() => {
     const range = this.range();
     return range?.text ?? '';
+  });
+  readonly canAddWithContext = computed(() => {
+    const selection = this.selection();
+    if (!selection) return false;
+    const words = this.passage().tokens.slice(selection.start, selection.end + 1)
+      .filter(token => token.type === 'word').length;
+    return words <= this.maxPhrase();
+  });
+  readonly canReadSentence = computed(() => {
+    const range = this.range();
+    const item = this.active();
+    return !!range && !!item && !spansSentences(item.text, range.start, range.end, this.lookup().language ?? 'norsk');
   });
   readonly paragraph = viewChild(PassageText);
   private readonly pages = viewChild(ReadingPages);
@@ -420,6 +432,7 @@ export class Reading {
     const range = this.range();
     const item = this.active();
     if (!range || !item) return;
+    if ((action === 'context' && !this.canAddWithContext()) || (action === 'speak' && !this.canReadSentence())) return;
     const language = this.lookup().language ?? 'norsk';
     const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
     if (action === 'delete') {

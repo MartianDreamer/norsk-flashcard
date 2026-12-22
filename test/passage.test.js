@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { emptyLookup, findOccurrences, hashText, sentenceAt, tokenize } from '../src/backend/passage.ts';
+import { emptyLookup, findOccurrences, hashText, sentenceAt, spansSentences, tokenize } from '../src/backend/passage.ts';
 
 test('preserves saved occurrence keys and prefers the longest available match', () => {
   const text = '– Jeg er i dag. I dag regner det.';
@@ -25,6 +25,13 @@ test('keeps punctuation, paragraph breaks and sentence boundaries in the reader'
   assert.equal(sentenceAt(text, text.indexOf('ta'), text.indexOf('kopp') + 4, 'norsk'), 'Kan du ta\nen kopp?');
   assert.deepEqual(tokenize('blå-grønn og O’Neill').filter(token => token.type === 'word').map(token => token.norm),
     ['blå-grønn', 'og', 'o’neill']);
+});
+
+test('detects when a selected passage crosses sentence boundaries', () => {
+  const text = 'Hei der. God dag!\nKom hit.';
+  assert.equal(spansSentences(text, text.indexOf('Hei'), text.indexOf('der') + 3, 'norsk'), false);
+  assert.equal(spansSentences(text, text.indexOf('Hei'), text.indexOf('God') + 3, 'norsk'), true);
+  assert.equal(spansSentences(text, text.indexOf('God'), text.indexOf('Kom') + 3, 'norsk'), true);
 });
 
 test('manual word links override matches and survive phrase matching', () => {

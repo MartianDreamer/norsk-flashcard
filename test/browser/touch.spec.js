@@ -99,6 +99,21 @@ test('swipes to reveal and rate, and extends a held reading selection', async ({
   await expect(page.locator('#add-word-sheet')).toBeHidden();
 });
 
+test('reads a touch selection across sentences without limiting its length', async ({ page, context }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const words = page.locator('#read-paragraph .read-word');
+  const touch = await context.newCDPSession(page);
+  await drag(touch, await center(words.nth(0)), await center(words.nth(8)), 275);
+  await expect(page.locator('#read-paragraph .read-word.is-holding')).toHaveCount(9);
+  await expect(page.getByRole('button', { name: 'Add with context' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Read sentence' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Read aloud' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Read aloud' }).tap();
+  await expect(page.getByRole('status').filter({ hasText: 'Reading selection…' })).toBeVisible();
+});
+
 test('selects a phrase after a hold and turns the page on a quick swipe in paginated reading', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }));

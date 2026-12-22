@@ -63,7 +63,7 @@
                (scroll)="paragraph()?.reset()">
             <div #pageViewport id="read-page-viewport" class="read-page-viewport">
               <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [cards]="lookup().cards" [choices]="choices()"
-                   [selected]="selection()" [holdDelay]="holdDelay()" [maxPhrase]="maxPhrase()"
+                   [selected]="selection()" [holdDelay]="holdDelay()"
                    [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
                    [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
                    [style.line-height.px]="pages.lineHeight()"
@@ -93,7 +93,8 @@
         <div id="read-toast" class="read-toast" [class]="notice ? 'toast-' + notice.tone : ''" [class.hidden]="!notice" role="status">{{ notice?.text }}</div>
       </div>
 
-      <dialog appWordActions [selectionText]="selectionText()" [canDelete]="selectionCards().length > 0" (chosen)="wordAction($event)"
+      <dialog appWordActions [selectionText]="selectionText()" [canDelete]="selectionCards().length > 0"
+              [canAddWithContext]="canAddWithContext()" [canReadSentence]="canReadSentence()" (chosen)="wordAction($event)"
               (closed)="selection.set(null)"></dialog>
 
       @if (deleteCandidates().length) {

@@ -51,6 +51,10 @@
   white-space: normal;
   text-align: start;
 }
+.read-word-actions .btn-read-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .read-word-actions svg {
   width: 17px;
   height: 17px;
