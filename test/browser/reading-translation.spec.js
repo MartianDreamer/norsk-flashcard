@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './fixtures.js';
 
+test.use({ serviceWorkers: 'block' });
+
 test('translates selected reading text and offers a fallback on failure', async ({ page }) => {
   await seed(page);
   await page.route('https://translate.googleapis.com/translate_a/single**', route => {
@@ -23,8 +25,35 @@ test('translates selected reading text and offers a fallback on failure', async 
   await page.route('https://translate.googleapis.com/translate_a/single**', route => route.fulfill({ status: 503 }));
   await word.click({ button: 'right' });
   await page.getByRole('button', { name: 'Translate', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Translation unavailable.');
-  await expect(dialog.getByRole('link', { name: 'Open in Google Translate' })).toHaveAttribute('href', /translate.google.com/);
+  await expect(dialog.getByRole('alert')).toHaveText('Google Translate returned 503.');
+  await page.route('https://translate.google.com/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Google Translate</h1>' }));
+  await dialog.getByRole('button', { name: 'Open in Google Translate' }).click();
+  await expect(page).toHaveURL(/https:\/\/translate\.google\.com\/\?.*text=Jeg/);
+  await expect(page.getByRole('heading', { name: 'Google Translate' })).toBeVisible();
+});
+
+test('shows a connection error when translation cannot be reached', async ({ page }) => {
+  await seed(page);
+  await page.route('https://translate.googleapis.com/translate_a/single**', route => route.abort('failed'));
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await page.locator('.read-word[data-word="Jeg"]').click({ button: 'right' });
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Translation' });
+  await expect(dialog.getByRole('alert')).toHaveText('Could not connect to Google Translate.');
+  await expect(dialog.getByRole('button', { name: 'Open in Google Translate' })).toBeEnabled();
+});
+
+test('shows an invalid response error when Google returns a non-translation page', async ({ page }) => {
+  await seed(page);
+  await page.route('https://translate.googleapis.com/translate_a/single**', route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Unavailable</h1>' }));
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  await page.locator('.read-word[data-word="Jeg"]').click({ button: 'right' });
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Translation' }).getByRole('alert'))
+    .toHaveText('Google Translate returned an invalid response.');
 });
 
 test('translates a selection across sentences', async ({ page }, testInfo) => {

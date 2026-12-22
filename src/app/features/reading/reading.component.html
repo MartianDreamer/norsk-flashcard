@@ -163,8 +163,8 @@
               @if (translation.loading) {
                 <p class="read-translation-message" role="status">Translating…</p>
               } @else if (translation.error) {
-                <p class="read-translation-message" role="alert">Translation unavailable.</p>
-                <a class="read-translation-link" [href]="translation.url" target="_blank" rel="noopener noreferrer">Open in Google Translate</a>
+                <p class="read-translation-message" role="alert">{{ translation.error }}</p>
+                <button type="button" class="read-translation-link" (click)="openGoogleTranslation(translation.url)">Open in Google Translate</button>
               } @else {
                 <p class="read-translation-text read-translation-result" role="status">{{ translation.result }}</p>
               }

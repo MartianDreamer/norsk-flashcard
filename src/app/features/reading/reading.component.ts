@@ -66,7 +66,7 @@ export class Reading {
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
   readonly linkPicker = signal(false);
-  readonly translation = signal<{ source: string; language: Language; target: string; result: string; loading: boolean; error: boolean;
+  readonly translation = signal<{ source: string; language: Language; target: string; result: string; loading: boolean; error: string;
     aiResult: string; aiLoading: boolean; aiError: string; url: string } | null>(null);
   private translationAbort?: AbortController;
   private translationTimeout?: ReturnType<typeof setTimeout>;
@@ -479,7 +479,7 @@ export class Reading {
     this.closeTranslation();
     const { source, target, label } = translationLanguages(language);
     const params = new URLSearchParams({ sl: source, tl: target, text, op: 'translate' });
-    this.translation.set({ source: text, language, target: label, result: '', loading: true, error: false,
+    this.translation.set({ source: text, language, target: label, result: '', loading: true, error: '',
       aiResult: '', aiLoading: false, aiError: '',
       url: `https://translate.google.com/?${params}` });
     const controller = new AbortController();
@@ -488,8 +488,11 @@ export class Reading {
     this.translationTimeout = setTimeout(() => controller.abort(), 20000);
     translateText(text, language, controller.signal).then(result => {
       if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, result, loading: false } : null);
-    }).catch(() => {
-      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, loading: false, error: true } : null);
+    }).catch(error => {
+      const message = controller.signal.aborted ? 'Google Translate timed out.'
+        : error instanceof TypeError ? 'Could not connect to Google Translate.'
+        : errorMessage(error, 'Google Translate is unavailable.');
+      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, loading: false, error: message } : null);
     }).finally(() => {
       if (seq === this.translationSeq) {
         clearTimeout(this.translationTimeout);
@@ -497,6 +500,10 @@ export class Reading {
         this.translationAbort = undefined;
       }
     });
+  }
+
+  openGoogleTranslation(url: string): void {
+    window.location.assign(url);
   }
 
   askAiTranslation(): void {

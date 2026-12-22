@@ -22,9 +22,9 @@ export function translationLanguages(language: Language): { source: string; targ
 }
 
 export function readTranslationResponse(value: unknown): string {
-  if (!Array.isArray(value) || !Array.isArray(value[0])) throw new Error('Translation unavailable.');
+  if (!Array.isArray(value) || !Array.isArray(value[0])) throw new Error('Google Translate returned an invalid response.');
   const translated = value[0].map((part: unknown) => Array.isArray(part) && typeof part[0] === 'string' ? part[0] : '').join('').trim();
-  if (!translated) throw new Error('Translation unavailable.');
+  if (!translated) throw new Error('Google Translate returned an invalid response.');
   return translated;
 }
 
@@ -35,8 +35,14 @@ export async function translateText(text: string, language: Language, signal: Ab
     const url = new URL('https://translate.googleapis.com/translate_a/single');
     url.search = new URLSearchParams({ client: 'gtx', sl: source, tl: target, dt: 't', q: chunk }).toString();
     const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error('Translation unavailable.');
-    translated.push(readTranslationResponse(await response.json()));
+    if (!response.ok) throw new Error(`Google Translate returned ${response.status}.`);
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw new Error('Google Translate returned an invalid response.');
+    }
+    translated.push(readTranslationResponse(body));
   }
   return translated.join(' ');
 }

@@ -701,7 +701,21 @@
 .read-translation-text { margin: 0; color: #0f172a; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .read-translation-result { font-weight: 700; }
 .read-translation-message { margin: 0; color: #64748b; font-size: 14px; }
-.read-translation-link { display: inline-block; margin-top: 8px; color: #2563eb; font-size: 13px; font-weight: 700; }
+.read-translation-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .read-translation-ai-btn {
   display: inline-flex;
   align-items: center;
@@ -715,7 +729,7 @@
 :host-context([data-theme="dark"]) .read-translation-label,
 :host-context([data-theme="dark"]) .read-translation-message { color: #94a3b8; }
 :host-context([data-theme="dark"]) .read-translation-text { color: #f8fafc; }
-:host-context([data-theme="dark"]) .read-translation-link { color: #93c5fd; }
+:host-context([data-theme="dark"]) .read-translation-link { color: #93c5fd; background: #172554; border-color: #1e40af; }
 :host-context([data-theme="dark"]) .read-translation-ai-btn {
   background: rgba(99, 102, 241, 0.2);
   border-color: #6366f1;
