@@ -18,6 +18,8 @@
   background: transparent;
   overflow: clip;
 }
+:host:focus-visible { outline: none; }
+:host button:focus-visible { outline-offset: -2px; }
 :host::backdrop { background: transparent; }
 .read-word-actions {
   position: absolute;

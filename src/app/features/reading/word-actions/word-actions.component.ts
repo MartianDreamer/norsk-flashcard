@@ -37,6 +37,7 @@ export class WordActions {
   open(selection: PassageSelection): void {
     if (this.isOpen) return;
     this.pressed = false;
+    this.dialog.autofocus = !selection.keyboard;
     this.dialog.showModal();
     const panel = this.panel().nativeElement;
     const viewport = window.visualViewport;

@@ -6,6 +6,7 @@ import type { Passage } from '../../../../backend/passage';
 import { RatingLabelPipe } from '../../../shared/rating-label.pipe';
 
 export interface PassageSelection {
+  keyboard?: boolean;
   start: number;
   end: number;
   x: number;
@@ -144,7 +145,7 @@ export class PassageText {
     } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
       event.preventDefault();
       const bounds = (event.target as HTMLElement).getBoundingClientRect();
-      this.selection.emit({ start: index, end: index, x: bounds.left, y: bounds.bottom });
+      this.selection.emit({ start: index, end: index, x: bounds.left, y: bounds.bottom, keyboard: true });
     }
   }
 
