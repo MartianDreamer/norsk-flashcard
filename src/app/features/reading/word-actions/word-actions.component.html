@@ -26,6 +26,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M3 12h7M3 18h9M15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></svg>
             Read sentence
           </button>
+          <button type="button" class="btn-read-chip" data-action="translate" (click)="choose($event, 'translate')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12M9 3v3m4 0c-.5 5-3 9-8 12m1-8c1 2 3 4 6 5m2 4 4-10 4 10m-6-3h5"/></svg>
+            Translate
+          </button>
           @if (canDelete()) {
           <button type="button" class="btn-read-chip" data-action="delete" (click)="choose($event, 'delete')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg>

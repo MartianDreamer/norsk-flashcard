@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { seed } from './fixtures.js';
+
+test('translates selected reading text and offers a fallback on failure', async ({ page }) => {
+  await seed(page);
+  await page.route('https://translate.googleapis.com/translate_a/single**', route => {
+    expect(route.request().url()).toContain('sl=no');
+    expect(route.request().url()).toContain('tl=en');
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[['I', 'Jeg']]]) });
+  });
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  const word = page.locator('.read-word[data-word="Jeg"]');
+  await word.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Translation' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.read-translation-result')).toHaveText('I');
+  await expect(dialog.locator('.read-translation-text').first()).toHaveText('Jeg');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.unrouteAll();
+  await page.route('https://translate.googleapis.com/translate_a/single**', route => route.fulfill({ status: 503 }));
+  await word.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Translation unavailable.');
+  await expect(dialog.getByRole('link', { name: 'Open in Google Translate' })).toHaveAttribute('href', /translate.google.com/);
+});
+
+test('translates a selection across sentences', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Mouse drag interaction');
+  await seed(page);
+  await page.route('https://translate.googleapis.com/translate_a/single**', route => {
+    expect(new URL(route.request().url()).searchParams.get('q')).toBe('Jeg bor i en by. I dag skinner sola');
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[['I live in a city. Today the sun shines.', 'Jeg bor i en by. I dag skinner sola']]]) });
+  });
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Read Eksempel' }).click();
+  const words = page.locator('#read-paragraph .read-word');
+  const first = await words.first().boundingBox();
+  const last = await words.nth(8).boundingBox();
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(350);
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Translation' });
+  await expect(dialog.locator('.read-translation-result')).toHaveText('I live in a city. Today the sun shines.');
+});

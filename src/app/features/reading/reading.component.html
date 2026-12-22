@@ -151,6 +151,29 @@
         </div>
       }
 
+      @if (translation(); as translation) {
+        <div class="read-match-picker-modal read-translation-modal" role="dialog" aria-modal="true" aria-labelledby="read-translation-title" #translationBox
+             (click)="$event.target === translationBox && closeTranslation()">
+          <div class="read-match-picker-dialog">
+            <div id="read-translation-title" class="read-save-dialog-title">Translation</div>
+            <div class="read-translation-body">
+              <div class="read-translation-label">Selected text</div>
+              <p class="read-translation-text">{{ translation.source }}</p>
+              <div class="read-translation-label">{{ translation.target }}</div>
+              @if (translation.loading) {
+                <p class="read-translation-message" role="status">Translating…</p>
+              } @else if (translation.error) {
+                <p class="read-translation-message" role="alert">Translation unavailable.</p>
+                <a class="read-translation-link" [href]="translation.url" target="_blank" rel="noopener noreferrer">Open in Google Translate</a>
+              } @else {
+                <p class="read-translation-text read-translation-result" role="status">{{ translation.result }}</p>
+              }
+            </div>
+            <div class="read-save-actions"><button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="closeTranslation()">Close</button></div>
+          </div>
+        </div>
+      }
+
       <div id="read-match-picker-modal" class="read-match-picker-modal" [class.hidden]="!picker()" role="dialog" aria-modal="true" aria-labelledby="read-match-picker-title" #pickerBox (click)="$event.target === pickerBox && picker.set(false)">
         <div class="read-match-picker-dialog">
           <div class="read-save-dialog-head">

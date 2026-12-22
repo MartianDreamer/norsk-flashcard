@@ -41,6 +41,19 @@ test('opens the match chooser from a held word', async ({ page, context }) => {
   await expect(page.getByRole('listbox', { name: 'Matching cards' }).getByRole('option')).toHaveCount(2);
 });
 
+test('translates a held reading word', async ({ page, context }) => {
+  await seed(page);
+  await page.route('https://translate.googleapis.com/translate_a/single**', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[['I', 'Jeg']]]) }));
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  const point = await center(page.locator('.read-word[data-word="Jeg"]'));
+  const touch = await context.newCDPSession(page);
+  await drag(touch, point, point, 275);
+  await page.getByRole('button', { name: 'Translate', exact: true }).tap();
+  await expect(page.getByRole('dialog', { name: 'Translation' }).locator('.read-translation-result')).toHaveText('I');
+});
+
 test('links a selected phrase to a card and restores it after reload', async ({ page, context }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).tap();

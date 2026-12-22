@@ -4,7 +4,7 @@ import { finalize, forkJoin, fromEvent, map, merge, of, switchMap, timer, type S
 import { defaultTitle } from '../../../backend/reading.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
-import type { Card, ReadingLookup, SavedText, Score } from '../../../backend/models';
+import type { Card, Language, ReadingLookup, SavedText, Score } from '../../../backend/models';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
@@ -17,6 +17,7 @@ import { emptyLookup, findOccurrences, hashText, type Occurrence, ratings, sente
 import { PassageText, type PassageSelection } from './passage-text/passage-text.component';
 import { ReadingPages } from './reading-pages';
 import { TextEditor } from './text-editor/text-editor.component';
+import { translateText, translationLanguages } from './translate-text';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
 import { AiReview } from './ai-review/ai-review.component';
 import { RatingButtons } from '../../shared/rating-buttons/rating-buttons.component';
@@ -65,6 +66,10 @@ export class Reading {
   protected readonly feedback = inject(StatusMessages);
   readonly picker = signal(false);
   readonly linkPicker = signal(false);
+  readonly translation = signal<{ source: string; target: string; result: string; loading: boolean; error: boolean; url: string } | null>(null);
+  private translationAbort?: AbortController;
+  private translationTimeout?: ReturnType<typeof setTimeout>;
+  private translationSeq = 0;
   readonly linkQuery = signal('');
   readonly linkWord = signal('');
   readonly linkCards = signal<Card[]>([]);
@@ -224,6 +229,7 @@ export class Reading {
     if (!this.active()) return;
     this.finishReview();
     this.linkPicker.set(false);
+    this.closeTranslation();
     this.pageChanged();
     this.active.set(null);
     this.app.sheet.set(null);
@@ -427,7 +433,7 @@ export class Reading {
 
   openMenu(selection: PassageSelection): void {
     const menu = this.menu();
-    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.deletingWord() || this.deleteCandidates().length) return;
+    if (!menu || menu.isOpen || this.app.sheet() !== 'reader' || this.picker() || this.translation() || this.deletingWord() || this.deleteCandidates().length) return;
     this.pages()?.cancelPending();
     this.selection.set(selection);
     this.feedback.clear();
@@ -458,10 +464,44 @@ export class Reading {
       this.linkWord.set(range.text);
       this.linkQuery.set(range.text);
       this.linkPicker.set(true);
+    } else if (action === 'translate') {
+      this.openTranslation(range.text, language);
     } else if (action === 'speak' || action === 'speak-selection') {
       this.notify(action === 'speak' ? 'Reading sentence…' : 'Reading selection…', 'info', 1800);
       this.audio.speak(action === 'speak' ? sentence : range.text, 'read-text', language);
     } else this.addWord.open({ word: range.text, sentence, language });
+  }
+
+  private openTranslation(text: string, language: Language): void {
+    this.closeTranslation();
+    const { source, target, label } = translationLanguages(language);
+    const params = new URLSearchParams({ sl: source, tl: target, text, op: 'translate' });
+    this.translation.set({ source: text, target: label, result: '', loading: true, error: false,
+      url: `https://translate.google.com/?${params}` });
+    const controller = new AbortController();
+    this.translationAbort = controller;
+    const seq = ++this.translationSeq;
+    this.translationTimeout = setTimeout(() => controller.abort(), 20000);
+    translateText(text, language, controller.signal).then(result => {
+      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, result, loading: false } : null);
+    }).catch(() => {
+      if (seq === this.translationSeq) this.translation.update(current => current ? { ...current, loading: false, error: true } : null);
+    }).finally(() => {
+      if (seq === this.translationSeq) {
+        clearTimeout(this.translationTimeout);
+        this.translationTimeout = undefined;
+        this.translationAbort = undefined;
+      }
+    });
+  }
+
+  closeTranslation(): void {
+    this.translationSeq++;
+    this.translationAbort?.abort();
+    this.translationAbort = undefined;
+    clearTimeout(this.translationTimeout);
+    this.translationTimeout = undefined;
+    this.translation.set(null);
   }
 
   linkCard(card: Card): void {
@@ -559,6 +599,7 @@ export class Reading {
     if (event.defaultPrevented || this.aiReview() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
+      else if (this.translation()) this.closeTranslation();
       else if (this.deleteCandidates().length) { if (!this.deletingWord()) this.deleteCandidates.set([]); }
       else if (this.linkPicker()) this.linkPicker.set(false);
       else if (this.picker()) this.picker.set(false);
