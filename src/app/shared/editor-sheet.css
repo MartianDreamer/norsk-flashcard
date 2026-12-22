@@ -129,3 +129,18 @@
   background: #273549;
   color: #f8fafc;
 }
+
+@media (min-width: 768px) {
+  .add-sheet > * {
+    width: 100%;
+    max-width: 920px;
+    align-self: center;
+  }
+  .add-sheet-body {
+    padding: 20px 24px;
+    gap: 16px;
+  }
+  .add-sheet-footer {
+    padding-inline: 24px;
+  }
+}

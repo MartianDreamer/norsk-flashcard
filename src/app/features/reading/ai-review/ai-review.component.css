@@ -44,3 +44,7 @@
 .ai-item-body label { cursor: pointer; }
 .ai-more-matches { align-self: flex-start; padding: 3px 0; border: 0; background: transparent; color: #92400e; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 :host-context([data-theme="dark"]) .ai-more-matches { color: #fcd34d; }
+
+@media (min-width: 768px) {
+  .ai-dialog { max-width: 680px; padding: 28px; }
+}

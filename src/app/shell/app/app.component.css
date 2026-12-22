@@ -1,11 +1,24 @@
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
+}
+
+.app-brand {
+  display: none;
+}
+
+app-add-word {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
 }
 
 .views-host {
+  min-width: 0;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -46,6 +59,9 @@
   transform: translateX(calc(var(--active-tab-index, 0) * (100% + 4px)));
   transition: transform calc(0.24s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+.bottom-nav.reviewing {
+  display: none;
 }
 .nav-tab {
   position: relative;
@@ -166,4 +182,79 @@
 }
 :host-context([data-theme="dark"]) .nav-tab.active .tab-sync-dot {
   box-shadow: 0 0 0 2px #172554;
+}
+
+@media (min-width: 768px) {
+  .bottom-dock {
+    width: 100%;
+    max-width: 880px;
+    align-self: center;
+    margin-top: 14px;
+  }
+  .nav-tab {
+    min-height: 52px;
+  }
+}
+
+/* Keep navigation above the workspace and ratings below the study card. */
+@media (min-width: 1024px) {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 640px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .pwa-update {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .app-brand {
+    grid-area: 2 / 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 62px;
+    padding-bottom: 20px;
+    color: #2563eb;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .app-brand svg {
+    flex-shrink: 0;
+  }
+  .views-host {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .bottom-dock,
+  :host(.reading-text) .bottom-dock {
+    display: contents;
+  }
+  :host(.sheet-open) .bottom-dock {
+    display: none;
+  }
+  .bottom-nav,
+  .bottom-nav.reviewing {
+    display: grid;
+    grid-area: 2 / 2;
+    margin-bottom: 20px;
+    align-self: start;
+    animation: none;
+  }
+  .nav-tab {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 42px;
+  }
+  .nav-tab-label {
+    font-size: 12px;
+  }
+  #rating-buttons {
+    grid-area: 4 / 1 / 5 / -1;
+    width: 100%;
+    max-width: 880px;
+    justify-self: center;
+    margin-top: 14px;
+  }
+  :host-context([data-theme="dark"]) .app-brand {
+    color: #60a5fa;
+  }
 }

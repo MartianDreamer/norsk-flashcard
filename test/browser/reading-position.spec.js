@@ -29,6 +29,17 @@ const savedPosition = page => page.evaluate(() => new Promise((resolve, reject) 
   };
 }));
 
+const waitForPagination = page => expect.poll(() => page.locator('#read-paragraph-scroll').evaluate(surface => {
+  const viewport = surface.querySelector('#read-page-viewport');
+  const paragraph = surface.querySelector('#read-paragraph');
+  const width = parseFloat(paragraph.style.getPropertyValue('--read-page-width'));
+  const height = parseFloat(paragraph.style.getPropertyValue('--read-page-height'));
+  const count = Number(document.getElementById('read-page-count').textContent.match(/of (\d+)/)?.[1]);
+  // Resizing applies column dimensions and the restored page in separate animation frames.
+  return width === viewport.clientWidth && height === viewport.clientHeight &&
+    count === Math.max(1, 1 + Math.round((paragraph.scrollWidth - width) / (width + 32)));
+})).toBe(true);
+
 test('restores each text across reloads, layouts and viewport changes', async ({ page }) => {
   await seed(page);
   await page.evaluate(() => new Promise((resolve, reject) => {
@@ -69,8 +80,10 @@ test('restores each text across reloads, layouts and viewport changes', async ({
   await page.getByRole('radio', { name: 'Paginated' }).click();
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Lang tekst' }).click();
+  await waitForPagination(page);
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
   await page.setViewportSize({ width: 600, height: 700 });
+  await waitForPagination(page);
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
   const currentPageStart = await firstVisible(page);
   await surface.focus();

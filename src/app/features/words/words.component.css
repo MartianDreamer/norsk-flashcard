@@ -662,3 +662,21 @@
 .duplicate-reason { font-weight: 700; }
 :host-context([data-theme="dark"]) .duplicate-group { background: #422a10; border-color: #854d0e; }
 :host-context([data-theme="dark"]) .words-duplicate-intro, :host-context([data-theme="dark"]) .duplicate-reason { color: #fcd34d; }
+
+@media (min-width: 768px) {
+  .words-container { gap: 14px; }
+  #all-words-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+  }
+  #all-words-list > .words-empty-state { grid-column: 1 / -1; }
+  .word-row-card { padding: 16px; }
+  .words-filter-bar { flex-wrap: wrap; }
+  .words-filter-pill { min-height: 38px; }
+  .word-detail-close-hint { display: none; }
+}
+@media (min-width: 1280px) {
+  #all-words-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

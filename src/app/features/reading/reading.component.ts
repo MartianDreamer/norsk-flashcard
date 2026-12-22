@@ -19,6 +19,7 @@ import { ReadingPages } from './reading-pages';
 import { TextEditor } from './text-editor/text-editor.component';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
 import { AiReview } from './ai-review/ai-review.component';
+import { RatingButtons } from '../../shared/rating-buttons/rating-buttons.component';
 
 @Component({
   styleUrls: [
@@ -32,7 +33,7 @@ import { AiReview } from './ai-review/ai-review.component';
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe, AiReview],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, RatingLabelPipe, AiReview, RatingButtons],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)', '(window:resize)': 'pageChanged()' }
 })

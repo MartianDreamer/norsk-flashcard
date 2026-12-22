@@ -186,6 +186,7 @@
             </svg>
             <span>Hold to close</span>
           </span>
+          <button appCloseButton class="wide-close" (click)="close()" aria-label="Close word details" title="Close (Esc)"></button>
         </div>
 
         <div id="word-detail-stage" appFlashcard mode="word" [card]="card" [prompt]="card.english" [answer]="card.norsk"

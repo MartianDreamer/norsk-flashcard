@@ -236,3 +236,11 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+@media (min-width: 768px) {
+  :host {
+    width: 100%;
+    max-width: 880px;
+    align-self: center;
+  }
+}

@@ -160,3 +160,14 @@ input[type="range"].rate-slider::-moz-range-thumb {
   border-color: rgba(96, 165, 250, 0.45);
   color: #93c5fd;
 }
+
+@media (min-width: 768px) {
+  .panel-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+    gap: 24px;
+  }
+  .settings-section { min-width: 0; }
+}

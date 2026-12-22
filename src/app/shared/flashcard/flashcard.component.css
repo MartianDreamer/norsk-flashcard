@@ -786,3 +786,22 @@
 .examples {
   width: 100%;
 }
+
+@media (min-width: 768px) {
+  .card,
+  .card.is-revealed {
+    padding-inline: 32px;
+  }
+  .card-front,
+  .answer-section {
+    max-width: 720px;
+    flex-shrink: 0;
+  }
+  .prompt-word {
+    font-size: 42px;
+    overflow-wrap: anywhere;
+  }
+  .card.is-revealed .prompt-word {
+    font-size: 28px;
+  }
+}

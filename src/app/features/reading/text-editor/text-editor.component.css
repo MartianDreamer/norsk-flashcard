@@ -86,3 +86,7 @@
 :host-context([data-theme="dark"]) .read-editor-content:focus-within { background: #263449; }
 #read-editor-error { margin: 0 13px 8px; }
 .read-editor-actions button:disabled { cursor: default; opacity: 0.65; }
+
+@media (min-width: 768px) {
+  #read-editor .read-editor-body { padding: 20px 24px; }
+}

@@ -28,7 +28,6 @@ const tabs: Tab[] = ['study', 'read', 'words', 'achievements', 'settings'];
     '[attr.data-theme]': 'theme()',
     '[attr.data-theme-mode]': 'app.settings().themeMode',
     '[style.--anim-scale]': 'app.scale()',
-    '[class.standalone-web]': 'standaloneWeb',
     '[class.sheet-open]': 'sheetOpen()',
     '[class.reading-text]': "app.sheet() === 'reader'",
     '(window:beforeunload)': 'beforeUnload($event)'
@@ -51,8 +50,6 @@ export class App {
     const mode = this.app.settings().themeMode;
     return mode === 'system' ? (this.prefersDark() ? 'dark' : 'light') : mode;
   });
-  protected readonly standaloneWeb = !matchMedia('(display-mode: standalone)').matches &&
-    !(navigator as Navigator & { standalone?: boolean }).standalone;
   protected readonly sheetOpen = computed(() => !!this.app.sheet() && this.app.sheet() !== 'reader');
   readonly tabIndex = computed(() => tabs.indexOf(this.app.tab()));
   readonly showRatings = computed(() => this.app.tab() === 'study' && (this.study.revealed() || this.study.exit() !== null));

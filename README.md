@@ -8,6 +8,7 @@ Norsk Flashkort is a browser-based app for learning Norwegian vocabulary. Study 
 - Read saved texts and study matching vocabulary in context.
 - Browse and add words, listen to pronunciation, and optionally use Gemini to help fill in word details.
 - Track study activity and achievements, export or restore backups, and optionally sync through Google Drive.
+- Use responsive layouts on phones, tablets, laptops, and desktops.
 
 ## Project structure
 
@@ -42,6 +43,12 @@ npm run test:e2e # Exercise the built site on desktop and mobile
 ```
 
 The app uses standalone Angular components, Angular Router, IndexedDB via `idb`, `ts-fsrs` for scheduling, and `read-excel-file` for spreadsheet imports. Serve production files over HTTPS or localhost; browser data is isolated by origin.
+
+### Responsive layouts
+
+Phones keep bottom navigation and gesture controls. Tablets (768px and wider) use two-column libraries and settings, with visible close and rating buttons on card overlays. Laptops and desktops (1024px and wider) have persistent top navigation and separate study ratings; libraries use three columns at 1280px. Reading text, study cards, and forms keep a comfortable maximum width. Layouts adapt by viewport width on touch devices and installed apps too.
+
+Run `npm run test:e2e -- --project=desktop responsive.spec.js` for viewport, resizing, and touch tablet checks.
 
 ## Data and backups
 

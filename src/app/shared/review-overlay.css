@@ -24,3 +24,27 @@
 .study-card-overlay .header {
   margin-bottom: 8px;
 }
+
+.wide-close,
+.wide-ratings {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .study-card-overlay {
+    padding-inline: max(0px, calc((100% - 880px) / 2));
+  }
+  .study-card-overlay .header {
+    min-height: 44px;
+  }
+  .wide-close {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+  }
+  .wide-ratings {
+    display: grid;
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+}

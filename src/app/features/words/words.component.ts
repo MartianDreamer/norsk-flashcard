@@ -15,6 +15,7 @@ import { Speaker } from '../../shared/speaker/speaker.component';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
 import { StudySession } from '../study/study-session.service';
 import { WordEditor } from './word-editor/word-editor.component';
+import { CloseButton } from '../../shared/close-button/close-button.component';
 
 @Component({
   styleUrls: [
@@ -27,7 +28,7 @@ import { WordEditor } from './word-editor/word-editor.component';
     './words.component.css'
   ],
   selector: 'app-words',
-  imports: [AddButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker, WordEditor],
+  imports: [AddButton, CloseButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker, WordEditor],
   templateUrl: './words.component.html',
   host: { id: 'view-words', class: 'app-view', '(document:keydown)': 'shortcut($event)' }
 })

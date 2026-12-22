@@ -57,26 +57,6 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
-@media (min-width: 600px) and (hover: hover) and (pointer: fine) {
-  html:has(app-root.standalone-web) {
-    background: #e2e8f0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px 16px;
-  }
-  body:has(> app-root.standalone-web) {
-    width: 100%;
-    max-width: 412px;
-    height: 100%;
-    max-height: 820px; /* Caps height to a natural phone proportion */
-    margin: 0;
-    padding: 18px 16px 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 34px;
-    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.12);
-  }
-}
 
 @keyframes pulseDot {
   0%, 100% { transform: scale(0.85); opacity: 0.5; }
@@ -95,15 +75,6 @@ body:has(> app-root[data-theme="dark"]) {
   background: #0b1120;
   color: #f1f5f9;
 }
-@media (min-width: 600px) and (hover: hover) and (pointer: fine) {
-  html:has(app-root[data-theme="dark"].standalone-web) {
-    background: #030712;
-  }
-  body:has(> app-root[data-theme="dark"].standalone-web) {
-    border-color: #1e293b;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  }
-}
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -116,5 +87,55 @@ body:has(> app-root[data-theme="dark"]) {
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+/* Viewport breakpoints also apply to touch computers and installed apps. */
+@media (min-width: 768px) {
+  body {
+    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+  input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="email"], [type="url"]) {
+    width: 100% !important;
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  body {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: max(32px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-right));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  *::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  app-root[data-theme="dark"] * {
+    scrollbar-color: #475569 transparent;
+  }
+  app-root[data-theme="dark"] *::-webkit-scrollbar-thumb {
+    background-color: #475569;
   }
 }

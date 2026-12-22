@@ -187,13 +187,19 @@
                 <button type="button" id="read-study-switcher" class="read-study-switcher" (click)="picker.set(true)" title="Choose matching card">{{ (selectedIndex() ?? 0) + 1 }} / {{ length }}</button>
               }
             </div>
-            @if (reviewContext(); as context) { <div id="read-study-context" class="read-study-context">{{ context }}</div> }
+            <div class="read-review-actions">
+              @if (reviewContext(); as context) { <div id="read-study-context" class="read-study-context">{{ context }}</div> }
+              <button appCloseButton class="wide-close" (click)="closeReview()" aria-label="Close reading card" title="Close (Esc)"></button>
+            </div>
           </div>
           @for (i of [selectedIndex()]; track i) {
             <div id="read-card-stage" appFlashcard mode="read" [card]="card" [prompt]="reviewPrompt()"
                  [answer]="norwegian() ? card.english : card.norsk" [revealed]="revealed()" [exit]="exit()"
                  [holdMs]="holdDelay() + 100" (reveal)="revealed.set(true)" (rating)="rate($event)"
                  (held)="closeReview()" (speedChange)="updateSpeed($event)"></div>
+          }
+          @if (revealed() || exit()) {
+            <div id="read-rating-buttons" appRatingButtons class="wide-ratings" (rating)="rate($event)"></div>
           }
         </div>
       }

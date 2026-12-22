@@ -49,3 +49,7 @@
 :host-context([data-theme="dark"]) .sheet-grabber { background: #334155; }
 :host-context([data-theme="dark"]) .add-sheet-title { color: #f8fafc; }
 :host-context([data-theme="dark"]) .add-sheet-subtitle { color: #94a3b8; }
+
+@media (min-width: 768px) {
+  :host { padding: 14px 24px; }
+}

@@ -1,0 +1,149 @@
+import { test, expect } from '@playwright/test';
+import { seed } from './fixtures.js';
+
+async function fitsViewport(page, locator) {
+  const bounds = await locator.boundingBox();
+  expect(bounds).not.toBeNull();
+  const viewport = page.viewportSize();
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.y).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+}
+
+async function columns(locator) {
+  return locator.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+}
+
+test.describe('responsive workspace', () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== 'desktop', 'Viewport coverage runs once in Chromium; existing projects cover mobile browsers.');
+  });
+
+  for (const [width, height] of [[390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
+    test(`supports study, libraries and sheets at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seed(page, Array.from({ length: 21 }, (_, index) => ({
+        sheet: 'noun', row: index + 3, values: [`sample ${index + 1}`, `ord ${index + 1}`], rate: null
+      })));
+      await page.getByRole('button', { name: 'Start study session' }).click();
+      const navigation = page.locator('#bottom-nav');
+      await fitsViewport(page, page.locator('#flashcard'));
+      await page.locator('#flashcard').click();
+      await fitsViewport(page, page.locator('#rating-buttons'));
+      if (width >= 1024) {
+        await expect(navigation).toBeVisible();
+        expect((await navigation.boundingBox()).y).toBeLessThan((await page.locator('#flashcard').boundingBox()).y);
+      } else await expect(navigation).toBeHidden();
+      await page.getByRole('button', { name: 'Good (3)' }).click();
+      await expect(page.locator('#progress')).toHaveText('2 / 10');
+      await page.getByRole('tab', { name: 'Words', exact: true }).click();
+      await expect(page.locator('.word-row-card')).toHaveCount(20);
+      expect(await columns(page.locator('#all-words-list'))).toBe(width >= 1280 ? 3 : width >= 768 ? 2 : 1);
+      await fitsViewport(page, page.getByRole('button', { name: 'Next page' }));
+      await page.getByRole('button', { name: 'Next page' }).click();
+      await expect(page.locator('#words-page-info')).toHaveText('2 / 2');
+      await page.locator('.word-row-card').first().click();
+      await fitsViewport(page, page.locator('#word-detail-card'));
+      if (width >= 768) await page.getByRole('button', { name: 'Close word details' }).click();
+      else await page.keyboard.press('Escape');
+      await expect(page.locator('#word-detail-sheet')).toBeHidden();
+      await page.getByRole('button', { name: 'Add new word' }).click();
+      await fitsViewport(page, page.getByRole('button', { name: 'Save Word' }));
+      await page.locator('#f-0').fill('Sample with spaces');
+      await expect(page.locator('#f-0')).toHaveValue('Sample with spaces');
+      await page.getByRole('button', { name: 'Close add word sheet' }).click();
+
+      await page.getByRole('tab', { name: 'Read', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Read Eksempel' })).toBeVisible();
+      expect(await columns(page.locator('#read-saved-list'))).toBe(width >= 1280 ? 3 : width >= 768 ? 2 : 1);
+      await page.getByRole('button', { name: 'Read Eksempel' }).click();
+      await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
+      await fitsViewport(page, page.locator('#read-paragraph-scroll'));
+      await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
+      await expect(page.locator('#read-study-sheet')).toBeVisible();
+      if (width >= 768) {
+        await fitsViewport(page, page.getByRole('button', { name: 'Close reading card' }));
+        await page.getByRole('button', { name: 'Close reading card' }).click();
+        await expect(page.locator('#read-study-sheet')).toBeHidden();
+        await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
+      }
+      await page.locator('#read-study-card').click();
+      if (width >= 768) {
+        await fitsViewport(page, page.locator('#read-rating-buttons'));
+        await page.getByRole('button', { name: 'Good (3)' }).click();
+      } else await page.keyboard.press('3');
+      await expect(page.locator('#read-study-sheet')).toBeHidden();
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: 'Add new text' }).click();
+      await fitsViewport(page, page.getByRole('button', { name: 'Save', exact: true }));
+      await page.getByRole('button', { name: 'Close text editor' }).click();
+
+      await page.getByRole('tab', { name: 'Streak' }).click();
+      await expect(page.locator('#achievements-content')).toBeVisible();
+      expect(await columns(page.locator('#achievements-content'))).toBe(width >= 768 ? 2 : 1);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      expect(await columns(page.locator('#view-settings .panel-container'))).toBe(width >= 768 ? 2 : 1);
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator('app-root')).toHaveAttribute('data-theme', colorScheme);
+        await fitsViewport(page, navigation);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
+    });
+  }
+
+  test('keeps revealed study controls usable when resizing across breakpoints', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    await page.getByRole('button', { name: 'Start study session' }).click();
+    await page.locator('#flashcard').click();
+    for (const width of [1023, 1024, 767, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await fitsViewport(page, page.locator('#rating-buttons'));
+      await fitsViewport(page, page.locator('#flashcard'));
+      if (width >= 1024) await expect(page.locator('#bottom-nav')).toBeVisible();
+      else await expect(page.locator('#bottom-nav')).toBeHidden();
+    }
+    await page.getByRole('tab', { name: 'Words', exact: true }).click();
+    await page.getByRole('tab', { name: 'Study', exact: true }).click();
+    await expect(page.locator('#answer-box')).toBeVisible();
+    await page.getByRole('button', { name: 'Good (3)' }).click();
+    await expect(page.locator('#progress')).toHaveText('2 / 3');
+  });
+
+  test('reflows paginated text when resizing between desktop and tablet widths', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('radio', { name: 'Paginated', exact: true }).click();
+    await page.getByRole('tab', { name: 'Read', exact: true }).click();
+    await page.getByRole('button', { name: 'Add new text' }).click();
+    await page.locator('#read-editor-title').fill('Long text');
+    await page.locator('#read-editor-text').fill('Jeg bor i en by. I dag skinner sola. '.repeat(100));
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#read-paragraph')).toHaveCSS('visibility', 'visible');
+    await page.locator('#read-paragraph-scroll').press('ArrowRight');
+    await expect(page.locator('#read-page-count')).toContainText('Page 2 of');
+    for (const width of [768, 1024, 390, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await fitsViewport(page, page.locator('#read-paragraph-scroll'));
+      await expect(page.locator('#read-paragraph')).toHaveCSS('visibility', 'visible');
+    }
+  });
+
+  test.describe('touch tablet', () => {
+    test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+    test('adds a word using the tablet form', async ({ page }) => {
+      await seed(page);
+      await page.getByRole('tab', { name: 'Words', exact: true }).tap();
+      await page.getByRole('button', { name: 'Add new word' }).tap();
+      await page.locator('#f-0').fill('window');
+      await page.locator('#f-1').fill('et vindu');
+      await fitsViewport(page, page.getByRole('button', { name: 'Save Word' }));
+      await page.getByRole('button', { name: 'Save Word' }).tap();
+      await expect(page.locator('#add-toast')).toHaveText('Added "window → et vindu" to noun!');
+    });
+  });
+});
