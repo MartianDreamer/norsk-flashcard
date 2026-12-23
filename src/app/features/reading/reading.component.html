@@ -46,23 +46,34 @@
         </section>
 
         @if (active(); as item) {
-        <section id="read-reader-panel" class="read-pane is-visible" aria-labelledby="read-reader-title">
+        <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)" tabindex="-1" #readerPanel>
           <header class="read-toolbar">
-            <div class="read-toolbar-heading">
-              <h2 id="read-reader-title" #readerTitle tabindex="-1">{{ title(item) }}</h2>
-              <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
-                <span class="read-stats-dot" aria-hidden="true"></span>
-                <span id="read-stats-text" role="status">{{ lookingUp() ? 'Matching words…' : passage().matchedWords + ' matched · ' + passage().uniqueWords + ' unique' }}</span>
-              </span>
+            <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
+              <span class="read-stats-dot" aria-hidden="true"></span>
+              <span id="read-stats-text" role="status">{{ lookingUp() ? 'Matching words…' : passage().matchedWords + ' matched · ' + passage().uniqueWords + ' unique' }}</span>
+            </span>
+            <div class="read-toolbar-actions">
+              <div class="read-format-picker" [class.is-open]="formatOpen()" #formatPicker>
+                <button #formatAlternative type="button" id="read-format-alternative" class="read-format-circle"
+                        [attr.aria-label]="markdownView() ? 'Plain text' : 'Markdown'"
+                        [attr.title]="markdownView() ? 'Plain text' : 'Markdown'"
+                        [attr.aria-hidden]="!formatOpen()" [inert]="!formatOpen()" [tabIndex]="formatOpen() ? 0 : -1"
+                        (click)="selectFormat(!markdownView())">{{ markdownView() ? 'TXT' : 'MD' }}</button>
+                <button #formatTrigger type="button" id="read-format-trigger" class="read-format-circle"
+                        [attr.aria-label]="(markdownView() ? 'Markdown' : 'Plain text') + ' display options'"
+                        [attr.title]="markdownView() ? 'Markdown' : 'Plain text'"
+                        aria-controls="read-format-alternative" [attr.aria-expanded]="formatOpen()"
+                        (click)="toggleFormatChoices()">{{ markdownView() ? 'MD' : 'TXT' }}</button>
+              </div>
+              <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
             </div>
-            <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
           </header>
           <div class="read-surface">
           <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
                [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [initialPosition]="item.readingPosition ?? 0" [viewport]="pageViewport" [paragraph]="pageParagraph.element" [wordElements]="pageParagraph.words()" #pages="readingPages" (changed)="pageChanged()" (positionChange)="savePosition(item, $event)"
                (scroll)="paragraph()?.reset()">
-            <div #pageViewport id="read-page-viewport" class="read-page-viewport">
-              <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [cards]="lookup().cards" [choices]="choices()"
+            <div #pageViewport id="read-page-viewport" class="read-page-viewport" [style.display]="markdownView() ? 'none' : null">
+              <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [title]="title(item)" [cards]="lookup().cards" [choices]="choices()"
                    [selected]="selection()" [holdDelay]="holdDelay()"
                    [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
                    [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
@@ -70,6 +81,12 @@
                    [style.transform]="pages.transform()" [style.visibility]="pages.ready() ? null : 'hidden'" (activated)="activate($event)"
                    (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
             </div>
+            @if (markdownView()) {
+              <div class="read-markdown">
+                @if (!markdownHasTitle()) { <h1 class="read-content-title">{{ title(item) }}</h1> }
+                <div class="read-markdown-body" [innerHTML]="markdownHtml()"></div>
+              </div>
+            }
           </div>
           @if (paginated()) {
             <span id="read-page-count" class="read-saved-sub" role="status">Page {{ pages.index() + 1 }} of {{ pages.count() }}</span>

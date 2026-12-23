@@ -2,7 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { decodeBackup, encodeBackup, exportData, restoreData } from '../src/backend/backup.ts';
-import { deleteText, listSavedTexts, saveReadingPosition, saveText, touchTextVisit, updateTextProgress } from '../src/backend/reading.ts';
+import { deleteText, listSavedTexts, saveReadingPosition, saveText, saveTextViewFormat, touchTextVisit, updateTextProgress } from '../src/backend/reading.ts';
+
+test('automatic titles use seven words for plain text and the first Markdown heading', async () => {
+  assert.equal((await saveText({ text: 'En to tre fire fem seks sju åtte.' })).item.title,
+    'En to tre fire fem seks sju…');
+  assert.equal((await saveText({ text: 'Intro before title.\n\n### En **liten** tur\n\nMore.', format: 'markdown' })).item.title,
+    'En liten tur');
+  assert.equal((await saveText({ text: 'Ingen overskrift men her er mer tekst.', format: 'markdown' })).item.title,
+    'Ingen overskrift men her er mer tekst.');
+  assert.equal((await saveText({ title: 'My title', text: '## Original heading', format: 'markdown' })).item.title,
+    'My title');
+});
 
 test('reading positions travel with each saved text through backup and edits', async () => {
   const first = (await saveText({ title: 'First', text: 'en to tre' })).item;
@@ -39,4 +50,21 @@ test('updating matches preserves visit time and reading position and ignores sta
   assert.equal(updated.uniqueWords, 2);
   assert.equal((await updateTextProgress(item.id, 'stale content', 9, 9)).ok, false);
   assert.equal((await listSavedTexts()).find(text => text.id === item.id).matchedWords, 1);
+});
+
+test('reading format choice is saved separately for each text', async () => {
+  const first = (await saveText({ title: 'Markdown source', text: '# En tekst', format: 'markdown' })).item;
+  const second = (await saveText({ title: 'Other text', text: 'Vanlig tekst' })).item;
+  assert.deepEqual(await saveTextViewFormat(first.id, first.text, 'plain'), { ok: true });
+  assert.deepEqual(await saveTextViewFormat(second.id, second.text, 'markdown'), { ok: true });
+  assert.deepEqual(await saveTextViewFormat(first.id, 'stale text', 'markdown'), { ok: false });
+  const items = await listSavedTexts();
+  assert.equal(items.find(item => item.id === first.id).viewFormat, 'plain');
+  assert.equal(items.find(item => item.id === second.id).viewFormat, 'markdown');
+
+  assert.equal((await saveText({ id: first.id, title: 'Renamed', text: first.text, format: 'markdown' })).item.viewFormat, 'plain');
+  const backup = await decodeBackup(await encodeBackup(await exportData()));
+  await restoreData(backup);
+  assert.equal((await listSavedTexts()).find(item => item.id === first.id).viewFormat, 'plain');
+  assert.equal((await listSavedTexts()).find(item => item.id === second.id).viewFormat, 'markdown');
 });

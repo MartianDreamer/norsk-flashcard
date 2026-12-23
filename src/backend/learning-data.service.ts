@@ -44,7 +44,7 @@ export class LearningData {
   linkCards(): Observable<Card[]> { return defer(async () => (await listWords()).map(word => asCard(word))); }
   lookup(text: string, length: number): Observable<ReadingLookup> { return defer(() => VocabRepository.lookupWords(text, length)); }
   texts(): Observable<SavedText[]> { return defer(() => texts.listSavedTexts()); }
-  saveText(item: Pick<SavedText, 'title' | 'text' | 'matchedWords' | 'uniqueWords'> & { id?: string }) {
+  saveText(item: Pick<SavedText, 'title' | 'text' | 'matchedWords' | 'uniqueWords'> & { id?: string; format?: SavedText['format'] }) {
     return defer(() => texts.saveText(item));
   }
 
@@ -53,6 +53,9 @@ export class LearningData {
   }
   touchText(item: Pick<SavedText, 'id' | 'text' | 'matchedWords' | 'uniqueWords'>) { return defer(() => texts.touchTextVisit(item)); }
   saveReadingPosition(id: string, text: string, position: number) { return defer(() => texts.saveReadingPosition(id, text, position)); }
+  saveTextViewFormat(id: string, text: string, viewFormat: 'plain' | 'markdown') {
+    return defer(() => texts.saveTextViewFormat(id, text, viewFormat));
+  }
   deleteText(id: string) { return defer(() => texts.deleteText(id)); }
   choices(hash: string): Observable<Record<string, string>> { return defer(() => texts.getWordChoicesForText(hash)); }
   unlink(choiceKey: string) { return defer(() => texts.removeWordLink(choiceKey)); }

@@ -28,10 +28,44 @@ export class TextEditor implements OnInit {
   });
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+  protected readonly markdown = signal(false);
+
+  protected pasteText(event: ClipboardEvent): void {
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    if (/(?:^|\n)\s{0,3}(?:#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|~~~)/m.test(text) ||
+        /(?:\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\[[^\]\n]+\]\([^)]+\))/.test(text)) {
+      this.markdown.set(true);
+    }
+  }
 
   ngOnInit(): void {
     const item = this.item();
     this.form.setValue({ title: item?.title ?? '', text: item?.text ?? '' });
+    this.markdown.set(item?.format === 'markdown');
+  }
+
+  protected async importMarkdown(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!/\.(md|markdown)$/i.test(file.name)) {
+      this.error.set('Choose a Markdown (.md) file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.error.set('Markdown files must be smaller than 2 MB.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (!text.trim()) throw new Error('The Markdown file is empty.');
+      this.form.controls.text.setValue(text);
+      this.markdown.set(true);
+      this.error.set('');
+    } catch (error) {
+      this.error.set(errorMessage(error, 'Could not read the Markdown file.'));
+    }
   }
 
   cancel(): void {
@@ -53,7 +87,7 @@ export class TextEditor implements OnInit {
     lookup.pipe(
       switchMap(result => {
         const { matchedWords, uniqueWords } = findOccurrences(text, result);
-        return this.app.data.saveText({ id, text, title, matchedWords, uniqueWords });
+        return this.app.data.saveText({ id, text, title, format: this.markdown() ? 'markdown' : undefined, matchedWords, uniqueWords });
       }),
       finalize(() => this.saving.set(false))
     ).subscribe({

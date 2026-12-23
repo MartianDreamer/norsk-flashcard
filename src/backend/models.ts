@@ -47,6 +47,8 @@ export type Settings = {
 export interface SavedText {
   id: string;
   text: string;
+  format?: 'markdown';
+  viewFormat?: 'plain' | 'markdown';
   title: string;
   createdAtMs: number;
   lastVisitedAtMs: number;

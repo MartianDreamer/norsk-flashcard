@@ -34,6 +34,7 @@ export interface PassageSelection {
 })
 export class PassageText {
   readonly appPassageText = input.required<Passage>();
+  readonly title = input.required<string>();
   readonly cards = input.required<Record<string, Card>>();
   readonly choices = input.required<Record<string, string>>();
   readonly selected = input<PassageSelection | null>(null);

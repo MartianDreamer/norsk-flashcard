@@ -1,3 +1,4 @@
+<h1 class="read-content-title">{{ title() }}</h1>
 @for (token of appPassageText().tokens; track $index; let i = $index) {
   @let match = appPassageText().occurrences[i];
   @let score = ratingAt(i);

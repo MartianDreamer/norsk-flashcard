@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, firstValueFrom, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
 import { defaultTitle } from '../../../backend/reading.ts';
+import { firstMarkdownHeading, renderMarkdown } from '../../../backend/markdown.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
 import type { Card, Language, ReadingLookup, SavedText, Score } from '../../../backend/models';
@@ -38,7 +39,8 @@ import { StudySession } from '../study/study-session.service';
   providers: [StatusMessages],
   imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview, RatingButtons],
   templateUrl: './reading.component.html',
-  host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)', '(window:resize)': 'pageChanged()' }
+  host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)',
+    '(document:click)': 'dismissFormatChoices($event)', '(window:resize)': 'pageChanged()' }
 })
 export class Reading {
   private readonly destroy = inject(DestroyRef);
@@ -50,6 +52,10 @@ export class Reading {
   private readonly audio = inject(AudioPlayer);
   readonly items = signal<SavedText[]>([]);
   readonly active = signal<SavedText | null>(null);
+  readonly markdownView = signal(false);
+  readonly formatOpen = signal(false);
+  readonly markdownHtml = computed(() => renderMarkdown(this.active()?.text ?? ''));
+  readonly markdownHasTitle = computed(() => firstMarkdownHeading(this.active()?.text ?? '')?.depth === 1);
   readonly loading = signal(true);
   readonly loaded = signal(false);
   readonly lookingUp = signal(false);
@@ -58,7 +64,7 @@ export class Reading {
   readonly selection = signal<PassageSelection | null>(null);
   readonly passage = computed(() => findOccurrences(this.active()?.text ?? '', this.lookup(), this.choices()));
   readonly holdDelay = computed(() => ({ fast: 150, normal: 200, slow: 300 })[this.app.settings().readHoldSpeed] ?? 200);
-  readonly paginated = computed(() => this.app.settings().readLayout === 'paginated');
+  readonly paginated = computed(() => this.app.settings().readLayout === 'paginated' && !this.markdownView());
   readonly maxPhrase = computed(() => Number(this.app.settings().readMaxPhraseLen));
   readonly norwegian = computed(() => this.lookup().language !== 'english');
   readonly editing = signal<{ item?: SavedText } | null>(null);
@@ -153,7 +159,10 @@ export class Reading {
   private readonly flashcard = viewChild(Flashcard);
   private readonly menu = viewChild(WordActions);
   private readonly editor = viewChild(TextEditor);
-  private readonly readerTitle = viewChild<ElementRef<HTMLElement>>('readerTitle');
+  private readonly readerPanel = viewChild<ElementRef<HTMLElement>>('readerPanel');
+  private readonly formatPicker = viewChild<ElementRef<HTMLElement>>('formatPicker');
+  private readonly formatAlternative = viewChild<ElementRef<HTMLButtonElement>>('formatAlternative');
+  private readonly formatTrigger = viewChild<ElementRef<HTMLButtonElement>>('formatTrigger');
   private aiReturnFocus?: HTMLElement;
   private readonly addButton = viewChild('addButton', { read: ElementRef<HTMLButtonElement> });
   private returnFocus?: HTMLElement;
@@ -206,7 +215,9 @@ export class Reading {
     });
   }
 
-  title(item: SavedText): string { return item.title || defaultTitle(item.text); }
+  title(item: SavedText): string {
+    return item.title || (item.format === 'markdown' ? firstMarkdownHeading(item.text)?.title : null) || defaultTitle(item.text);
+  }
 
   coverage(item: SavedText): number {
     return item.uniqueWords ? Math.min(100, Math.round(item.matchedWords / item.uniqueWords * 100)) : 0;
@@ -234,14 +245,17 @@ export class Reading {
     this.feedback.clear();
     this.lookup.set(emptyLookup);
     this.choices.set({});
+    this.markdownView.set(item.viewFormat === 'markdown' || (!item.viewFormat && item.format === 'markdown'));
+    this.formatOpen.set(false);
     this.active.set(item);
     this.app.sheet.set('reader');
-    afterNextRender(() => this.readerTitle()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+    afterNextRender(() => this.readerPanel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   closeReader(): void {
     if (!this.active()) return;
     this.finishReview();
+    this.formatOpen.set(false);
     this.linkPicker.set(false);
     this.closeTranslation();
     this.pageChanged();
@@ -254,6 +268,34 @@ export class Reading {
       const target = this.returnFocus?.isConnected ? this.returnFocus : this.addButton()?.nativeElement;
       target?.focus({ preventScroll: true });
     }, { injector: this.injector });
+  }
+
+  toggleFormatChoices(): void {
+    const open = !this.formatOpen();
+    this.formatOpen.set(open);
+    if (open) afterNextRender(() => this.formatAlternative()?.nativeElement.focus({ preventScroll: true }),
+      { injector: this.injector });
+  }
+
+  dismissFormatChoices(event: MouseEvent): void {
+    if (this.formatOpen() && event.target instanceof Node &&
+        !this.formatPicker()?.nativeElement.contains(event.target)) this.formatOpen.set(false);
+  }
+
+  selectFormat(markdown: boolean): void {
+    this.formatOpen.set(false);
+    this.formatTrigger()?.nativeElement.focus({ preventScroll: true });
+    if (this.markdownView() === markdown) return;
+    const item = this.active();
+    if (!item) return;
+    this.markdownView.set(markdown);
+    const viewFormat = markdown ? 'markdown' : 'plain';
+    const current = this.items().find(saved => saved.id === item.id && saved.text === item.text) ?? item;
+    this.upsert({ ...current, viewFormat });
+    this.app.data.saveTextViewFormat(item.id, item.text, viewFormat).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: result => { if (!result.ok) this.notify('Could not save display choice.', 'err'); },
+      error: error => this.notify(errorMessage(error, 'Could not save display choice.'), 'err')
+    });
   }
 
   openAiReview(item: SavedText, event: Event): void {
@@ -706,6 +748,7 @@ export class Reading {
     if (event.defaultPrevented || this.aiReview() || this.editingWord() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
+      else if (this.formatOpen()) { this.formatOpen.set(false); this.formatTrigger()?.nativeElement.focus(); }
       else if (this.translation()) this.closeTranslation();
       else if (this.deleteCandidates().length) { if (!this.deletingWord()) this.deleteCandidates.set([]); }
       else if (this.linkPicker()) this.linkPicker.set(false);

@@ -15,9 +15,12 @@ export function listSavedTexts() {
   });
 }
 
-export async function saveText(payload: { id?: string; text: string; title?: string; matchedWords?: number; uniqueWords?: number }) {
+export async function saveText(payload: { id?: string; text: string; title?: string; format?: 'markdown'; matchedWords?: number; uniqueWords?: number }) {
   const text = String(payload.text ?? '');
   if (!text.trim()) throw new Error('Cannot save an empty text.');
+  const suppliedTitle = String(payload.title ?? '').replace(/\s+/g, ' ').trim();
+  const headingTitle = !suppliedTitle && payload.format === 'markdown'
+    ? (await import('./markdown.ts')).firstMarkdownHeading(text)?.title : undefined;
   return write(['texts'], async ({ texts }) => {
     const existing = payload.id ? await texts.get(payload.id) : undefined;
     if (payload.id && !existing) throw new Error('This saved text is no longer available.');
@@ -25,7 +28,9 @@ export async function saveText(payload: { id?: string; text: string; title?: str
     const item = {
       id: existing?.id ?? 'rd_' + crypto.randomUUID(),
       text,
-      title: String(payload.title ?? '').replace(/\s+/g, ' ').trim() || defaultTitle(text),
+      ...(payload.format === 'markdown' ? { format: 'markdown' as const } : {}),
+      ...(existing?.viewFormat ? { viewFormat: existing.viewFormat } : {}),
+      title: suppliedTitle || headingTitle || defaultTitle(text),
       createdAtMs: existing?.createdAtMs ?? now,
       lastVisitedAtMs: existing?.lastVisitedAtMs ?? now,
       matchedWords: count(payload.matchedWords),
@@ -34,6 +39,16 @@ export async function saveText(payload: { id?: string; text: string; title?: str
     };
     await texts.put(item);
     return { ok: true, item };
+  });
+}
+
+export function saveTextViewFormat(id: string, text: string, viewFormat: 'plain' | 'markdown') {
+  return write(['texts'], async ({ texts }) => {
+    const item = await texts.get(id);
+    if (!item || item.text !== text) return { ok: false };
+    item.viewFormat = viewFormat;
+    await texts.put(item);
+    return { ok: true };
   });
 }
 

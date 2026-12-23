@@ -96,7 +96,8 @@ export class ReadingPages {
         });
       };
       const resize = new ResizeObserver(refresh);
-      resize.observe(paginated ? viewport : this.element);
+      resize.observe(viewport);
+      if (!paginated) resize.observe(this.element);
       const updates = new MutationObserver(refresh);
       updates.observe(paragraph, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-font-size'] });
       refresh();
