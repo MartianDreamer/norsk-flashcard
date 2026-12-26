@@ -89,6 +89,23 @@
                  (selected)="save('swipeSound', $event)"></div>
           </div>
 
+          <div class="setting-item setting-item-col">
+            <div class="setting-item-head">
+              <div class="setting-leading">
+                <span class="setting-icon icon-blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                </span>
+                <div class="setting-info">
+                  <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
+                  <span class="setting-desc">How soon a hold opens word actions or closes a study card</span>
+                </div>
+              </div>
+            </div>
+            <div appSegmentedControl id="read-hold-speed-segmented" aria-labelledby="read-hold-speed-label"
+                 [options]="options.readHoldSpeed" [value]="app.settings().readHoldSpeed"
+                 (selected)="save('readHoldSpeed', $event)"></div>
+          </div>
+
         </div>
       </section>
 
@@ -170,29 +187,12 @@
                  (selected)="save('readFontSize', $event)"></div>
           </div>
 
-          <div class="setting-item setting-item-col">
-            <div class="setting-item-head">
-              <div class="setting-leading">
-                <span class="setting-icon icon-blue" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-                </span>
-                <div class="setting-info">
-                  <span class="setting-title" id="read-hold-speed-label">Hold speed</span>
-                  <span class="setting-desc">How soon a hold opens word actions or closes a study card</span>
-                </div>
-              </div>
-            </div>
-            <div appSegmentedControl id="read-hold-speed-segmented" aria-labelledby="read-hold-speed-label"
-                 [options]="options.readHoldSpeed" [value]="app.settings().readHoldSpeed"
-                 (selected)="save('readHoldSpeed', $event)"></div>
-          </div>
-
         </div>
       </section>
 
       <!-- Card Section -->
       <section class="settings-section" aria-labelledby="settings-heading-card">
-        <h2 id="settings-heading-card" class="settings-section-title">Card</h2>
+        <h2 id="settings-heading-card" class="settings-section-title">Study</h2>
         <div class="settings-card">
 
           <!-- Cards per session -->
