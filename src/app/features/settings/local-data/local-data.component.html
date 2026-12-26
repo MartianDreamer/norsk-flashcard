@@ -36,7 +36,7 @@
               </div>
             </div>
             <div class="archive-controls data-controls">
-              <button class="btn-archive drive-sync-button" id="sync-drive" type="button" (click)="drive.run()" [class.is-syncing]="drive.busy()" [attr.aria-busy]="drive.busy() || null" [disabled]="!drive.ready() || drive.busy()">Sync now</button>
+              <button class="btn-archive drive-sync-button" id="sync-drive" type="button" (click)="drive.run()" [class.is-syncing]="drive.busy()" [attr.aria-busy]="drive.busy() || null" [disabled]="!drive.ready() || drive.busy()">Sync</button>
             </div>
             <span class="setting-desc" id="drive-status" role="status">{{ drive.message() }}</span>
             <div id="drive-conflict" [hidden]="!drive.conflict()">
