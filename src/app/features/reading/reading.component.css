@@ -202,29 +202,6 @@
   opacity: 0;
   transition: opacity 0.15s ease;
 }
-.read-markdown {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 20px 24px 40px;
-  color: #0f172a;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.read-markdown ::ng-deep :is(h1, h2, h3, h4, h5, h6) { line-height: 1.3; margin: 1.2em 0 0.45em; }
-.read-markdown .read-content-title { margin-top: 0; }
-.read-markdown ::ng-deep :first-child { margin-top: 0; }
-.read-markdown ::ng-deep p { margin: 0 0 1em; }
-.read-markdown ::ng-deep :is(ul, ol) { padding-left: 1.6em; margin: 0 0 1em; }
-.read-markdown ::ng-deep blockquote { margin: 0 0 1em; padding-left: 1em; border-left: 3px solid #94a3b8; color: #475569; }
-.read-markdown ::ng-deep pre { padding: 12px; border-radius: 9px; background: #f1f5f9; overflow-x: auto; }
-.read-markdown ::ng-deep code { font-family: ui-monospace, monospace; }
-.read-markdown ::ng-deep a { color: #2563eb; text-decoration: underline; }
-.read-markdown ::ng-deep img { max-width: 100%; height: auto; }
-.read-markdown ::ng-deep table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-bottom: 1em; }
-.read-markdown ::ng-deep :is(th, td) { padding: 6px 10px; border: 1px solid #cbd5e1; }
-:host-context([data-theme="dark"]) .read-markdown { color: #e2e8f0; }
-:host-context([data-theme="dark"]) .read-markdown ::ng-deep blockquote { color: #cbd5e1; }
-:host-context([data-theme="dark"]) .read-markdown ::ng-deep pre { background: #1e293b; }
 .read-pagination.is-visible { opacity: 1; }
 .read-page-hint {
   width: 36px;

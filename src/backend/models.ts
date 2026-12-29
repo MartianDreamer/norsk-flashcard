@@ -44,17 +44,20 @@ export type Settings = {
   dailyReviewGoal: number;
 };
 
+export type ReadingFormat = 'plain' | 'markdown';
+
 export interface SavedText {
   id: string;
   text: string;
   format?: 'markdown';
-  viewFormat?: 'plain' | 'markdown';
+  viewFormat?: ReadingFormat;
   title: string;
   createdAtMs: number;
   lastVisitedAtMs: number;
   matchedWords: number;
   uniqueWords: number;
   readingPosition?: number;
+  markdownReadingPosition?: number;
 }
 
 export interface ReadingMatch {

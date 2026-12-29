@@ -2,6 +2,11 @@ import { DestroyRef, Directive, ElementRef, afterRenderEffect, computed, inject,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { animationFrameScheduler, fromEvent, merge, take, type Subscription } from 'rxjs';
 
+export interface ReadingAnchor {
+  element: HTMLElement;
+  position: number;
+}
+
 @Directive({
   selector: '[appReadingPages]',
   exportAs: 'readingPages',
@@ -18,10 +23,11 @@ import { animationFrameScheduler, fromEvent, merge, take, type Subscription } fr
 })
 export class ReadingPages {
   readonly appReadingPages = input.required<boolean>();
+  readonly markdown = input(false);
   readonly initialPosition = input(0);
   readonly viewport = input.required<HTMLElement>();
   readonly paragraph = input.required<HTMLElement>();
-  readonly wordElements = input.required<readonly ElementRef<HTMLElement>[]>();
+  readonly anchors = input.required<readonly ReadingAnchor[]>();
   readonly changed = output<void>();
   readonly positionChange = output<number>();
   readonly index = signal(0);
@@ -46,6 +52,7 @@ export class ReadingPages {
   constructor() {
     afterRenderEffect(onCleanup => {
       const paginated = this.appReadingPages();
+      const markdown = this.markdown();
       const position = this.initialPosition();
       this.anchor = Number.isSafeInteger(position) && position >= 0 ? position : 0;
       this.restoring = true;
@@ -79,7 +86,7 @@ export class ReadingPages {
           const fontSize = parseFloat(getComputedStyle(paragraph).fontSize);
           const baseLineHeight = fontSize * 1.9;
           const lines = Math.floor((viewport.clientHeight - 1) / baseLineHeight);
-          const lineHeight = standalone && lines > 0 ? (viewport.clientHeight - 1) / lines : null;
+          const lineHeight = !markdown && standalone && lines > 0 ? (viewport.clientHeight - 1) / lines : null;
           const lineHeightChanged = previousLineHeight !== lineHeight;
           previousLineHeight = lineHeight;
           this.lineHeight.set(lineHeight);
@@ -88,7 +95,7 @@ export class ReadingPages {
             const count = Math.max(1, 1 + Math.round((paragraph.scrollWidth - this.width()) / this.stride()));
             const changed = count !== this.count();
             this.count.set(count);
-            if (!initialized || resized || changed || lineHeightChanged) this.restorePage();
+            if (!initialized || resized || changed || lineHeightChanged || markdown) this.restorePage();
             initialized = true;
             this.restoring = false;
             this.ready.set(true);
@@ -99,14 +106,19 @@ export class ReadingPages {
       resize.observe(viewport);
       if (!paginated) resize.observe(this.element);
       const updates = new MutationObserver(refresh);
-      updates.observe(paragraph, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-font-size'] });
+      updates.observe(paragraph, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-font-size', 'data-font'] });
+      paragraph.addEventListener('load', refresh, true);
+      paragraph.addEventListener('error', refresh, true);
       refresh();
-      onCleanup(() => { resize.disconnect(); updates.disconnect(); this.frame?.unsubscribe(); this.motion?.cancel(); });
+      onCleanup(() => {
+        resize.disconnect();
+        updates.disconnect();
+        paragraph.removeEventListener('load', refresh, true);
+        paragraph.removeEventListener('error', refresh, true);
+        this.frame?.unsubscribe();
+        this.motion?.cancel();
+      });
     });
-  }
-
-  private words(): HTMLElement[] {
-    return this.wordElements().map(word => word.nativeElement);
   }
 
   private storeAnchor(index: number): void {
@@ -115,37 +127,38 @@ export class ReadingPages {
     this.positionChange.emit(index);
   }
 
-  private wordAtAnchor(): HTMLElement | undefined {
-    return this.words().find(word => Number(word.dataset['idx']) >= this.anchor);
+  private elementAtAnchor(): HTMLElement | undefined {
+    return this.anchors().find(anchor => anchor.position >= this.anchor)?.element;
   }
 
   private restoreContinuous(): void {
     if (!this.anchor) { this.element.scrollTop = 0; return; }
-    const word = this.wordAtAnchor();
-    if (word) this.element.scrollTop += word.getBoundingClientRect().top - this.element.getBoundingClientRect().top - 18;
+    const element = this.elementAtAnchor();
+    if (element) this.element.scrollTop += element.getBoundingClientRect().top - this.element.getBoundingClientRect().top - 18;
   }
 
   private restorePage(): void {
-    const word = this.wordAtAnchor();
-    if (!word) { this.index.set(0); return; }
-    const x = word.getBoundingClientRect().left - this.paragraph().getBoundingClientRect().left;
-    this.index.set(Math.min(this.count() - 1, Math.max(0, Math.floor((x + 2) / this.stride()))));
+    const element = this.anchor ? this.elementAtAnchor() : undefined;
+    this.index.set(element ? Math.min(this.count() - 1, Math.max(0, this.pageFor(element))) : 0);
+  }
+
+  private pageFor(element: HTMLElement, origin = this.paragraph().getBoundingClientRect().left): number {
+    const rect = element.getClientRects()[0] ?? element.getBoundingClientRect();
+    return Math.floor((rect.left - origin + 2) / this.stride());
   }
 
   private savePage(target: number): void {
+    if (!target) { this.storeAnchor(0); return; }
     const origin = this.paragraph().getBoundingClientRect().left;
-    const word = this.words().find(item => {
-      const x = item.getBoundingClientRect().left - origin;
-      return Math.floor((x + 2) / this.stride()) === target;
-    });
-    if (word) this.storeAnchor(Number(word.dataset['idx']) || 0);
+    const anchor = this.anchors().find(({ element }) => this.pageFor(element, origin) === target);
+    if (anchor) this.storeAnchor(anchor.position);
   }
 
   scrolled(): void {
     if (this.restoring || this.appReadingPages()) return;
     const top = this.element.getBoundingClientRect().top + 18;
-    const word = this.words().find(item => item.getBoundingClientRect().bottom > top);
-    if (word) this.storeAnchor(Number(word.dataset['idx']) || 0);
+    const anchor = this.anchors().find(({ element }) => element.getBoundingClientRect().bottom > top);
+    if (anchor) this.storeAnchor(this.element.scrollTop ? anchor.position : 0);
   }
 
   turn(delta: number): void {
@@ -174,9 +187,8 @@ export class ReadingPages {
 
   followFocus(event: FocusEvent): void {
     if (!this.appReadingPages() || !(event.target instanceof HTMLElement) ||
-        !event.target.classList.contains('read-word')) return;
-    const x = event.target.getBoundingClientRect().left - this.paragraph().getBoundingClientRect().left;
-    const target = Math.floor((x + 2) / this.stride());
+        !this.paragraph().contains(event.target)) return;
+    const target = this.pageFor(event.target.closest('pre, table') ?? event.target);
     if (target >= 0 && target < this.count() && target !== this.index()) {
       this.index.set(target);
       this.savePage(target);
@@ -185,6 +197,8 @@ export class ReadingPages {
 
   start(event: PointerEvent): void {
     if (!this.appReadingPages() || this.motion || !event.isPrimary || event.button !== 0) return;
+    const block = event.target instanceof Element ? event.target.closest('pre, table') : null;
+    if (block && block.scrollWidth > block.clientWidth) return;
     this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, locked: false };
   }
 

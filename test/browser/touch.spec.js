@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seed } from './fixtures.js';
+import { importReadingMarkdown, seed } from './fixtures.js';
 
 const center = async locator => {
   const rect = await locator.boundingBox();
@@ -17,6 +17,41 @@ async function drag(touch, from, to, hold = 0) {
   }
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
+
+test('selects formatted Markdown words by touch and uses their sentence as context', async ({ page, context }) => {
+  await seed(page);
+  await importReadingMarkdown(page, '# En tekst\n\nJeg **bor** i en [by](https://example.com/by).');
+  const markdown = page.locator('.read-markdown-body');
+  const first = markdown.locator('.read-word[data-word="Jeg"]');
+  const last = markdown.locator('strong .read-word[data-word="bor"]');
+  const touch = await context.newCDPSession(page);
+  await drag(touch, await center(first), await center(last), 275);
+  await expect(page.getByRole('dialog', { name: 'Actions for Jeg bor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add with context' }).tap();
+  await expect(page.locator('#f-1')).toHaveValue('Jeg bor');
+  await expect(page.locator('#f-ex-no')).toHaveValue('Jeg bor i en by.');
+});
+
+test('swipes through paginated Markdown and still selects words with a hold', async ({ page, context }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Settings' }).tap();
+  await page.getByRole('radio', { name: 'Paginated' }).tap();
+  await importReadingMarkdown(page, '# En fortelling\n\n' + 'Norske **mennesker** leser hver dag.\n\n'.repeat(80));
+  const pages = page.locator('#read-page-count');
+  await expect(pages).toHaveText(/^Page 1 of (?:[2-9]|\d{2,})$/);
+  const touch = await context.newCDPSession(page);
+  const first = await center(page.locator('.read-markdown-body .read-word[data-word="Norske"]').first());
+  const last = await center(page.locator('.read-markdown-body strong .read-word[data-word="mennesker"]').first());
+  await drag(touch, last, first, 275);
+  const menu = page.getByRole('dialog', { name: 'Actions for Norske mennesker' });
+  await expect(menu).toBeVisible();
+  await expect(pages).toHaveText(/^Page 1 of /);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  const point = await center(page.locator('#read-page-viewport'));
+  await drag(touch, { x: point.x + 80, y: point.y }, { x: point.x - 80, y: point.y });
+  await expect(pages).toHaveText(/^Page 2 of /);
+});
 
 test('deletes a matched word from its touch context menu', async ({ page, context }) => {
   await seed(page);

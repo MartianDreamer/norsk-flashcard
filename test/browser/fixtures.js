@@ -29,3 +29,13 @@ export async function seed(page, additionalWords = []) {
   }), data);
   await page.reload();
 }
+
+export async function importReadingMarkdown(page, text) {
+  await page.getByRole('tab', { name: 'Read' }).click();
+  await page.getByRole('button', { name: 'Add new text' }).click();
+  await page.locator('#read-editor-file').setInputFiles({
+    name: 'reading.md', mimeType: 'text/markdown', buffer: Buffer.from(text)
+  });
+  await expect(page.locator('#read-editor-text')).toHaveValue(text);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+}

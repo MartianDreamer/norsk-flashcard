@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, firstValueFrom, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
 import { defaultTitle } from '../../../backend/reading.ts';
-import { firstMarkdownHeading, renderMarkdown } from '../../../backend/markdown.ts';
+import { firstMarkdownHeading } from '../../../backend/markdown.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
 import type { Card, Language, ReadingLookup, SavedText, Score } from '../../../backend/models';
@@ -14,8 +14,9 @@ import { StatusMessages, type StatusMessage } from '../../shared/status-message.
 import { CloseButton } from '../../shared/close-button/close-button.component';
 import { AddButton } from '../../shared/add-button/add-button.component';
 import { Flashcard } from '../../shared/flashcard/flashcard.component';
-import { emptyLookup, findOccurrences, hashText, type Occurrence, ratings, sentenceAt, spansSentences } from '../../../backend/passage';
+import { emptyLookup, findOccurrences, type Occurrence, ratings, sentenceAt, spansSentences } from '../../../backend/passage';
 import { PassageText, type PassageSelection } from './passage-text/passage-text.component';
+import { ReadingContent, type ReadingPassage, usesMarkdown } from './reading-content.service';
 import { ReadingPages } from './reading-pages';
 import { TextEditor } from './text-editor/text-editor.component';
 import { translateText, translationLanguages } from './translate-text';
@@ -50,21 +51,28 @@ export class Reading {
   private readonly study = inject(StudySession);
   private readonly addWord = inject(AddWordSheet);
   private readonly audio = inject(AudioPlayer);
+  private readonly readingContent = inject(ReadingContent);
   readonly items = signal<SavedText[]>([]);
   readonly active = signal<SavedText | null>(null);
-  readonly markdownView = signal(false);
+  readonly markdownView = computed(() => {
+    const item = this.active();
+    return !!item && usesMarkdown(item);
+  });
   readonly formatOpen = signal(false);
-  readonly markdownHtml = computed(() => renderMarkdown(this.active()?.text ?? ''));
-  readonly markdownHasTitle = computed(() => firstMarkdownHeading(this.active()?.text ?? '')?.depth === 1);
+  readonly content = computed(() => this.readingContent.parse(this.active()?.text ?? '', this.markdownView()));
+  readonly markdownHasTitle = computed(() => this.markdownView() && firstMarkdownHeading(this.active()?.text ?? '')?.depth === 1);
   readonly loading = signal(true);
   readonly loaded = signal(false);
   readonly lookingUp = signal(false);
   readonly lookup = signal<ReadingLookup>(emptyLookup);
   readonly choices = signal<Record<string, string>>({});
   readonly selection = signal<PassageSelection | null>(null);
-  readonly passage = computed(() => findOccurrences(this.active()?.text ?? '', this.lookup(), this.choices()));
+  readonly passage = computed(() => {
+    const { text, hash } = this.content();
+    return findOccurrences(text, this.lookup(), this.choices(), hash);
+  });
   readonly holdDelay = computed(() => ({ fast: 150, normal: 200, slow: 300 })[this.app.settings().readHoldSpeed] ?? 200);
-  readonly paginated = computed(() => this.app.settings().readLayout === 'paginated' && !this.markdownView());
+  readonly paginated = computed(() => this.app.settings().readLayout === 'paginated');
   readonly maxPhrase = computed(() => Number(this.app.settings().readMaxPhraseLen));
   readonly norwegian = computed(() => this.lookup().language !== 'english');
   readonly editing = signal<{ item?: SavedText } | null>(null);
@@ -151,8 +159,7 @@ export class Reading {
   });
   readonly canReadSentence = computed(() => {
     const range = this.range();
-    const item = this.active();
-    return !!range && !!item && !spansSentences(item.text, range.start, range.end, this.lookup().language ?? 'norsk');
+    return !!range && !spansSentences(this.content().text, range.start, range.end, this.lookup().language ?? 'norsk');
   });
   readonly paragraph = viewChild(PassageText);
   private readonly pages = viewChild(ReadingPages);
@@ -174,9 +181,10 @@ export class Reading {
     this.loadList();
     effect(() => {
       const item = this.active();
+      const content = this.content();
       const revision = this.app.vocabularyRevision();
       const length = this.maxPhrase();
-      if (item) untracked(() => this.findMatches(item, length, revision));
+      if (item) untracked(() => this.findMatches(item, content, length, revision));
     });
     effect(() => {
       const reviewed = this.reviews.reviewed();
@@ -245,7 +253,6 @@ export class Reading {
     this.feedback.clear();
     this.lookup.set(emptyLookup);
     this.choices.set({});
-    this.markdownView.set(item.viewFormat === 'markdown' || (!item.viewFormat && item.format === 'markdown'));
     this.formatOpen.set(false);
     this.active.set(item);
     this.app.sheet.set('reader');
@@ -288,10 +295,15 @@ export class Reading {
     if (this.markdownView() === markdown) return;
     const item = this.active();
     if (!item) return;
-    this.markdownView.set(markdown);
-    const viewFormat = markdown ? 'markdown' : 'plain';
+    this.pageChanged();
+    this.lookupRequest?.unsubscribe();
+    this.lookup.set(emptyLookup);
+    this.choices.set({});
     const current = this.items().find(saved => saved.id === item.id && saved.text === item.text) ?? item;
-    this.upsert({ ...current, viewFormat });
+    const viewFormat = markdown ? 'markdown' : 'plain';
+    const updated: SavedText = { ...current, viewFormat };
+    this.active.set(updated);
+    this.upsert(updated);
     this.app.data.saveTextViewFormat(item.id, item.text, viewFormat).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => { if (!result.ok) this.notify('Could not save display choice.', 'err'); },
       error: error => this.notify(errorMessage(error, 'Could not save display choice.'), 'err')
@@ -315,11 +327,12 @@ export class Reading {
   }
 
   refreshAiTextProgress(item: SavedText): void {
-    forkJoin({ lookup: this.app.data.lookup(item.text, this.maxPhrase()),
-      choices: this.app.data.choices(hashText(item.text)), cards: this.app.data.linkCards() }).pipe(
+    const { text, hash } = this.readingContent.parse(item.text, usesMarkdown(item));
+    forkJoin({ lookup: this.app.data.lookup(text, this.maxPhrase()),
+      choices: this.app.data.choices(hash), cards: this.app.data.linkCards() }).pipe(
       switchMap(({ lookup, choices, cards }) => {
         lookup = { ...lookup, cards: { ...lookup.cards, ...Object.fromEntries(cards.map(card => [`${card.sheet}:${card.row}`, card])) } };
-        const { matchedWords, uniqueWords } = findOccurrences(item.text, lookup, choices);
+        const { matchedWords, uniqueWords } = findOccurrences(text, lookup, choices, hash);
         return this.app.data.updateTextProgress(item.id, item.text, matchedWords, uniqueWords);
       }), takeUntilDestroyed(this.destroy)
     ).subscribe({
@@ -332,21 +345,22 @@ export class Reading {
   }
 
   savePosition(item: SavedText, position: number): void {
+    const markdown = usesMarkdown(item);
+    const field = markdown ? 'markdownReadingPosition' : 'readingPosition';
     this.items.update(items => items.map(saved => saved.id === item.id && saved.text === item.text
-      ? { ...saved, readingPosition: position } : saved));
-    this.app.data.saveReadingPosition(item.id, item.text, position).subscribe({
+      ? { ...saved, [field]: position } : saved));
+    this.app.data.saveReadingPosition(item.id, item.text, position, markdown ? 'markdown' : 'plain').subscribe({
       error: error => this.notify(errorMessage(error, 'Failed to save reading position.'), 'err')
     });
   }
 
-  private findMatches(item: SavedText, limit: number, revision: number): void {
+  private findMatches(item: SavedText, { text, hash }: ReadingPassage, limit: number, revision: number): void {
     this.lookupRequest?.unsubscribe();
-    const hash = hashText(item.text);
     const key = `${revision}:${limit}:${hash}`;
     const cached = this.lookupCache.get(key);
     this.lookingUp.set(true);
     this.lookupRequest = forkJoin({
-      lookup: cached && Date.now() - cached.time < 5 * 60_000 ? of(cached.lookup) : this.app.data.lookup(item.text, limit),
+      lookup: cached && Date.now() - cached.time < 5 * 60_000 ? of(cached.lookup) : this.app.data.lookup(text, limit),
       choices: this.app.data.choices(hash),
       cards: this.app.data.linkCards()
     }).pipe(
@@ -380,6 +394,7 @@ export class Reading {
     if (this.app.sheet() !== 'reader' || this.picker()) return;
     const occurrence = this.passage().occurrences[index];
     const token = this.passage().tokens[index];
+    if (token?.type !== 'word' && !occurrence) return;
     if (!occurrence) {
       this.notify(`"${token.text}" is not in your deck · Hold for word actions`);
       return;
@@ -530,7 +545,7 @@ export class Reading {
     if (!range || !item) return;
     if ((action === 'context' && !this.canAddWithContext()) || (action === 'speak' && !this.canReadSentence())) return;
     const language = this.lookup().language ?? 'norsk';
-    const sentence = action === 'context' || action === 'speak' ? sentenceAt(item.text, range.start, range.end, language) : '';
+    const sentence = action === 'context' || action === 'speak' ? sentenceAt(this.content().text, range.start, range.end, language) : '';
     if (action === 'rechoose') {
       const occurrence = this.rechooseOccurrence();
       if (!occurrence) return;
@@ -556,7 +571,7 @@ export class Reading {
       const selection = this.selection();
       if (!selection) return;
       this.linkKey.set(this.selectedLink());
-      this.linkSelection = { start: selection.start, end: selection.end, text: range.text, source: item.text };
+      this.linkSelection = { start: selection.start, end: selection.end, text: range.text, source: this.content().hash };
       this.linkWord.set(range.text);
       this.linkQuery.set(range.text);
       this.linkPicker.set(true);
@@ -636,12 +651,11 @@ export class Reading {
 
   linkCard(card: Card): void {
     const selection = this.linkSelection;
-    const item = this.active();
-    if (!selection || !item || item.text !== selection.source) return;
+    const { hash } = this.content();
+    if (!selection || !this.active() || hash !== selection.source) return;
     const { start, end } = selection;
     const token = this.passage().tokens[start];
     if (token?.type !== 'word') return;
-    const hash = hashText(item.text);
     const choiceKey = `${hash}:${start}:${token.norm}`;
     const cardKey = `link:${card.sheet}:${card.row}${end === start ? '' : `:${end}`}`;
     const removeKeys = Object.entries(this.choices()).flatMap(([key, value]) => {
@@ -670,7 +684,7 @@ export class Reading {
   unlinkWord(): void {
     const key = this.linkKey();
     const selection = this.linkSelection;
-    if (!key || !selection || selection.source !== this.active()?.text) return;
+    if (!key || !selection || !this.active() || selection.source !== this.content().hash) return;
     this.app.data.unlink(key).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => {
         this.choices.update(choices => {
@@ -688,13 +702,12 @@ export class Reading {
 
   private range(): { start: number; end: number; text: string } | null {
     const selection = this.selection();
-    const item = this.active();
-    if (!selection || !item) return null;
+    if (!selection || !this.active()) return null;
     const first = this.passage().tokens[selection.start];
     const last = this.passage().tokens[selection.end];
     if (first?.type !== 'word' || last?.type !== 'word') return null;
     const end = last.offset + last.text.length;
-    return { start: first.offset, end, text: item.text.slice(first.offset, end).replace(/\s+/g, ' ') };
+    return { start: first.offset, end, text: this.content().text.slice(first.offset, end).replace(/\s+/g, ' ') };
   }
 
   pageChanged(): void {

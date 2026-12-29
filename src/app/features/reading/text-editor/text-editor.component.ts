@@ -6,6 +6,7 @@ import type { SavedText } from '../../../../backend/models';
 import { errorMessage } from '../../../shared/errors';
 import { EditorSheetHeader } from '../../../shared/editor-sheet-header/editor-sheet-header.component';
 import { emptyLookup, findOccurrences } from '../../../../backend/passage';
+import { ReadingContent, usesMarkdown } from '../reading-content.service';
 
 @Component({
   styleUrls: [
@@ -22,6 +23,7 @@ export class TextEditor implements OnInit {
   readonly saved = output<SavedText>();
   readonly canceled = output<void>();
   private readonly app = inject(AppState);
+  private readonly readingContent = inject(ReadingContent);
   protected readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true }),
     text: new FormControl('', { nonNullable: true })
@@ -79,15 +81,18 @@ export class TextEditor implements OnInit {
       this.error.set('Enter some text to save.');
       return;
     }
-    const id = this.item()?.id;
+    const item = this.item();
+    const id = item?.id;
+    const format = this.markdown() ? 'markdown' : undefined;
+    const content = this.readingContent.parse(text, usesMarkdown({ format, viewFormat: item?.viewFormat }));
     this.error.set('');
     this.saving.set(true);
     this.app.badge('read', 'syncing', 'Saving');
-    const lookup = id ? this.app.data.lookup(text, Number(this.app.settings().readMaxPhraseLen)) : of(emptyLookup);
+    const lookup = id ? this.app.data.lookup(content.text, Number(this.app.settings().readMaxPhraseLen)) : of(emptyLookup);
     lookup.pipe(
       switchMap(result => {
-        const { matchedWords, uniqueWords } = findOccurrences(text, result);
-        return this.app.data.saveText({ id, text, title, format: this.markdown() ? 'markdown' : undefined, matchedWords, uniqueWords });
+        const { matchedWords, uniqueWords } = findOccurrences(content.text, result);
+        return this.app.data.saveText({ id, text, title, format, matchedWords, uniqueWords });
       }),
       finalize(() => this.saving.set(false))
     ).subscribe({

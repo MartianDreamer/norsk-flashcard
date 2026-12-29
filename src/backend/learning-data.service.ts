@@ -7,7 +7,7 @@ import * as texts from './reading.ts';
 import { SettingsStore } from './settings.ts';
 import * as study from './study.ts';
 import { SimilarityMatcher, VocabRepository } from './vocabulary.ts';
-import type { Card, Category, Language, Progress, ReadingLookup, Review, SavedText, Settings, VocabularyPage } from './models.ts';
+import type { Card, Category, Language, Progress, ReadingFormat, ReadingLookup, Review, SavedText, Settings, VocabularyPage } from './models.ts';
 
 @Injectable({ providedIn: 'root' })
 export class LearningData {
@@ -52,8 +52,10 @@ export class LearningData {
     return defer(() => texts.updateTextProgress(id, text, matchedWords, uniqueWords));
   }
   touchText(item: Pick<SavedText, 'id' | 'text' | 'matchedWords' | 'uniqueWords'>) { return defer(() => texts.touchTextVisit(item)); }
-  saveReadingPosition(id: string, text: string, position: number) { return defer(() => texts.saveReadingPosition(id, text, position)); }
-  saveTextViewFormat(id: string, text: string, viewFormat: 'plain' | 'markdown') {
+  saveReadingPosition(id: string, text: string, position: number, format: ReadingFormat) {
+    return defer(() => texts.saveReadingPosition(id, text, position, format));
+  }
+  saveTextViewFormat(id: string, text: string, viewFormat: ReadingFormat) {
     return defer(() => texts.saveTextViewFormat(id, text, viewFormat));
   }
   deleteText(id: string) { return defer(() => texts.deleteText(id)); }

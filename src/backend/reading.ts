@@ -1,4 +1,4 @@
-import type { SavedText, WordChoice } from './models.ts';
+import type { ReadingFormat, SavedText, WordChoice } from './models.ts';
 import { read, write } from './db.ts';
 
 const count = (n: unknown) => Math.max(0, Math.floor(Number(n) || 0));
@@ -35,14 +35,16 @@ export async function saveText(payload: { id?: string; text: string; title?: str
       lastVisitedAtMs: existing?.lastVisitedAtMs ?? now,
       matchedWords: count(payload.matchedWords),
       uniqueWords: count(payload.uniqueWords),
-      readingPosition: existing?.text === text ? count(existing.readingPosition) : 0
+      readingPosition: existing?.text === text ? count(existing.readingPosition) : 0,
+      ...(existing?.text === text && existing.markdownReadingPosition !== undefined
+        ? { markdownReadingPosition: count(existing.markdownReadingPosition) } : {})
     };
     await texts.put(item);
     return { ok: true, item };
   });
 }
 
-export function saveTextViewFormat(id: string, text: string, viewFormat: 'plain' | 'markdown') {
+export function saveTextViewFormat(id: string, text: string, viewFormat: ReadingFormat) {
   return write(['texts'], async ({ texts }) => {
     const item = await texts.get(id);
     if (!item || item.text !== text) return { ok: false };
@@ -52,12 +54,12 @@ export function saveTextViewFormat(id: string, text: string, viewFormat: 'plain'
   });
 }
 
-export function saveReadingPosition(id: string, text: string, position: number) {
+export function saveReadingPosition(id: string, text: string, position: number, format: ReadingFormat = 'plain') {
   if (!Number.isSafeInteger(position) || position < 0) throw new Error('Invalid reading position.');
   return write(['texts'], async ({ texts }) => {
     const item = await texts.get(id);
     if (!item || item.text !== text) return { ok: false };
-    item.readingPosition = position;
+    item[format === 'markdown' ? 'markdownReadingPosition' : 'readingPosition'] = position;
     await texts.put(item);
     return { ok: true };
   });

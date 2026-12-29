@@ -6,7 +6,9 @@ test('edits a matched word from the reading context menu', async ({ page }, test
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Eksempel' }).click();
   const phrase = page.locator('.read-word', { hasText: /^by$/i });
+  await expect(phrase).toHaveClass(/is-matched/);
   await phrase.click({ button: 'right' });
+  await expect(page.getByRole('dialog', { name: 'Actions for by' })).toBeVisible();
   expect(await page.locator('#read-word-menu [data-action]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-action'))))
     .toEqual(['add', 'context', 'link', 'edit', 'delete', 'speak-selection', 'speak', 'translate']);
   await page.screenshot({ path: testInfo.outputPath('read-word-context-menu.png') });
@@ -20,7 +22,7 @@ test('edits a matched word from the reading context menu', async ({ page }, test
   await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
   await phrase.click();
   await expect(page.locator('#read-study-sheet')).toBeVisible();
-  await page.locator('#read-study-sheet').getByRole('button', { name: 'Close reading card' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#read-study-sheet')).toBeHidden();
   await phrase.click({ button: 'right' });
   await page.getByRole('button', { name: 'Edit word' }).click();

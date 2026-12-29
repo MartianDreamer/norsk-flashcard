@@ -70,10 +70,14 @@
           </header>
           <div class="read-surface">
           <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
-               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [initialPosition]="item.readingPosition ?? 0" [viewport]="pageViewport" [paragraph]="pageParagraph.element" [wordElements]="pageParagraph.words()" #pages="readingPages" (changed)="pageChanged()" (positionChange)="savePosition(item, $event)"
+               [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [markdown]="markdownView()"
+               [initialPosition]="(markdownView() ? item.markdownReadingPosition : item.readingPosition) ?? 0"
+               [viewport]="pageViewport" [paragraph]="pageParagraph.element" [anchors]="pageParagraph.anchors()"
+               #pages="readingPages" (changed)="pageChanged()" (positionChange)="savePosition(item, $event)"
                (scroll)="paragraph()?.reset()">
-            <div #pageViewport id="read-page-viewport" class="read-page-viewport" [style.display]="markdownView() ? 'none' : null">
-              <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [title]="title(item)" [cards]="lookup().cards" [choices]="choices()"
+            <div #pageViewport id="read-page-viewport" class="read-page-viewport">
+              <div #pageParagraph id="read-paragraph" [class.is-paginated]="paginated()" [appPassageText]="passage()" [markdown]="content().markdown"
+                   [title]="markdownHasTitle() ? '' : title(item)" [cards]="lookup().cards" [choices]="choices()"
                    [selected]="selection()" [holdDelay]="holdDelay()"
                    [attr.data-font]="app.settings().readFont" [attr.data-font-size]="app.settings().readFontSize"
                    [style.--read-page-width.px]="pages.width() || null" [style.--read-page-height.px]="pages.height() || null"
@@ -81,12 +85,6 @@
                    [style.transform]="pages.transform()" [style.visibility]="pages.ready() ? null : 'hidden'" (activated)="activate($event)"
                    (selectionStarted)="pages.cancelPending()" (selection)="openMenu($event)"></div>
             </div>
-            @if (markdownView()) {
-              <div class="read-markdown">
-                @if (!markdownHasTitle()) { <h1 class="read-content-title">{{ title(item) }}</h1> }
-                <div class="read-markdown-body" [innerHTML]="markdownHtml()"></div>
-              </div>
-            }
           </div>
           @if (paginated()) {
             <span id="read-page-count" class="read-saved-sub" role="status">Page {{ pages.index() + 1 }} of {{ pages.count() }}</span>

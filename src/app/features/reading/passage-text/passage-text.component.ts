@@ -1,9 +1,9 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChildren } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, input, output, signal, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent, timer, type Subscription } from 'rxjs';
 import type { Card, Score } from '../../../../backend/models';
-import type { Passage } from '../../../../backend/passage';
-import { RatingLabelPipe } from '../../../shared/rating-label.pipe';
+import { ratings, type Occurrence, type Passage } from '../../../../backend/passage';
+import type { ReadingAnchor } from '../reading-pages';
 
 export interface PassageSelection {
   keyboard?: boolean;
@@ -16,10 +16,10 @@ export interface PassageSelection {
 @Component({
   styleUrl: './passage-text.component.css',
   selector: 'div[appPassageText]',
-  imports: [RatingLabelPipe],
   templateUrl: './passage-text.component.html',
   host: {
     class: 'read-paragraph',
+    '[class.read-markdown]': '!!markdown()',
     '[class.is-selecting]': 'selecting()',
     '(pointerdown)': 'press($event)',
     '(window:pointermove)': 'move($event)',
@@ -35,6 +35,7 @@ export interface PassageSelection {
 export class PassageText {
   readonly appPassageText = input.required<Passage>();
   readonly title = input.required<string>();
+  readonly markdown = input<DocumentFragment>();
   readonly cards = input.required<Record<string, Card>>();
   readonly choices = input.required<Record<string, string>>();
   readonly selected = input<PassageSelection | null>(null);
@@ -46,13 +47,72 @@ export class PassageText {
   readonly selecting = signal(false);
   readonly highlighted = computed(() => this.holding() ?? (this.selected() ?
     [this.selected()!.start, this.selected()!.end] : null));
+  readonly markings = computed(() => {
+    const { occurrences, tokens } = this.appPassageText();
+    const result: Partial<Record<number, { classes: string; title: string | null }>> = {};
+    for (const [key, match] of Object.entries(occurrences)) {
+      const index = Number(key);
+      const score = this.ratingFor(match);
+      const classes = [score ? `is-rated-${score}` : 'is-matched'];
+      if (tokens[index].type === 'sep') classes.push('is-phrase-sep');
+      else if (match.index !== match.last) {
+        if (index === match.index) classes.push('is-phrase-start');
+        else if (index === match.last) classes.push('is-phrase-end');
+        else classes.push('is-phrase-mid');
+      }
+      result[index] = { classes: classes.join(' '), title: score ? `Last rating · ${ratings[score]}` : null };
+    }
+    return result;
+  });
   readonly element = inject<ElementRef<HTMLDivElement>>(ElementRef).nativeElement;
-  readonly words = viewChildren<ElementRef<HTMLElement>>('readWord');
+  readonly anchors = computed<ReadingAnchor[]>(() => this.markdown() ? this.markdownAnchors() : this.words().map(({ nativeElement }) => ({
+    element: nativeElement, position: Number(nativeElement.dataset['idx'])
+  })));
+  private readonly words = viewChildren<ElementRef<HTMLElement>>('readWord');
+  private readonly markdownBody = viewChild<ElementRef<HTMLElement>>('markdownBody');
+  private readonly markdownTokens = signal<HTMLElement[]>([]);
+  private readonly markdownAnchors = signal<ReadingAnchor[]>([]);
   private readonly destroy = inject(DestroyRef);
   private pointer?: { id: number; token: number; x: number; y: number };
   private timer?: Subscription;
 
   constructor() {
+    afterRenderEffect(() => {
+      const body = this.markdownBody()?.nativeElement;
+      const markdown = this.markdown();
+      if (body && markdown) body.replaceChildren(markdown.cloneNode(true));
+      this.markdownTokens.set(body ? [...body.querySelectorAll<HTMLElement>('[data-idx]')] : []);
+      const targets = '.read-word[tabindex], a[href], img, pre, table, hr';
+      const blocks = `:is(h1, h2, h3, h4, h5, h6, p, li):not(:has(${targets}))`;
+      const elements = body ? [...body.querySelectorAll<HTMLElement>(`${targets}, ${blocks}`)] : [];
+      this.markdownAnchors.set(elements.filter(element => !element.parentElement?.closest('table'))
+        .map((element, index) => ({ element, position: index + 1 })));
+    });
+    afterRenderEffect(() => {
+      for (const element of this.markdownTokens()) {
+        const word = element.dataset['word'];
+        const mark = this.markings()[Number(element.dataset['idx'])];
+        const classes = [word ? 'read-word' : 'read-sep'];
+        if (mark) classes.push(mark.classes);
+        if (element.classList.contains('is-holding')) classes.push('is-holding');
+        element.className = classes.join(' ');
+        if (word) {
+          if (mark?.title) element.title = mark.title;
+          else element.removeAttribute('title');
+          if (element.tabIndex !== 0) continue;
+          if (mark?.title) element.setAttribute('aria-label', `${word} · ${mark.title}`);
+          else if (element.textContent !== word) element.setAttribute('aria-label', word);
+          else element.removeAttribute('aria-label');
+        }
+      }
+    });
+    afterRenderEffect(() => {
+      for (const element of this.markdownTokens()) {
+        if (element.classList.contains('read-word')) {
+          element.classList.toggle('is-holding', this.isHeld(Number(element.dataset['idx'])));
+        }
+      }
+    });
     afterNextRender(() => {
       fromEvent<TouchEvent>(this.element, 'touchmove', { passive: false })
         .pipe(takeUntilDestroyed(this.destroy)).subscribe(event => {
@@ -61,9 +121,7 @@ export class PassageText {
     });
   }
 
-  ratingAt(index: number): Score | null {
-    const occurrence = this.appPassageText().occurrences[index];
-    if (!occurrence) return null;
+  private ratingFor(occurrence: Occurrence): Score | null {
     const entries = occurrence.entries;
     const choice = this.choices()[occurrence.key];
     const key = entries.length === 1 ? entries[0].key : entries.find(entry => entry.key === choice)?.key;
@@ -124,8 +182,8 @@ export class PassageText {
   }
 
   context(event: MouseEvent): void {
-    event.preventDefault();
     const index = this.targetIndex(event.target);
+    if (!this.markdown() || index !== null) event.preventDefault();
     if (index === null || event.button !== 2 || this.selecting()) return;
     this.reset();
     this.selection.emit({ start: index, end: index, x: event.clientX, y: event.clientY });

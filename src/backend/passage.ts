@@ -46,9 +46,8 @@ export function tokenize(text: string): Token[] {
   return tokens;
 }
 
-export function findOccurrences(text: string, lookup: ReadingLookup, choices: Record<string, string> = {}): Passage {
+export function findOccurrences(text: string, lookup: ReadingLookup, choices: Record<string, string> = {}, hash = hashText(text)): Passage {
   const tokens = tokenize(text);
-  const hash = hashText(text);
   const occurrences: Record<number, Occurrence> = {};
   const matched = new Set<string>();
   const unique = new Set(tokens.flatMap(token => token.type === 'word' ? [token.norm] : []));
