@@ -67,7 +67,7 @@
   border-radius: 13px;
 }
 :host-context([data-theme="dark"]) .archive-item {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
 }
 :host-context([data-theme="dark"]) .archive-name { color: #f1f5f9; }
@@ -91,7 +91,7 @@
 }
 :host-context([data-theme="dark"]) .btn-mini-delete:hover:not(:disabled) { background: rgba(244, 63, 94, 0.25); }
 :host-context([data-theme="dark"]) .archive-empty {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #334155;
   color: #64748b;
 }

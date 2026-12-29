@@ -36,13 +36,13 @@
   opacity: 0.65;
 }
 :host-context([data-theme="dark"]) {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
 }
 :host-context([data-theme="dark"]) .seg-btn { color: #94a3b8; }
 :host-context([data-theme="dark"]) .seg-btn:hover:not(.active):not(:disabled) { color: #f1f5f9; }
 :host-context([data-theme="dark"]) .seg-btn.active {
-  background: #1e293b;
+  background: var(--dark-raised);
   color: #60a5fa;
   border-color: #334155;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);

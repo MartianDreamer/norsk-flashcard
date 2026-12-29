@@ -141,10 +141,10 @@
   transition-duration: 80ms;
 }
 :host-context([data-theme="dark"]) { color: #e2e8f0; }
-:host-context([data-theme="dark"]) ::ng-deep .read-word:hover { background: #1e293b; }
+:host-context([data-theme="dark"]) ::ng-deep .read-word:hover { background: var(--dark-raised); }
 :host-context([data-theme="dark"]) ::ng-deep .read-word.is-matched,
 :host-context([data-theme="dark"]) ::ng-deep .read-sep.is-phrase-sep.is-matched {
-  background: #1e293b;
+  background: var(--dark-raised);
   color: #e2e8f0;
 }
 :host-context([data-theme="dark"]) ::ng-deep .read-word.is-matched:hover { background: #334155; }
@@ -213,4 +213,4 @@
   object-fit: contain;
 }
 :host-context([data-theme="dark"]):host(.read-markdown) ::ng-deep blockquote { color: #cbd5e1; }
-:host-context([data-theme="dark"]):host(.read-markdown) ::ng-deep pre { background: #1e293b; }
+:host-context([data-theme="dark"]):host(.read-markdown) ::ng-deep pre { background: var(--dark-raised); }

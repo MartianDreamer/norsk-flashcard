@@ -36,7 +36,7 @@
   -webkit-overflow-scrolling: touch;
 }
 :host-context([data-theme="dark"]) .add-sheet {
-  background: #0b1120;
+  background: var(--dark-page);
   border-color: #1f2937;
 }
 .add-toast {
@@ -121,7 +121,7 @@
   border-top-color: #1f2937;
 }
 :host-context([data-theme="dark"]) .btn-sheet-clear {
-  background: #1e293b;
+  background: var(--dark-raised);
   border-color: #334155;
   color: #cbd5e1;
 }

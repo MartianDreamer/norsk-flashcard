@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 :host-context([data-theme="dark"]) .settings-card {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #1f2937;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }

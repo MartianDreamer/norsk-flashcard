@@ -19,7 +19,7 @@
   pointer-events: none;
   animation: cardOverlayClose calc(0.15s * var(--anim-scale, 1.55)) cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
-:host-context([data-theme="dark"]) .study-card-overlay { background: #0b1120; }
+:host-context([data-theme="dark"]) .study-card-overlay { background: var(--dark-page); }
 
 .study-card-overlay .header {
   margin-bottom: 8px;

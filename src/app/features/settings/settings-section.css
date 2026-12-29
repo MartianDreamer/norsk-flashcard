@@ -88,11 +88,11 @@
   line-height: 1.35;
 }
 :host-context([data-theme="dark"]) .settings-section-title { color: #94a3b8; }
-:host-context([data-theme="dark"]) .setting-item { background: #111827; }
+:host-context([data-theme="dark"]) .setting-item { background: var(--dark-surface); }
 :host-context([data-theme="dark"]) .setting-icon.icon-blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
 :host-context([data-theme="dark"]) .setting-icon.icon-indigo { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
 :host-context([data-theme="dark"]) .setting-icon.icon-emerald { background: rgba(16, 185, 129, 0.16); color: #34d399; }
 :host-context([data-theme="dark"]) .setting-icon.icon-amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-:host-context([data-theme="dark"]) .setting-icon.icon-slate { background: #1e293b; color: #94a3b8; }
+:host-context([data-theme="dark"]) .setting-icon.icon-slate { background: var(--dark-raised); color: #94a3b8; }
 :host-context([data-theme="dark"]) .setting-title { color: #f1f5f9; }
 :host-context([data-theme="dark"]) .setting-desc { color: #94a3b8; }

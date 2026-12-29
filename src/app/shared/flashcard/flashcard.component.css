@@ -618,14 +618,14 @@
   overflow: hidden;
 }
 :host-context([data-theme="dark"]) .card-stack-layer {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #1f2937;
 }
 :host-context([data-theme="dark"]) .card-stack-layer.stack-back-2 {
-  background: #0f172a;
+  background: var(--dark-inset);
 }
 :host-context([data-theme="dark"]) .card {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #1f2937;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
 }
@@ -659,12 +659,12 @@
 }
 :host-context([data-theme="dark"]) .prompt-word { color: #f8fafc; }
 :host-context([data-theme="dark"]) .sub-meta {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
   color: #94a3b8;
 }
 :host-context([data-theme="dark"]) .reveal-hint {
-  background: #1e293b;
+  background: var(--dark-raised);
   border-color: #334155;
   color: #cbd5e1;
 }
@@ -672,7 +672,7 @@
   background: #273549;
   color: #f8fafc;
 }
-:host-context([data-theme="dark"]) .reveal-countdown-bar { background: #1e293b; }
+:host-context([data-theme="dark"]) .reveal-countdown-bar { background: var(--dark-raised); }
 :host-context([data-theme="dark"]) .reveal-countdown {
   background: rgba(59, 130, 246, 0.16);
   border-color: rgba(96, 165, 250, 0.35);
@@ -702,12 +702,12 @@
   color: #a5b4fc;
 }
 :host-context([data-theme="dark"]) .word-rate-toggle {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
   color: #cbd5e1;
 }
 :host-context([data-theme="dark"]) .word-rate-toggle:hover {
-  background: #1e293b;
+  background: var(--dark-raised);
   border-color: #334155;
 }
 :host-context([data-theme="dark"]) .word-rate-bar.is-custom .word-rate-toggle {
@@ -726,17 +726,17 @@
 }
 :host-context([data-theme="dark"]) .word-rate-reset:hover { background: rgba(59, 130, 246, 0.28); }
 :host-context([data-theme="dark"]) .word-rate-drawer {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
 }
 :host-context([data-theme="dark"]) .rate-preset-btn {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #334155;
   color: #cbd5e1;
 }
 :host-context([data-theme="dark"]) .rate-step-btn { color: #94a3b8; }
 :host-context([data-theme="dark"]) .rate-preset-btn:hover {
-  background: #1e293b;
+  background: var(--dark-raised);
   border-color: #475569;
 }
 :host-context([data-theme="dark"]) .rate-preset-btn.active {
@@ -745,7 +745,7 @@
   color: #93c5fd;
 }
 :host-context([data-theme="dark"]) .form-tile {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #1e293b;
 }
 :host-context([data-theme="dark"]) .form-tile:hover { border-color: rgba(96, 165, 250, 0.45); }

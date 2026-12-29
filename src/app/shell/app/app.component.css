@@ -161,7 +161,7 @@ app-add-word {
   font-size: inherit;
 }
 :host-context([data-theme="dark"]) .bottom-nav {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #1f2937;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.25);
 }
@@ -178,7 +178,7 @@ app-add-word {
   color: #60a5fa;
 }
 :host-context([data-theme="dark"]) .tab-sync-dot {
-  box-shadow: 0 0 0 2px #111827;
+  box-shadow: 0 0 0 2px var(--dark-surface);
 }
 :host-context([data-theme="dark"]) .nav-tab.active .tab-sync-dot {
   box-shadow: 0 0 0 2px #172554;

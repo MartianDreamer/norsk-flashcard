@@ -20,12 +20,12 @@
 .ai-footer { flex-shrink: 0; display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; }
 .ai-select { min-height: 44px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; color: #334155; font-weight: 700; cursor: pointer; }
 .ai-add { width: auto; min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 13px; }
-:host-context([data-theme="dark"]) .ai-dialog { background: #111827; border-color: #334155; }
+:host-context([data-theme="dark"]) .ai-dialog { background: var(--dark-surface); border-color: #334155; }
 :host-context([data-theme="dark"]) .ai-heading h2, :host-context([data-theme="dark"]) .ai-item-body strong { color: #f1f5f9; }
 :host-context([data-theme="dark"]) .ai-description, :host-context([data-theme="dark"]) .ai-item-body { color: #cbd5e1; }
-:host-context([data-theme="dark"]) .ai-status { background: #1e293b; color: #cbd5e1; }
+:host-context([data-theme="dark"]) .ai-status { background: var(--dark-raised); color: #cbd5e1; }
 :host-context([data-theme="dark"]) .ai-item, :host-context([data-theme="dark"]) .ai-tabs { border-color: #334155; }
-:host-context([data-theme="dark"]) .ai-select { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+:host-context([data-theme="dark"]) .ai-select { background: var(--dark-raised); color: #cbd5e1; border-color: #334155; }
 
 .ai-spinner { width: 14px; height: 14px; flex-shrink: 0; border: 2px solid #c7d2fe; border-top-color: #4f46e5; border-radius: 50%; animation: ai-spin .8s linear infinite; }
 .ai-save-status { color: #475569; font-size: 12px; font-weight: 700; }

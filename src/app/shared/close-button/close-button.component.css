@@ -21,7 +21,7 @@
   transform: scale(0.92);
 }
 :host-context([data-theme="dark"]) {
-  background: #1e293b;
+  background: var(--dark-raised);
   border-color: #334155;
   color: #cbd5e1;
 }

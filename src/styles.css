@@ -4,11 +4,6 @@
   --scroll-fade-card: #ffffff;
   color-scheme: light;
 }
-app-root[data-theme="dark"] {
-  --scroll-fade-page: #0b1120;
-  --scroll-fade-card: #111827;
-  color-scheme: dark;
-}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -72,8 +67,15 @@ body:has(> app-root.sheet-open) {
 }
 .hidden { display: none !important; }
 body:has(> app-root[data-theme="dark"]) {
-  background: #0b1120;
+  --dark-page: #000000;
+  --dark-inset: #040404;
+  --dark-surface: #080808;
+  --dark-raised: #111111;
+  --scroll-fade-page: var(--dark-page);
+  --scroll-fade-card: var(--dark-surface);
+  background: var(--dark-page);
   color: #f1f5f9;
+  color-scheme: dark;
 }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }

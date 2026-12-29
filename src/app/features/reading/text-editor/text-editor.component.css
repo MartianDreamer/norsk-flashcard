@@ -76,7 +76,7 @@
 #read-editor-text::placeholder { color: #94a3b8; }
 .read-editor-title-row:focus-within,
 .read-editor-content:focus-within { background: #f8fbff; }
-:host-context([data-theme="dark"]) .read-editor-fields { background: #1e293b; border-color: #334155; }
+:host-context([data-theme="dark"]) .read-editor-fields { background: var(--dark-raised); border-color: #334155; }
 :host-context([data-theme="dark"]) .read-editor-title-row { border-color: #334155; }
 :host-context([data-theme="dark"]) .read-editor-title-row label,
 :host-context([data-theme="dark"]) .read-editor-content label { color: #cbd5e1; }

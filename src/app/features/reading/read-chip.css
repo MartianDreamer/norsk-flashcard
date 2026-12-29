@@ -23,7 +23,7 @@
   transform: scale(0.95);
 }
 :host-context([data-theme="dark"]) .btn-read-chip {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #334155;
   color: #cbd5e1;
 }

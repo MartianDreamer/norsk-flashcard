@@ -20,7 +20,7 @@
   border-color: #cbd5e1;
 }
 :host-context([data-theme="dark"]) .btn-mini-neutral {
-  background: #1e293b;
+  background: var(--dark-raised);
   color: #cbd5e1;
   border-color: #334155;
 }

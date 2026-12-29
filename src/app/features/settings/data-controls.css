@@ -55,13 +55,13 @@
   cursor: not-allowed;
 }
 :host-context([data-theme="dark"]) .archive-input {
-  background: #0f172a;
+  background: var(--dark-inset);
   border-color: #334155;
   color: #f1f5f9;
 }
 :host-context([data-theme="dark"]) .archive-input::placeholder { color: #64748b; }
 :host-context([data-theme="dark"]) .archive-input:focus {
-  background: #111827;
+  background: var(--dark-surface);
   border-color: #3b82f6;
 }
 :host-context([data-theme="dark"]) .btn-archive {
@@ -70,6 +70,6 @@
 }
 :host-context([data-theme="dark"]) .btn-archive:hover:not(:disabled) { background: #1d4ed8; }
 :host-context([data-theme="dark"]) .btn-archive:disabled {
-  background: #1e293b;
+  background: var(--dark-raised);
   color: #64748b;
 }

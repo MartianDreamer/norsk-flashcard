@@ -421,7 +421,7 @@
   --achievement-complete: #6ee7b7;
   --achievement-track: #334155;
   --achievement-muted: #a5b4cb;
-  --achievement-surface: #111827;
+  --achievement-surface: var(--dark-surface);
   --achievement-tint: #1e3453;
   --achievement-ink: #dbeafe;
   --achievement-on-accent: #0b1120;

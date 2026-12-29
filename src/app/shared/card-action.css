@@ -15,4 +15,4 @@
 .card-action:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
 
 :host-context([data-theme="dark"]) .card-action { color: #94a3b8; }
-:host-context([data-theme="dark"]) .card-action:hover { background: #1e293b; color: #c7d2fe; }
+:host-context([data-theme="dark"]) .card-action:hover { background: var(--dark-raised); color: #c7d2fe; }
