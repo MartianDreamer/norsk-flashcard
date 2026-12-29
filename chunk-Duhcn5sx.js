@@ -1,0 +1,1 @@
+import{n as Wr,t as Hr}from"./chunk-BcB10Y9Z.js";export{Wr as firstMarkdownHeading};
