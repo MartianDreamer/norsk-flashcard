@@ -74,7 +74,9 @@ Sync uses Google's sign-in popup and requires the app to be open. On iOS, Safari
 
 ## Publishing
 
-Run `npm run deploy` with push access to the repository. This builds the site and publishes `dist/` to the `gh-pages` branch. Configure GitHub Pages to deploy from that branch. The build uses the `/norsk-flashcard/` base path and hash routes so GitHub Pages can serve every tab through the same entry point.
+The **Deploy to GitHub Pages** workflow builds every push to `main`, including merged pull requests. It updates the `gh-pages` branch with the built files and publishes the same build to the live site. Set **Settings → Pages → Source** to **GitHub Actions**.
+
+For Google Drive sync in the published app, set the public `GOOGLE_DRIVE_CLIENT_ID` in **Settings → Secrets and variables → Actions → Variables**. The build uses the `/norsk-flashcard/` base path and hash routes so GitHub Pages can serve every tab through the same entry point.
 
 ### Home Screen and offline updates
 
