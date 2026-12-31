@@ -29,8 +29,7 @@ app-add-word {
   margin-top: 6px;
   flex-shrink: 0;
 }
-:host(.sheet-open) .bottom-dock,
-:host(.reading-text) .bottom-dock {
+:host(.sheet-open) .bottom-dock {
   display: none;
 }
 .bottom-nav {
@@ -59,9 +58,6 @@ app-add-word {
   transform: translateX(calc(var(--active-tab-index, 0) * (100% + 4px)));
   transition: transform calc(0.24s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
-}
-.bottom-nav.reviewing {
-  display: none;
 }
 .nav-tab {
   position: relative;
@@ -196,12 +192,11 @@ app-add-word {
   }
 }
 
-/* Keep navigation above the workspace and ratings below the study card. */
 @media (min-width: 1024px) {
   :host {
     display: grid;
     grid-template-columns: minmax(200px, 1fr) minmax(0, 640px);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
   .pwa-update {
     grid-area: 1 / 1 / 2 / -1;
@@ -224,16 +219,10 @@ app-add-word {
   .views-host {
     grid-area: 3 / 1 / 4 / -1;
   }
-  .bottom-dock,
-  :host(.reading-text) .bottom-dock {
+  .bottom-dock {
     display: contents;
   }
-  :host(.sheet-open) .bottom-dock {
-    display: none;
-  }
-  .bottom-nav,
-  .bottom-nav.reviewing {
-    display: grid;
+  .bottom-nav {
     grid-area: 2 / 2;
     margin-bottom: 20px;
     align-self: start;
@@ -246,13 +235,6 @@ app-add-word {
   }
   .nav-tab-label {
     font-size: 12px;
-  }
-  #rating-buttons {
-    grid-area: 4 / 1 / 5 / -1;
-    width: 100%;
-    max-width: 880px;
-    justify-self: center;
-    margin-top: 14px;
   }
   :host-context([data-theme="dark"]) .app-brand {
     color: #60a5fa;

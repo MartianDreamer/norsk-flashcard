@@ -46,7 +46,7 @@
         </section>
 
         @if (active(); as item) {
-        <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)" tabindex="-1" #readerPanel>
+        <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)" [inert]="!!reviewCard() && !closing()" tabindex="-1" #readerPanel>
           <header class="read-toolbar">
             <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
               <span class="read-stats-dot" aria-hidden="true"></span>
@@ -260,7 +260,7 @@
       </div>
 
       @if (reviewCard(); as card) {
-        <div id="read-study-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-modal="true" aria-labelledby="read-study-prompt">
+        <div id="read-study-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-labelledby="read-study-prompt">
           <div class="header">
             <div class="header-badges">
               <span id="read-study-type" class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
@@ -280,9 +280,6 @@
                  [answer]="norwegian() ? card.english : card.norsk" [revealed]="revealed()" [exit]="exit()"
                  [holdMs]="holdDelay() + 100" (reveal)="revealed.set(true)" (rating)="rate($event)"
                  (held)="closeReview()" (speedChange)="updateSpeed($event)"></div>
-          }
-          @if (revealed() || exit()) {
-            <div id="read-rating-buttons" appRatingButtons class="wide-ratings" (rating)="rate($event)"></div>
           }
         </div>
       }

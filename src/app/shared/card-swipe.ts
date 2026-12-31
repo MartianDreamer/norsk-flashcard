@@ -30,6 +30,7 @@ interface Drag {
 })
 export class CardSwipe {
   readonly appCardSwipe = input.required<boolean>();
+  readonly scrollTarget = input.required<HTMLElement>();
   readonly unfolded = input.required<boolean>();
   readonly canRate = input(true);
   readonly holdMs = input(0);
@@ -60,11 +61,12 @@ export class CardSwipe {
 
   constructor() {
     afterNextRender(() => {
-      const measure = () => this.scrollable.set(this.element.scrollHeight > this.element.clientHeight + 2);
+      const target = this.scrollTarget();
+      const measure = () => this.scrollable.set(target.scrollHeight > target.clientHeight + 2);
       const resize = new ResizeObserver(measure);
-      resize.observe(this.element);
+      resize.observe(target);
       const observer = new MutationObserver(measure);
-      observer.observe(this.element, { subtree: true, childList: true, attributes: true, characterData: true });
+      observer.observe(target, { subtree: true, childList: true, attributes: true, characterData: true });
       fromEvent(this.element, 'click', { capture: true }).pipe(takeUntilDestroyed(this.destroy)).subscribe(event => {
         if (performance.now() >= this.blockClickUntil) return;
         event.stopPropagation();
@@ -105,8 +107,9 @@ export class CardSwipe {
     if (!this.drag()) {
       if (Math.max(Math.abs(x), Math.abs(y)) < 10) return;
       const vertical = Math.abs(y) > Math.abs(x);
-      const atTop = this.element.scrollTop <= 2;
-      const atBottom = this.element.scrollTop + this.element.clientHeight >= this.element.scrollHeight - 2;
+      const target = this.scrollTarget();
+      const atTop = target.scrollTop <= 2;
+      const atBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 2;
       if (pointer.unfolded ? vertical && (y > 0 ? !atTop : !atBottom) : !vertical || y <= 0) {
         this.pointer = undefined;
         return;

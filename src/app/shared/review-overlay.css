@@ -25,8 +25,7 @@
   margin-bottom: 8px;
 }
 
-.wide-close,
-.wide-ratings {
+.wide-close {
   display: none;
 }
 
@@ -41,10 +40,5 @@
     display: inline-flex;
     width: 44px;
     height: 44px;
-  }
-  .wide-ratings {
-    display: grid;
-    flex-shrink: 0;
-    margin-top: 8px;
   }
 }

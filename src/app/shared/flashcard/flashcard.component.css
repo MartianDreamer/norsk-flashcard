@@ -6,11 +6,6 @@
   flex-direction: column;
   padding-bottom: 10px;
 }
-:host > .scroll-wrap {
-  position: relative;
-  z-index: 3;
-  overflow: visible;
-}
 .card-stack-layer {
   position: absolute;
   left: 0;
@@ -44,38 +39,55 @@
 .card {
   min-height: 0;
   position: relative;
+  z-index: 3;
   flex: 1;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+  transition: transform calc(0.2s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1), opacity calc(0.18s * var(--anim-scale, 1.55)) ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.card-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   padding: 28px 20px 68px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  text-align: center;
-  cursor: pointer;
-  user-select: none;
   overflow-y: auto;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
-  transition: transform calc(0.2s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1), opacity calc(0.18s * var(--anim-scale, 1.55)) ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .card:not(.is-revealed):active {
   transform: scale(0.986);
   border-color: #cbd5e1;
 }
 .card.is-revealed {
+  cursor: default;
+}
+.card.is-revealed .card-content {
   justify-content: flex-start;
   padding: 20px 18px 22px;
-  cursor: default;
 }
 .card.swipe-ready {
   cursor: grab;
+}
+.card.swipe-ready .card-content {
   overscroll-behavior: contain;
 }
-.card.no-scroll {
+.card.no-scroll .card-content {
   touch-action: none;
   overscroll-behavior: none;
+}
+.card > .rating-grid {
+  flex-shrink: 0;
+  margin: 0 18px 14px;
 }
 .card.is-dragging {
   cursor: grabbing;
@@ -613,7 +625,7 @@
   color: #0f172a;
   word-break: break-word;
 }
-:host(.in-overlay) .card:not(.is-revealed) {
+:host(.in-overlay) .card:not(.is-revealed) .card-content {
   touch-action: none;
   overflow: hidden;
 }
@@ -788,9 +800,14 @@
 }
 
 @media (min-width: 768px) {
-  .card,
-  .card.is-revealed {
+  .card-content,
+  .card.is-revealed .card-content {
     padding-inline: 32px;
+  }
+  .card > .rating-grid {
+    width: calc(100% - 64px);
+    max-width: 720px;
+    margin-inline: auto;
   }
   .card-front,
   .answer-section {

@@ -23,7 +23,6 @@ import { translateText, translationLanguages } from './translate-text';
 import { WordActions, type WordAction } from './word-actions/word-actions.component';
 import { AiReview } from './ai-review/ai-review.component';
 import { WordEditor } from '../words/word-editor/word-editor.component';
-import { RatingButtons } from '../../shared/rating-buttons/rating-buttons.component';
 import { StudySession } from '../study/study-session.service';
 
 @Component({
@@ -38,7 +37,7 @@ import { StudySession } from '../study/study-session.service';
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview, RatingButtons],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)',
     '(document:click)': 'dismissFormatChoices($event)', '(window:resize)': 'pageChanged()' }
@@ -770,6 +769,7 @@ export class Reading {
       else if (this.active()) this.closeReader();
       else return;
     } else if (this.selectedIndex() !== null && !this.picker()) {
+      if (event.target instanceof Element && event.target.closest('[role="tab"]')) return;
       if (event.code === 'Space' && !this.revealed()) this.flashcard()?.revealCard();
       else if (this.revealed() && event.key.toLowerCase() === 'r') this.flashcard()?.speak();
       else if (this.revealed() && /^[1-4]$/.test(event.key)) this.rate(Number(event.key) as Score);

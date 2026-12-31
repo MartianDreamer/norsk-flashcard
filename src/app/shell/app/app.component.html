@@ -14,7 +14,7 @@
 <div class="views-host" [inert]="!!addWord.draft()"><router-outlet /></div>
 @if (addWord.draft()) { <app-add-word /> }
   <div id="bottom-dock" class="bottom-dock">
-    <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [class.reviewing]="showRatings()" [style.--active-tab-index]="tabIndex()">
+    <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [style.--active-tab-index]="tabIndex()">
       <div class="nav-tab-indicator" aria-hidden="true"></div>
       <button id="tab-study" type="button" class="nav-tab" role="tab" [routerLink]="'/study'" [class.active]="app.tab() === 'study'" [attr.aria-selected]="app.tab() === 'study'" [attr.title]="app.status().study?.message">
         <span class="tab-sync-dot" [class]="'is-' + (app.status().study?.state ?? 'idle')" aria-hidden="true"></span>
@@ -64,7 +64,4 @@
       </button>
     </nav>
 
-    @if (showRatings()) {
-      <div id="rating-buttons" appRatingButtons (rating)="rate($event)"></div>
-    }
   </div>

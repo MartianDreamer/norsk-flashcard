@@ -150,7 +150,7 @@ test('links a selected phrase to a card and restores it after reload', async ({ 
   await expect(page.locator('#read-study-prompt')).toHaveText('bor');
 });
 
-test('swipes to reveal and rate, and extends a held reading selection', async ({ page, context }) => {
+test('studies with swipes, rates a reading card by touch, and extends a held selection', async ({ page, context }) => {
   await seed(page);
   const touch = await context.newCDPSession(page);
   await page.getByRole('button', { name: 'Start study session' }).tap();
@@ -164,6 +164,18 @@ test('swipes to reveal and rate, and extends a held reading selection', async ({
   await page.getByRole('tab', { name: 'Read' }).tap();
   await page.getByRole('button', { name: 'Read Eksempel' }).tap();
   await expect(page.locator('#read-stats-text')).toHaveText(/matched ·/);
+  const matchedWord = page.locator('.read-word.is-phrase-start', { hasText: /^I$/ });
+  const readingCard = page.locator('#read-study-card');
+  await matchedWord.tap();
+  await readingCard.tap();
+  await readingCard.getByRole('button', { name: 'Good (3)' }).tap();
+  await expect(readingCard).toBeHidden();
+  await matchedWord.tap();
+  await expect(readingCard).toBeVisible();
+  await page.getByRole('tab', { name: 'Study', exact: true }).tap();
+  await expect(page.locator('#progress')).toHaveText('2 / 3');
+  await page.getByRole('tab', { name: 'Read' }).tap();
+  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
   const first = await center(page.locator('.read-word[data-word="Jeg"]'));
   const last = await center(page.locator('.read-word[data-word="bor"]'));
   await drag(touch, first, last, 275);

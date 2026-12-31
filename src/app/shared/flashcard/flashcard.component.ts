@@ -4,6 +4,7 @@ import type { Card, Score } from '../../../backend/models';
 import { AudioPlayer } from '../audio.service';
 import { CardSwipe } from '../card-swipe';
 import { Countdown } from '../countdown';
+import { RatingButtons } from '../rating-buttons/rating-buttons.component';
 import { ScrollHint } from '../scroll-hint/scroll-hint.component';
 import { Speaker } from '../speaker/speaker.component';
 
@@ -13,7 +14,7 @@ const exits = { 1: 'card-exit-down', 2: 'card-exit-left', 3: 'card-exit-right', 
 @Component({
   styleUrl: './flashcard.component.css',
   selector: 'div[appFlashcard]',
-  imports: [CardSwipe, Countdown, ScrollHint, Speaker],
+  imports: [CardSwipe, Countdown, RatingButtons, ScrollHint, Speaker],
   templateUrl: './flashcard.component.html',
   host: {
     class: 'card-stage',

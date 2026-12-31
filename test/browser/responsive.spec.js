@@ -28,14 +28,20 @@ test.describe('responsive workspace', () => {
       })));
       await page.getByRole('button', { name: 'Start study session' }).click();
       const navigation = page.locator('#bottom-nav');
-      await fitsViewport(page, page.locator('#flashcard'));
-      await page.locator('#flashcard').click();
-      await fitsViewport(page, page.locator('#rating-buttons'));
+      const studyCard = page.locator('#flashcard');
+      const studyRatings = studyCard.locator('#rating-buttons');
+      await fitsViewport(page, studyCard);
+      await expect(studyRatings).toBeHidden();
+      await studyCard.click();
+      await fitsViewport(page, studyRatings);
+      await fitsViewport(page, navigation);
       if (width >= 1024) {
-        await expect(navigation).toBeVisible();
-        expect((await navigation.boundingBox()).y).toBeLessThan((await page.locator('#flashcard').boundingBox()).y);
-      } else await expect(navigation).toBeHidden();
-      await page.getByRole('button', { name: 'Good (3)' }).click();
+        expect((await navigation.boundingBox()).y).toBeLessThan((await studyCard.boundingBox()).y);
+      } else {
+        const cardBounds = await studyCard.boundingBox();
+        expect((await navigation.boundingBox()).y).toBeGreaterThan(cardBounds.y + cardBounds.height);
+      }
+      await studyRatings.getByRole('button', { name: 'Good (3)' }).click();
       await expect(page.locator('#progress')).toHaveText('2 / 10');
       await page.getByRole('tab', { name: 'Words', exact: true }).click();
       await expect(page.locator('.word-row-card')).toHaveCount(20);
@@ -60,6 +66,7 @@ test.describe('responsive workspace', () => {
       await page.getByRole('button', { name: 'Read Eksempel' }).click();
       await expect(page.locator('#read-stats-text')).toHaveText('2 matched · 8 unique');
       await fitsViewport(page, page.locator('#read-paragraph-scroll'));
+      await fitsViewport(page, navigation);
       await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
       await expect(page.locator('#read-study-sheet')).toBeVisible();
       if (width >= 768) {
@@ -68,13 +75,19 @@ test.describe('responsive workspace', () => {
         await expect(page.locator('#read-study-sheet')).toBeHidden();
         await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
       }
-      await page.locator('#read-study-card').click();
-      if (width >= 768) {
-        await fitsViewport(page, page.locator('#read-rating-buttons'));
-        await page.getByRole('button', { name: 'Good (3)' }).click();
-      } else await page.keyboard.press('3');
+      const readingCard = page.locator('#read-study-card');
+      const readingRatings = readingCard.locator('#read-rating-buttons');
+      await expect(readingRatings).toBeHidden();
+      await readingCard.click();
+      await fitsViewport(page, readingRatings);
+      await fitsViewport(page, navigation);
+      await readingRatings.getByRole('button', { name: 'Good (3)' }).click();
       await expect(page.locator('#read-study-sheet')).toBeHidden();
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
+      await expect(readingCard).toBeVisible();
+      await page.getByRole('tab', { name: 'Study', exact: true }).press('Space');
+      await expect(page.locator('#progress')).toHaveText('2 / 10');
+      await page.getByRole('tab', { name: 'Read', exact: true }).click();
       await page.getByRole('button', { name: 'Add new text' }).click();
       await fitsViewport(page, page.getByRole('button', { name: 'Save', exact: true }));
       await page.getByRole('button', { name: 'Close text editor' }).click();
@@ -102,8 +115,7 @@ test.describe('responsive workspace', () => {
       await page.setViewportSize({ width, height: 800 });
       await fitsViewport(page, page.locator('#rating-buttons'));
       await fitsViewport(page, page.locator('#flashcard'));
-      if (width >= 1024) await expect(page.locator('#bottom-nav')).toBeVisible();
-      else await expect(page.locator('#bottom-nav')).toBeHidden();
+      await fitsViewport(page, page.locator('#bottom-nav'));
     }
     await page.getByRole('tab', { name: 'Words', exact: true }).click();
     await page.getByRole('tab', { name: 'Study', exact: true }).click();
