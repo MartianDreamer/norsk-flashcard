@@ -1,6 +1,3 @@
-@if (!item()) {
-  <div class="editor-backdrop" aria-hidden="true"></div>
-}
 <form #editor id="read-editor" class="add-sheet" [formGroup]="form" (ngSubmit)="save()"
       [style.transform]="drag.transform()" [style.transition]="drag.transition()"
       [attr.aria-label]="item() ? 'Edit text' : 'Add text'" tabindex="-1">

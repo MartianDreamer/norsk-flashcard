@@ -1,6 +1,7 @@
-    <div class="read-shell" [inert]="!!addWord.drafts().read">
+    @let editorOpen = !!addWord.drafts().read || !!editing() || !!editingWord();
+    <div class="read-shell" [inert]="editorOpen" [style.opacity]="editorOpen ? 0 : null">
       <div class="read-container">
-        <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing() || !!aiReview()" aria-labelledby="read-saved-heading">
+        <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!aiReview()" aria-labelledby="read-saved-heading">
           <header class="read-toolbar">
             <div class="read-toolbar-heading">
               <h1 class="page-title" id="read-saved-heading">Reading</h1>
@@ -49,7 +50,7 @@
 
         @if (active(); as item) {
         <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)"
-                 [inert]="!!editingWord() || (!!reviewCard() && !closing())" tabindex="-1" #readerPanel>
+                 [inert]="!!reviewCard() && !closing()" tabindex="-1" #readerPanel>
           <header class="read-toolbar">
             <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
               <span class="read-stats-dot" aria-hidden="true"></span>

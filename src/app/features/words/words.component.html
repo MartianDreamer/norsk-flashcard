@@ -1,5 +1,5 @@
-    <div class="words-shell" [inert]="!!addWord.drafts().words">
-      <div class="words-container" [inert]="!!detail() || !!editing()">
+    <div class="words-shell" [inert]="!!addWord.drafts().words" [style.opacity]="addWord.drafts().words ? 0 : null">
+      <div class="words-container" [inert]="!!detail() || !!editing()" [style.opacity]="editing() ? 0 : null">
         <h1 class="page-title">Words</h1>
         <div class="words-toolbar">
           <div class="words-search-wrap">

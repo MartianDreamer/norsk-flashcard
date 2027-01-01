@@ -61,10 +61,12 @@ test.describe('responsive workspace', () => {
       await expect(page.locator('#word-detail-sheet')).toBeHidden();
       await page.getByRole('button', { name: 'Add new word' }).click();
       await fitsViewport(page, navigation);
+      const editor = page.getByRole('form', { name: 'Add word' });
+      await expect(editor).toBeVisible();
+      expect(await editor.locator('..').boundingBox()).toEqual(await page.locator('.route-content').boundingBox());
       const editorBody = page.locator('#add-sheet-body');
       await expect(editorBody).toHaveCSS('scrollbar-width', 'none');
       if (height === 390) {
-        const editor = page.getByRole('form', { name: 'Add word' });
         const up = editor.getByRole('button', { name: 'Scroll up' });
         const down = editor.getByRole('button', { name: 'Scroll down' });
         await expect(up).toBeHidden();

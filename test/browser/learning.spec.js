@@ -29,18 +29,33 @@ test('uses matching icon-only Add buttons on Words and Read', async ({ page }) =
   await expect(readAdd).toHaveCSS('height', '42px');
 });
 
-test('centers both editors in the space above the tab bar', async ({ page }) => {
-  const viewport = { width: 528, height: 1320 };
-  await page.setViewportSize(viewport);
-  await page.goto('./#/words');
-  for (const [name, close] of [['word', 'Close add word sheet'], ['text', 'Close text editor']]) {
-    await page.getByRole('button', { name: 'Add new ' + name }).click();
-    const bounds = await page.getByRole('form', { name: 'Add ' + name }).boundingBox();
+test('covers the workspace with add and edit forms on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page);
+  for (const [tab, open, name, close, underlyingPage] of [
+    ['Words', 'Add new word', 'Add word', 'Close add word sheet', '.words-shell'],
+    ['Words', 'Edit en by', 'Edit word', 'Close word editor', '.words-container'],
+    ['Read', 'Add new text', 'Add text', 'Close text editor', '.read-shell'],
+    ['Read', 'Edit Eksempel', 'Edit text', 'Close text editor', '.read-shell']
+  ]) {
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.getByRole('button', { name: open, exact: true }).click();
+    const form = page.getByRole('form', { name, exact: true });
+    await expect(form).toBeVisible();
+    await expect(form).toHaveCSS('border-radius', '25px');
+    await expect(form).toHaveCSS('box-shadow', 'none');
+    await expect(page.locator('.editor-backdrop')).toHaveCount(0);
+    await expect(form.locator('..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator(underlyingPage)).toHaveCSS('opacity', '0');
+    const bounds = await form.boundingBox();
     const content = await page.locator('.views-host').boundingBox();
-    expect(Math.abs(bounds.x + bounds.width / 2 - content.x - content.width / 2)).toBeLessThan(1);
-    expect(Math.abs(bounds.y + bounds.height / 2 - content.y - content.height / 2)).toBeLessThan(1);
+    expect(bounds.x).toBeCloseTo(content.x, 0);
+    expect(bounds.y).toBeCloseTo(content.y, 0);
+    expect(bounds.width).toBeCloseTo(content.width, 0);
+    expect(bounds.height).toBeCloseTo(content.height, 0);
+    await expect(page.getByRole('tablist', { name: 'Main navigation' })).toBeInViewport();
     await page.getByRole('button', { name: close }).click();
-    if (name === 'word') await page.getByRole('tab', { name: 'Read', exact: true }).click();
+    await expect(page.locator(underlyingPage)).toHaveCSS('opacity', '1');
   }
 });
 

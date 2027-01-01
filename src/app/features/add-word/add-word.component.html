@@ -1,6 +1,3 @@
-@if (!editWord()) {
-  <div class="editor-backdrop" aria-hidden="true"></div>
-}
 <form #sheetForm id="add-word-sheet" class="add-sheet" tabindex="-1" [attr.aria-label]="editWord() ? 'Edit word' : 'Add word'"
       [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" novalidate>
   <header appEditorSheetHeader id="add-sheet-header" #drag="editorSheetHeader"
