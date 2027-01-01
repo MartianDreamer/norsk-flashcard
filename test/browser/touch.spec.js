@@ -179,6 +179,8 @@ test('studies with swipes, rates a reading card by touch, and extends a held sel
   await expect(page.locator('#progress')).toHaveText('2 / 3');
   await page.getByRole('tab', { name: 'Read' }).tap();
   await expect(page.locator('#read-reader-panel')).toBeVisible();
+  await expect(readingCard).toBeVisible();
+  await page.getByRole('button', { name: 'Close reading card' }).tap();
   await expect(readingCard).toBeHidden();
   const first = await center(page.locator('.read-word[data-word="Jeg"]'));
   const last = await center(page.locator('.read-word[data-word="bor"]'));

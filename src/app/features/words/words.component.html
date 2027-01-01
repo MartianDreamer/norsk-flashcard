@@ -1,4 +1,4 @@
-    <div class="words-shell">
+    <div class="words-shell" [inert]="!!addWord.drafts().words">
       <div class="words-container" [inert]="!!detail() || !!editing()">
         <h1 class="page-title">Words</h1>
         <div class="words-toolbar">
@@ -37,7 +37,7 @@
               <rect x="9" y="7" width="11" height="14" rx="2"></rect>
             </svg>
           </button>
-          <button appAddButton [iconOnly]="true" (click)="addWord.open()" aria-label="Add new word" title="Add word"></button>
+          <button appAddButton [iconOnly]="true" (click)="addWord.open('words')" aria-label="Add new word" title="Add word"></button>
         </div>
 
         @if (reviewingDuplicates()) {
@@ -146,7 +146,7 @@
                     <button type="button" class="words-empty-btn" (click)="clearFilters()">Clear filters</button>
                   } @else {
                     <div class="words-empty-desc">Add your first Norwegian word to start building your deck.</div>
-                    <button type="button" class="words-empty-btn" (click)="addWord.open()">+ Add Word</button>
+                    <button type="button" class="words-empty-btn" (click)="addWord.open('words')">+ Add Word</button>
                   }
                 </div>
               }
@@ -189,3 +189,4 @@
       }
       @if (editing(); as card) { <app-word-editor [card]="card" (canceled)="finishEdit()" (saved)="finishEdit($event)" /> }
     </div>
+    @if (addWord.drafts().words) { <app-add-word class="add-word-overlay" addTab="words" /> }

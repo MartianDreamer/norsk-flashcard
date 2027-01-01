@@ -38,6 +38,7 @@ export class ReadingPages {
   readonly ready = signal(false);
   readonly swiping = signal(false);
   private readonly displacement = signal(0);
+  private readonly restoreRevision = signal(0);
   private readonly stride = computed(() => this.width() + 32);
   readonly transform = computed(() => this.appReadingPages() ?
     `translate3d(${-this.index() * this.stride() + this.displacement()}px, 0, 0)` : null);
@@ -50,11 +51,18 @@ export class ReadingPages {
   private restoring = true;
 
   constructor() {
+    let initialPosition: number | undefined;
+    let initialMarkdown: boolean | undefined;
     afterRenderEffect(onCleanup => {
       const paginated = this.appReadingPages();
       const markdown = this.markdown();
       const position = this.initialPosition();
-      this.anchor = Number.isSafeInteger(position) && position >= 0 ? position : 0;
+      this.restoreRevision();
+      if (position !== initialPosition || markdown !== initialMarkdown) {
+        this.anchor = Number.isSafeInteger(position) && position >= 0 ? position : 0;
+        initialPosition = position;
+        initialMarkdown = markdown;
+      }
       this.restoring = true;
       this.ready.set(false);
       const viewport = this.viewport();
@@ -92,6 +100,7 @@ export class ReadingPages {
           this.lineHeight.set(lineHeight);
           // Measure after the template has applied the new column dimensions.
           this.frame = animationFrameScheduler.schedule(() => {
+            if (!viewport.clientWidth || !viewport.clientHeight) return;
             const count = Math.max(1, 1 + Math.round((paragraph.scrollWidth - this.width()) / this.stride()));
             const changed = count !== this.count();
             this.count.set(count);
@@ -119,6 +128,12 @@ export class ReadingPages {
         this.motion?.cancel();
       });
     });
+  }
+
+  restore(): void {
+    // The browser can reset scroll offsets when a route is detached.
+    this.restoring = true;
+    this.restoreRevision.update(revision => revision + 1);
   }
 
   private storeAnchor(index: number): void {
@@ -155,7 +170,7 @@ export class ReadingPages {
   }
 
   scrolled(): void {
-    if (this.restoring || this.appReadingPages()) return;
+    if (this.restoring || this.appReadingPages() || !this.element.clientHeight) return;
     const top = this.element.getBoundingClientRect().top + 18;
     const anchor = this.anchors().find(({ element }) => element.getBoundingClientRect().bottom > top);
     if (anchor) this.storeAnchor(this.element.scrollTop ? anchor.position : 0);

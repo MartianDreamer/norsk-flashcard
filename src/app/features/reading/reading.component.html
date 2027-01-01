@@ -1,4 +1,4 @@
-    <div class="read-shell">
+    <div class="read-shell" [inert]="!!addWord.drafts().read">
       <div class="read-container">
         <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing() || !!aiReview()" aria-labelledby="read-saved-heading">
           <header class="read-toolbar">
@@ -305,3 +305,5 @@
 @if (editingWord(); as card) {
   <app-word-editor [card]="card" (saved)="finishWordEdit($event)" (canceled)="finishWordEdit()" />
 }
+
+@if (addWord.drafts().read) { <app-add-word class="add-word-overlay" addTab="read" /> }

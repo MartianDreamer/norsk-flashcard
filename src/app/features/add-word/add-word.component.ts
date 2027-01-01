@@ -14,7 +14,7 @@ import { EditorSheetHeader } from '../../shared/editor-sheet-header/editor-sheet
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { Speaker } from '../../shared/speaker/speaker.component';
 import { StudySession } from '../study/study-session.service';
-import { AddWordSheet } from './add-word-sheet.service';
+import { AddWordSheet, type AddWordTab } from './add-word-sheet.service';
 import { CATEGORY_LAYOUTS } from './category-layout';
 
 const control = () => new FormControl('', { nonNullable: true });
@@ -29,13 +29,15 @@ const control = () => new FormControl('', { nonNullable: true });
   selector: 'app-add-word',
   imports: [NgTemplateOutlet, ReactiveFormsModule, EditorSheetHeader, ScrollHint, Speaker],
   templateUrl: './add-word.component.html',
-  host: { '(document:keydown.escape)': 'close()' }
+  host: { '(document:keydown.escape)': 'escape($event)' }
 })
 export class AddWord implements OnInit {
   readonly editWord = input<Word>();
+  readonly addTab = input<AddWordTab>();
   readonly edited = output<Card>();
   readonly canceled = output<void>();
   private readonly destroy = inject(DestroyRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly sheet = inject(AddWordSheet);
   private readonly app = inject(AppState);
@@ -81,7 +83,8 @@ export class AddWord implements OnInit {
   constructor() {
     this.destroy.onDestroy(() => {
       this.destroyed = true;
-      if (!this.editWord()) this.sheet.formDraft = { ...this.form.getRawValue(), category: this.category(), calculated: this.calculated };
+      const tab = this.addTab();
+      if (tab) this.sheet.formDrafts[tab] = { ...this.form.getRawValue(), category: this.category(), calculated: this.calculated };
     });
   }
 
@@ -112,8 +115,9 @@ export class AddWord implements OnInit {
       this.imperative.setValue(word.imperative ?? '');
       return;
     }
-    const draft = this.sheet.draft();
-    const saved = this.sheet.formDraft;
+    const tab = this.addTab();
+    const draft = tab ? this.sheet.drafts()[tab] : null;
+    const saved = tab ? this.sheet.formDrafts[tab] : undefined;
     if (draft?.word) {
       const english = draft.language === 'english';
       this.query.setValue(draft.sentence ? `the word "${draft.word}" in the sentence "${draft.sentence}". Use this sentence as the example.` : draft.word);
@@ -127,10 +131,17 @@ export class AddWord implements OnInit {
     }
   }
 
+  escape(event: Event): void {
+    if (!event.defaultPrevented && this.element.isConnected && !this.element.closest('[inert]')) this.close();
+  }
+
   close(): void {
     if (!this.saving()) {
       if (this.editWord()) this.canceled.emit();
-      else this.sheet.close();
+      else {
+        const tab = this.addTab();
+        if (tab) this.sheet.close(tab);
+      }
     }
   }
 
@@ -239,7 +250,6 @@ export class AddWord implements OnInit {
     }
 
     const category = this.category();
-    const tab = this.app.tab() === 'read' ? 'read' : 'words';
     values[this.layout().exampleIndex] = [this.exampleNo.value.trim(), this.exampleEn.value.trim()].filter(Boolean).join('\n');
     if (original) {
       const editedValues = this.fields.slice(0, this.layout().fieldCount).map(field => field.value);
@@ -248,6 +258,8 @@ export class AddWord implements OnInit {
       this.saveChanges(original, editedValues, original.sheet === 'verb' ? this.imperative.value : undefined);
       return;
     }
+    const tab = this.addTab();
+    if (!tab) return;
     this.saving.set(true);
     this.feedback.set('');
     const matches = force ? of([]) : this.app.data.similar(category, values);
@@ -270,7 +282,7 @@ export class AddWord implements OnInit {
         this.app.activityRevision.update(n => n + 1);
         this.study.vocabularyChanged();
         this.clear(true);
-        if (tab === 'read' && !this.destroyed) this.sheet.close();
+        if (tab === 'read' && !this.destroyed) this.sheet.close(tab);
         else {
           this.success.set(true);
           this.feedback.set(message);

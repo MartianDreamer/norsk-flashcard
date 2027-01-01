@@ -1,3 +1,5 @@
+:host(.add-word-overlay) { position: absolute; inset: 0; z-index: 30; }
+
 .word-type {
   display: flex;
   align-items: center;

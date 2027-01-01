@@ -5,7 +5,6 @@ import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AppState, type Tab } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
-import { AddWord } from '../../features/add-word/add-word.component';
 import { AddWordSheet } from '../../features/add-word/add-word-sheet.service';
 import { DriveSync } from '../../features/settings/drive-sync.service';
 import { AudioPlayer } from '../../shared/audio.service';
@@ -19,7 +18,7 @@ const tabs: Tab[] = ['study', 'read', 'words', 'achievements', 'settings'];
     '../../shared/primary-button.css'
   ],
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, AddWord],
+  imports: [RouterLink, RouterOutlet],
   templateUrl: './app.component.html',
   host: {
     '[inert]': 'drive.restoring()',
@@ -47,6 +46,8 @@ export class App {
     return mode === 'system' ? (this.prefersDark() ? 'dark' : 'light') : mode;
   });
   protected readonly sheetOpen = computed(() => {
+    const tab = this.app.tab();
+    if ((tab === 'read' || tab === 'words') && this.addWord.drafts()[tab]) return true;
     const sheet = this.app.sheet();
     return !!sheet && sheet !== 'reader' && sheet !== 'reading-card';
   });
@@ -60,8 +61,6 @@ export class App {
       const tab = tabs.find(tab => event.urlAfterRedirects.split(/[?;]/)[0] === '/' + tab) ?? 'study';
       if (this.app.tab() !== tab) {
         this.audio.stop();
-        if (this.addWord.draft()) this.addWord.close();
-        this.app.sheet.set(null);
         this.app.tab.set(tab);
       }
     });
@@ -72,5 +71,11 @@ export class App {
     this.reviews.flush().subscribe();
     event.preventDefault();
     event.returnValue = '';
+  }
+
+  restoreTab(view: unknown): void {
+    if (view && typeof view === 'object' && 'restoreTab' in view && typeof view.restoreTab === 'function') {
+      view.restoreTab();
+    }
   }
 }

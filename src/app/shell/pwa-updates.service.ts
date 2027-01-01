@@ -7,6 +7,7 @@ import { PageVisibility } from '../shared/page-visibility.service';
 import { hasPendingWrites } from '../../backend/db.ts';
 import { AppState } from '../data/app-state.service';
 import { ReviewQueue } from '../data/review-queue.service';
+import { AddWordSheet } from '../features/add-word/add-word-sheet.service';
 import { DriveSync } from '../features/settings/drive-sync.service';
 import { StudySession } from '../features/study/study-session.service';
 
@@ -16,6 +17,7 @@ export class PwaUpdates {
   private readonly reviews = inject(ReviewQueue);
   private readonly drive = inject(DriveSync);
   private readonly study = inject(StudySession);
+  private readonly addWord = inject(AddWordSheet);
   private readonly destroy = inject(DestroyRef);
   private readonly visibility = inject(PageVisibility);
   private readonly base = inject(PlatformLocation).getBaseHrefFromDOM() || '/';
@@ -105,11 +107,12 @@ export class PwaUpdates {
       return 'Saving reviews. Try again shortly.';
     }
     if (hasPendingWrites() || this.drive.busy()) return 'Wait for saving or syncing to finish.';
+    const { read, words } = this.addWord.drafts();
     return this.app.reloadMessage() ||
-      (this.app.sheet() === 'add' || this.app.sheet() === 'editor' ? 'Finish editing before updating.' : '');
+      (read || words || this.app.hasSheet('editor') ? 'Finish editing before updating.' : '');
   }
 
-  private hasActiveReview(): boolean { return this.study.active() || this.app.sheet() === 'reading-card'; }
+  private hasActiveReview(): boolean { return this.study.active() || this.app.hasSheet('reading-card'); }
 
   apply(): void {
     const waiting = this.waiting();

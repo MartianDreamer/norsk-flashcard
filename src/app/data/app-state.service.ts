@@ -9,6 +9,7 @@ import { errorMessage } from '../shared/errors';
 export const animationScales: Record<string, number> = { fast: 1, default: 1.55, slow: 2.35 };
 export type Tab = 'study' | 'read' | 'words' | 'achievements' | 'settings';
 export type WordsFilter = 'all' | Category;
+type TabSheet = 'reader' | 'word' | 'reading-card' | 'editor' | 'ai-review';
 
 @Injectable({ providedIn: 'root' })
 export class AppState {
@@ -21,17 +22,25 @@ export class AppState {
   private readonly reloadBlockers = signal<Record<string, string>>({});
   readonly reloadMessage = computed(() => Object.values(this.reloadBlockers()).find(Boolean) ?? '');
   readonly tab = signal<Tab>('study');
-  readonly openTextId = signal<string | null>(null);
   readonly wordsView = signal<{ query: string; category: WordsFilter; page: number }>({
     query: '', category: 'all', page: 1
   });
-  readonly sheet = signal<'add' | 'reader' | 'word' | 'reading-card' | 'editor' | 'ai-review' | null>(null);
+  private readonly tabSheets = signal<Partial<Record<Tab, TabSheet | null>>>({});
+  readonly sheet = computed(() => this.tabSheets()[this.tab()] ?? null);
   readonly status = signal<Partial<Record<Tab, { state: string; message: string }>>>({});
   readonly initial = this.data.initial().pipe(
     tap(result => this.settings.set(result.settings)),
     shareReplay(1)
   );
   private readonly badgeTimers = new Map<Tab, Subscription>();
+
+  setSheet(tab: Tab, sheet: TabSheet | null): void {
+    this.tabSheets.update(sheets => ({ ...sheets, [tab]: sheet }));
+  }
+
+  hasSheet(sheet: TabSheet): boolean {
+    return Object.values(this.tabSheets()).includes(sheet);
+  }
 
   blockReload(source: string, message: string): void {
     this.reloadBlockers.update(previous => {

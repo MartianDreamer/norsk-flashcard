@@ -1,5 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { AppState } from '../../data/app-state.service';
+import { Injectable, signal } from '@angular/core';
 import type { Category, Language } from '../../../backend/models';
 
 export interface WordDraft {
@@ -7,6 +6,8 @@ export interface WordDraft {
   sentence?: string;
   language?: Language;
 }
+
+export type AddWordTab = 'read' | 'words';
 
 interface FormDraft {
   category: Category;
@@ -20,20 +21,16 @@ interface FormDraft {
 
 @Injectable({ providedIn: 'root' })
 export class AddWordSheet {
-  private readonly app = inject(AppState);
-  readonly draft = signal<WordDraft | null>(null);
-  readonly added = signal<{ tab: 'read' | 'words'; message: string } | null>(null);
-  formDraft?: FormDraft;
-  private returnTo: 'reader' | null = null;
+  private readonly openDrafts = signal<Record<AddWordTab, WordDraft | null>>({ read: null, words: null });
+  readonly drafts = this.openDrafts.asReadonly();
+  readonly added = signal<{ tab: AddWordTab; message: string } | null>(null);
+  readonly formDrafts: Partial<Record<AddWordTab, FormDraft>> = {};
 
-  open(draft: WordDraft = {}): void {
-    this.returnTo = this.app.sheet() === 'reader' ? 'reader' : null;
-    this.draft.set(draft);
-    this.app.sheet.set('add');
+  open(tab: AddWordTab, draft: WordDraft = {}): void {
+    this.openDrafts.update(drafts => drafts[tab] ? drafts : { ...drafts, [tab]: draft });
   }
 
-  close(): void {
-    this.draft.set(null);
-    if (this.app.sheet() === 'add') this.app.sheet.set(this.returnTo);
+  close(tab: AddWordTab): void {
+    this.openDrafts.update(drafts => ({ ...drafts, [tab]: null }));
   }
 }

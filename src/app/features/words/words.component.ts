@@ -12,6 +12,7 @@ import { Flashcard } from '../../shared/flashcard/flashcard.component';
 import { PageSwipe } from '../../shared/page-swipe';
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { Speaker } from '../../shared/speaker/speaker.component';
+import { AddWord } from '../add-word/add-word.component';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
 import { StudySession } from '../study/study-session.service';
 import { WordEditor } from './word-editor/word-editor.component';
@@ -28,7 +29,7 @@ import { CloseButton } from '../../shared/close-button/close-button.component';
     './words.component.css'
   ],
   selector: 'app-words',
-  imports: [AddButton, CloseButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker, WordEditor],
+  imports: [AddButton, AddWord, CloseButton, ReactiveFormsModule, Flashcard, PageSwipe, ScrollHint, Speaker, WordEditor],
   templateUrl: './words.component.html',
   host: { id: 'view-words', class: 'app-view', '(document:keydown)': 'shortcut($event)' }
 })
@@ -179,13 +180,13 @@ export class Words {
     this.closeTimer?.unsubscribe();
     this.closing.set(false);
     this.detail.set(card);
-    this.app.sheet.set('word');
+    this.app.setSheet('words', 'word');
   }
 
   close(): void {
     if (!this.detail() || this.closing()) return;
     this.closing.set(true);
-    this.app.sheet.set(null);
+    this.app.setSheet('words', null);
     this.audio.stop();
     this.closeTimer = timer(Math.round(150 * this.app.scale())).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
       this.detail.set(null);
@@ -199,7 +200,7 @@ export class Words {
     this.audio.stop();
     this.editTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
     this.editing.set(card);
-    this.app.sheet.set('editor');
+    this.app.setSheet('words', 'editor');
   }
 
   delete(card: Card, event: Event): void {
@@ -221,7 +222,7 @@ export class Words {
       this.app.vocabularyRevision.update(n => n + 1);
     }
     this.editing.set(null);
-    this.app.sheet.set(null);
+    this.app.setSheet('words', null);
     afterNextRender(() => {
       const target = this.editTrigger?.isConnected ? this.editTrigger : this.searchBox()?.nativeElement;
       target?.focus({ preventScroll: true });
@@ -248,7 +249,8 @@ export class Words {
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (!this.detail() || this.editing()) return;
+    if (this.app.tab() !== 'words' || event.defaultPrevented || this.addWord.drafts().words ||
+        this.app.sheet() !== 'word' || !this.detail()) return;
     if (event.key === 'Escape') this.close();
     else if (event.key.toLowerCase() === 'r') this.flashcard()?.speak();
     else return;

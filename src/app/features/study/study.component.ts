@@ -48,13 +48,13 @@ export class Study {
 
   addFromEmpty(): void {
     defer(() => this.router.navigateByUrl('/words')).subscribe({
-      next: navigated => { if (navigated) this.addWord.open(); },
+      next: navigated => { if (navigated) this.addWord.open('words'); },
       error: () => this.app.badge('study', 'error', 'Could not open words')
     });
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (!this.session.active() || this.app.sheet() || event.defaultPrevented ||
+    if (this.app.tab() !== 'study' || !this.session.active() || this.app.sheet() || event.defaultPrevented ||
         (event.target instanceof Element && event.target.closest('input, textarea, button, select, a'))) return;
     if (event.key === 'Escape' && this.session.revealed()) this.hideAnswer();
     else if (event.code === 'Space' && !this.session.revealed()) this.card()?.revealCard();

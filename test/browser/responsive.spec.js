@@ -56,6 +56,9 @@ test.describe('responsive workspace', () => {
       await expect(studyCard).toBeVisible();
       await expect(page.locator('#word-detail-sheet')).toBeHidden();
       await page.getByRole('tab', { name: 'Words', exact: true }).click();
+      await expect(page.locator('#word-detail-sheet')).toBeVisible();
+      await page.getByRole('button', { name: 'Close word details' }).click();
+      await expect(page.locator('#word-detail-sheet')).toBeHidden();
       await page.getByRole('button', { name: 'Add new word' }).click();
       await fitsViewport(page, navigation);
       const editorBody = page.locator('#add-sheet-body');
@@ -109,7 +112,9 @@ test.describe('responsive workspace', () => {
       await expect(page.locator('#progress')).toHaveText('2 / 10');
       await page.getByRole('tab', { name: 'Read', exact: true }).click();
       await expect(page.locator('#read-reader-panel')).toBeVisible();
-      await expect(page.locator('#read-study-sheet')).toBeHidden();
+      await expect(readingSheet).toBeVisible();
+      await closeReadingCard.click();
+      await expect(readingSheet).toBeHidden();
       await page.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Add new text' }).click();
       await fitsViewport(page, navigation);

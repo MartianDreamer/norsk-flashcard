@@ -1,4 +1,4 @@
-import { Component, DestroyRef, type OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, type OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import type { Card, Word } from '../../../../backend/models';
@@ -19,9 +19,14 @@ export class WordEditor implements OnInit {
   readonly canceled = output<void>();
   private readonly app = inject(AppState);
   private readonly destroy = inject(DestroyRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly word = signal<Word | undefined>(undefined);
   readonly loading = signal(true);
   readonly error = signal('');
+
+  escape(event: Event): void {
+    if (!event.defaultPrevented && this.element.isConnected && !this.element.closest('[inert]')) this.canceled.emit();
+  }
 
   ngOnInit(): void {
     const { sheet, row } = this.card();

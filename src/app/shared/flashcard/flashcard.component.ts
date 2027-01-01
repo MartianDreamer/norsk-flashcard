@@ -86,7 +86,7 @@ export class Flashcard {
       front.animate([{ transform: `translateY(${displacement}px)` }, { transform: 'translateY(0)' }],
         { duration: 210 * this.app.scale(), easing: 'cubic-bezier(.22,1,.36,1)' });
     }, { injector: this.injector });
-    if (this.app.settings().autoSpeak) this.speak();
+    if (front?.isConnected && this.app.settings().autoSpeak) this.speak();
   }
 
   speak(text = this.card().norsk, id = 'primary'): void {

@@ -6,6 +6,7 @@ import { firstMarkdownHeading } from '../../../backend/markdown.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
 import type { Card, Language, ReadingLookup, SavedText, Score } from '../../../backend/models';
+import { AddWord } from '../add-word/add-word.component';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
@@ -38,7 +39,7 @@ import { StudySession } from '../study/study-session.service';
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, ScrollHint, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview],
+  imports: [AddButton, AddWord, CloseButton, Flashcard, PassageText, ReadingPages, ScrollHint, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)',
     '(document:click)': 'dismissFormatChoices($event)', '(window:resize)': 'pageChanged()' }
@@ -218,12 +219,6 @@ export class Reading {
         this.items.set(items);
         this.loaded.set(true);
         this.app.badge('read', 'saved', 'Synced');
-        const openId = this.app.openTextId();
-        if (openId !== null) {
-          const item = items.find(saved => saved.id === openId);
-          if (item) this.open(item);
-          else this.app.openTextId.set(null);
-        }
       },
       error: error => this.notify(errorMessage(error, 'Failed to load saved texts.'), 'err')
     });
@@ -261,8 +256,7 @@ export class Reading {
     this.choices.set({});
     this.formatOpen.set(false);
     this.active.set(item);
-    this.app.openTextId.set(item.id);
-    this.app.sheet.set('reader');
+    this.app.setSheet('read', 'reader');
     afterNextRender(() => this.readerPanel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
@@ -274,8 +268,7 @@ export class Reading {
     this.closeTranslation();
     this.pageChanged();
     this.active.set(null);
-    this.app.openTextId.set(null);
-    this.app.sheet.set(null);
+    this.app.setSheet('read', null);
     this.lookupRequest?.unsubscribe();
     this.feedback.clear();
     this.audio.stop();
@@ -322,12 +315,12 @@ export class Reading {
     if (event.currentTarget instanceof HTMLElement) this.aiReturnFocus = event.currentTarget;
     this.feedback.clear();
     this.aiReview.set(item);
-    this.app.sheet.set('ai-review');
+    this.app.setSheet('read', 'ai-review');
   }
 
   closeAiReview(): void {
     this.aiReview.set(null);
-    this.app.sheet.set(null);
+    this.app.setSheet('read', null);
     afterNextRender(() => {
       const target = this.aiReturnFocus?.isConnected ? this.aiReturnFocus : this.addButton()?.nativeElement;
       target?.focus({ preventScroll: true });
@@ -446,14 +439,14 @@ export class Reading {
     this.revealed.set(false);
     this.exit.set(null);
     this.audio.stop();
-    this.app.sheet.set('reading-card');
+    this.app.setSheet('read', 'reading-card');
   }
 
   closeReview(): void {
     if (this.selectedIndex() === null || this.closing()) return;
     this.closePicker();
     this.closing.set(true);
-    this.audio.stop();
+    if (this.app.tab() === 'read') this.audio.stop();
     this.reviewTimer = timer(150 * this.app.scale()).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.finishReview());
   }
 
@@ -483,7 +476,7 @@ export class Reading {
 
   editWord(card: Card): void {
     this.editingWord.set(card);
-    this.app.sheet.set('editor');
+    this.app.setSheet('read', 'editor');
   }
 
   finishWordEdit(card?: Card): void {
@@ -493,7 +486,7 @@ export class Reading {
       this.notify(`Updated "${card.norsk}".`, 'ok');
     }
     this.editingWord.set(null);
-    this.app.sheet.set(this.active() ? 'reader' : null);
+    this.app.setSheet('read', this.active() ? 'reader' : null);
   }
 
   private finishReview(): void {
@@ -504,7 +497,7 @@ export class Reading {
     this.revealed.set(false);
     this.exit.set(null);
     this.closing.set(false);
-    if (this.active()) this.app.sheet.set('reader');
+    if (this.active()) this.app.setSheet('read', 'reader');
   }
 
   rate(score: Score): void {
@@ -588,7 +581,7 @@ export class Reading {
     } else if (action === 'speak' || action === 'speak-selection') {
       this.notify(action === 'speak' ? 'Reading sentence…' : 'Reading selection…', 'info', 1800);
       this.audio.speak(action === 'speak' ? sentence : range.text, 'read-text', language);
-    } else this.addWord.open({ word: range.text, sentence, language });
+    } else this.addWord.open('read', { word: range.text, sentence, language });
   }
 
   private openTranslation(text: string, language: Language): void {
@@ -724,15 +717,19 @@ export class Reading {
     this.selection.set(null);
   }
 
+  restoreTab(): void {
+    this.pages()?.restore();
+  }
+
   edit(item?: SavedText): void {
     this.feedback.clear();
     this.editing.set({ item });
-    this.app.sheet.set('editor');
+    this.app.setSheet('read', 'editor');
   }
 
   cancelEdit(): void {
     this.editing.set(null);
-    this.app.sheet.set(this.active() ? 'reader' : null);
+    this.app.setSheet('read', this.active() ? 'reader' : null);
   }
 
   textSaved(item: SavedText): void {
@@ -766,7 +763,8 @@ export class Reading {
   }
 
   shortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented || this.aiReview() || this.editingWord() || this.app.sheet() === 'add' || this.menu()?.isOpen) return;
+    if (this.app.tab() !== 'read' || event.defaultPrevented || this.aiReview() || this.editingWord() ||
+        this.addWord.drafts().read || this.menu()?.isOpen) return;
     if (event.key === 'Escape') {
       if (this.editing()) this.editor()?.cancel();
       else if (this.formatOpen()) { this.formatOpen.set(false); this.formatTrigger()?.nativeElement.focus(); }
