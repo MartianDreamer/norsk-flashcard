@@ -263,8 +263,9 @@ export class GeminiClient {
     const raw = body.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!raw) throw new Error('Gemini returned no word.');
     const parsed = JSON.parse(raw) as GeneratedWord;
+    if (!parsed || !isCategory(parsed.category) || !Array.isArray(parsed.fields)) throw new Error('Gemini returned an invalid word.');
     const expectedLen = parsed.category === 'misc' ? 6 : 7;
-    parsed.fields = (parsed.fields ?? []).slice(0, expectedLen);
+    parsed.fields = parsed.fields.slice(0, expectedLen).map(value => typeof value === 'string' ? value : '');
     while (parsed.fields.length < expectedLen) parsed.fields.push('');
     if (parsed.category === 'verb' && typeof parsed.imperative === 'string'
         && matchesCalculatedImperative(parsed.imperative, parsed.fields[1])) {

@@ -9,6 +9,7 @@ import { bokmalImperatives, imperativeColumn } from '../../../backend/imperative
 import { AppState } from '../../data/app-state.service';
 import type { Card, Category, Word } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
+import { ChoiceMenu, type Choice } from '../../shared/choice-menu/choice-menu.component';
 import { errorMessage } from '../../shared/errors';
 import { EditorSheetHeader } from '../../shared/editor-sheet-header/editor-sheet-header.component';
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
@@ -24,10 +25,11 @@ const control = () => new FormControl('', { nonNullable: true });
     '../../shared/badges.css',
     '../../shared/primary-button.css',
     '../../shared/editor-sheet.css',
+    '../../shared/choice-menu/choice-trigger.css',
     './add-word.component.css'
   ],
   selector: 'app-add-word',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, EditorSheetHeader, ScrollHint, Speaker],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, ChoiceMenu, EditorSheetHeader, ScrollHint, Speaker],
   templateUrl: './add-word.component.html',
   host: { '(document:keydown.escape)': 'escape($event)' }
 })
@@ -44,16 +46,21 @@ export class AddWord implements OnInit {
   private readonly study = inject(StudySession);
   readonly audio = inject(AudioPlayer);
   readonly category = signal<Category>('noun');
-  protected readonly categories = categories;
   protected readonly categoryLabels: Record<Category, string> = { noun: 'Noun', verb: 'Verb', adjective: 'Adjective', misc: 'Misc' };
+  protected readonly categoryMenu = viewChild<ChoiceMenu<Category>>(ChoiceMenu);
+  private readonly categoryChoice: Choice<Category> = {
+    title: 'Word type',
+    options: categories.map(value => ({ value, label: this.categoryLabels[value] }))
+  };
   readonly layout = computed(() => CATEGORY_LAYOUTS[this.category()]);
   readonly query = control();
   readonly fields = Array.from({ length: 7 }, control);
   readonly imperative = control();
-  readonly legacy = signal(false);
   readonly legacyLabels = signal<string[]>([]);
+  readonly legacy = computed(() => this.category() === this.editWord()?.sheet && this.legacyLabels().length > 0);
   readonly legacyFields = new FormArray<FormControl<string>>([]);
   readonly legacyImperative = signal(false);
+  readonly legacyImperativeValue = control();
   readonly exampleNo = control();
   readonly exampleEn = control();
   readonly form = new FormGroup({
@@ -98,12 +105,12 @@ export class AddWord implements OnInit {
       const standard = word.values.length <= categoryFields[word.sheet].length && labels.length <= categoryFields[word.sheet].length &&
         labels.every((label, i) => !label || label.trim().toLowerCase() === categoryFields[word.sheet][i]?.toLowerCase());
       if (!standard) {
-        this.legacy.set(true);
         const length = Math.max(word.values.length, labels.length, 2);
         const column = imperativeColumn(word);
         this.legacyLabels.set(Array.from({ length }, (_, i) => labels[i] || categoryFields[word.sheet][i] || (i === column ? 'Imperative' : `Field ${i + 1}`)));
         for (let i = 0; i < length; i++) this.legacyFields.push(new FormControl(word.values[i] ?? '', { nonNullable: true }));
         this.legacyImperative.set(word.sheet === 'verb' && (column < 0 || column >= length || !!word.imperative));
+        this.legacyImperativeValue.setValue(word.imperative ?? '');
       }
       for (let i = 0; i < this.fields.length; i++) this.fields[i].setValue(word.values[i] ?? '');
       this.initialExample = word.values[this.layout().exampleIndex] ?? '';
@@ -159,13 +166,46 @@ export class AddWord implements OnInit {
   }
 
   selectCategory(category: string): void {
-    if (this.busy() || this.editWord() || !isCategory(category) || this.category() === category) return;
-    const [english, norsk] = this.fields.map(field => field.value);
+    if (this.busy() || !isCategory(category) || this.category() === category) return;
+    const original = this.editWord();
+    const legacy = this.legacy();
+    const [english, norsk] = legacy ? this.legacyFields.getRawValue() : this.fields.map(field => field.value);
+    const ipa = legacy ? this.legacyField('Pronunciation')?.value ?? '' : this.fields[this.layout().ipaIndex].value;
+    const [exampleNo, ...exampleEn] = legacy
+      ? (this.legacyField('Example')?.value ?? '').split(/\r?\n/)
+      : [this.exampleNo.value, this.exampleEn.value];
     this.resetFields();
     this.category.set(category);
+    if (this.legacy()) {
+      this.legacyFields.controls[0].setValue(english);
+      this.legacyFields.controls[1].setValue(norsk);
+      this.legacyField('Pronunciation')?.setValue(ipa);
+      this.legacyField('Example')?.setValue([exampleNo, exampleEn.join('\n')].filter(Boolean).join('\n'));
+      return;
+    }
     this.fields[0].setValue(english);
     this.fields[1].setValue(norsk);
+    if (original) {
+      this.fields[this.layout().ipaIndex].setValue(ipa);
+      this.exampleNo.setValue(exampleNo);
+      this.exampleEn.setValue(exampleEn.join('\n'));
+    }
     this.updateImperative(1);
+  }
+
+  private legacyField(label: string): FormControl<string> | undefined {
+    const index = this.legacyLabels().findIndex(candidate => candidate.trim().toLowerCase() === label.toLowerCase());
+    return this.legacyFields.controls[index];
+  }
+
+  protected openCategoryMenu(event: MouseEvent): void {
+    this.categoryMenu()?.toggle({
+      ...this.categoryChoice,
+      key: 'word-type',
+      trigger: event.currentTarget as HTMLButtonElement,
+      value: this.category,
+      select: category => this.selectCategory(category)
+    });
   }
 
   updateImperative(index: number): void {
@@ -185,11 +225,7 @@ export class AddWord implements OnInit {
     ).subscribe({
       next: word => {
         const original = this.editWord();
-        if (original && word.category !== original.sheet) {
-          this.success.set(false);
-          this.feedback.set('The suggested category differs from this word’s category.');
-          return;
-        }
+        this.category.set(word.category);
         if (original && this.legacy()) this.fillLegacyFields(original, word);
         else this.fillStandardFields(word);
         this.autofilled.set(true);
@@ -206,7 +242,6 @@ export class AddWord implements OnInit {
   }
 
   private fillStandardFields(word: GeneratedWord): void {
-    this.category.set(word.category);
     this.resetFields();
     const config = this.layout();
     for (const [index, value] of word.fields.entries()) {
@@ -231,7 +266,7 @@ export class AddWord implements OnInit {
         : word.fields[sourceIndex];
       if (value?.trim()) field.setValue(value);
     });
-    if (this.legacyImperative() && word.imperative?.trim()) this.imperative.setValue(word.imperative);
+    if (this.legacyImperative() && word.imperative?.trim()) this.legacyImperativeValue.setValue(word.imperative);
   }
 
   save(force = false): void {
@@ -239,7 +274,7 @@ export class AddWord implements OnInit {
     this.attempted.set(true);
     const original = this.editWord();
     if (original && this.legacy()) {
-      this.saveChanges(original, this.legacyFields.getRawValue(), this.legacyImperative() ? this.imperative.value : undefined);
+      this.saveChanges(original, this.legacyFields.getRawValue(), this.legacyImperative() ? this.legacyImperativeValue.value : undefined);
       return;
     }
     const values = this.fields.slice(0, this.layout().fieldCount).map(field => field.value.trim());
@@ -255,7 +290,7 @@ export class AddWord implements OnInit {
       const editedValues = this.fields.slice(0, this.layout().fieldCount).map(field => field.value);
       editedValues[this.layout().exampleIndex] = this.exampleNo.value === this.initialExampleNo && this.exampleEn.value === this.initialExampleEn
         ? this.initialExample : [this.exampleNo.value, this.exampleEn.value].filter(Boolean).join('\n');
-      this.saveChanges(original, editedValues, original.sheet === 'verb' ? this.imperative.value : undefined);
+      this.saveChanges(original, editedValues, category === 'verb' ? this.imperative.value : undefined);
       return;
     }
     const tab = this.addTab();
@@ -306,9 +341,20 @@ export class AddWord implements OnInit {
     this.feedback.set('');
     const tab = this.app.tab() === 'read' ? 'read' : 'words';
     this.app.badge(tab, 'syncing', 'Saving');
-    this.app.data.updateWord(original.sheet, original.row, values, imperative)
-      .pipe(finalize(() => this.saving.set(false))).subscribe({
-        next: card => { this.app.badge(tab, 'saved', 'Saved'); this.edited.emit(card); },
+    const category = this.category();
+    const destination = category === original.sheet ? undefined : {
+      category,
+      sourceValues: this.legacyLabels().length ? this.legacyFields.getRawValue() : undefined
+    };
+    const update = () => this.app.data.updateWord(original.sheet, original.row, values, imperative, destination);
+    const save = destination ? this.study.reviews.moveCard(original, update) : update();
+    save.pipe(finalize(() => this.saving.set(false))).subscribe({
+        next: card => {
+          this.study.wordEdited(original, card);
+          this.app.vocabularyRevision.update(n => n + 1);
+          this.app.badge(tab, 'saved', 'Saved');
+          this.edited.emit(card);
+        },
         error: error => {
           this.app.badge(tab, 'error', 'Save error');
           this.success.set(false);

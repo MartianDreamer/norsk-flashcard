@@ -129,7 +129,8 @@
 }
 .editor-action:disabled { color: var(--secondary); background: var(--fill); cursor: not-allowed; }
 .editor-action:not(:disabled):active { transform: scale(.95); }
-.editor-action svg { flex: none; pointer-events: none; }
+.editor-action svg,
+.btn-sheet-save svg { flex: none; pointer-events: none; }
 .editor-neutral { color: var(--ink); background: var(--fill); }
 .btn-sheet-save {
   flex: 1;

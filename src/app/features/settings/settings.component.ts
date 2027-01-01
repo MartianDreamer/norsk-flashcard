@@ -1,18 +1,13 @@
-import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { AppState } from '../../data/app-state.service';
 import type { Settings } from '../../../backend/models';
-import { SegmentedControl, type SegmentOption } from '../../shared/segmented-control/segmented-control.component';
+import { SegmentedControl } from '../../shared/segmented-control/segmented-control.component';
+import { ChoiceMenu, type Choice } from '../../shared/choice-menu/choice-menu.component';
 import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { StudySession } from '../study/study-session.service';
 import { Archives } from './archives/archives.component';
 import { GeminiSettings } from './gemini-settings/gemini-settings.component';
 import { LocalData } from './local-data/local-data.component';
-
-interface Choice<T extends string | number> {
-  title: string;
-  description: string;
-  options: readonly (SegmentOption<T> & { fontFamily?: string })[];
-}
 
 const choices = {
   themeMode: {
@@ -141,33 +136,23 @@ type ChoiceValue = Settings[ChoiceKey];
     '../../shared/panel.css',
     '../../shared/panel-card.css',
     './settings-section.css',
+    '../../shared/choice-menu/choice-trigger.css',
     './settings.component.css'
   ],
   selector: 'app-settings',
-  imports: [ScrollHint, SegmentedControl, Archives, GeminiSettings, LocalData],
+  imports: [ChoiceMenu, ScrollHint, SegmentedControl, Archives, GeminiSettings, LocalData],
   templateUrl: './settings.component.html',
   host: {
     id: 'view-settings',
-    class: 'app-view',
-    '(window:resize)': 'resetChoice()',
-    '(document:pointerdown)': 'dismissOutside($event)'
+    class: 'app-view'
   }
 })
 export class SettingsView {
   readonly app = inject(AppState);
   private readonly study = inject(StudySession);
-  private readonly choiceMenu = viewChild.required<ScrollHint, ElementRef<HTMLElement>>('choiceMenu', { read: ElementRef });
-  private readonly choiceBody = viewChild.required<ElementRef<HTMLElement>>('choiceBody');
-  private readonly opened = signal<{ key: ChoiceKey; trigger: HTMLButtonElement; start?: Keyframe } | null>(null);
-  private readonly closing = signal(false);
-  private readonly reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  private motion?: Animation;
+  protected readonly choiceMenu = viewChild.required<ChoiceMenu<ChoiceValue>>(ChoiceMenu);
   protected readonly choices = choices;
-  protected readonly openKey = computed(() => this.closing() ? null : this.opened()?.key ?? null);
-  protected readonly activeChoice = computed<(Choice<ChoiceValue> & { value: ChoiceValue }) | null>(() => {
-    const key = this.opened()?.key;
-    return key ? { ...choices[key], value: this.app.settings()[key] } : null;
-  });
+  protected readonly openKey = computed(() => this.choiceMenu().openKey());
   protected readonly ratePresets = [
     { value: 0.5, label: '0.5x' },
     { value: 0.75, label: '0.75x' },
@@ -178,27 +163,7 @@ export class SettingsView {
   readonly rate = signal(Number(this.app.settings().defaultRate));
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.motion?.cancel());
     effect(() => this.rate.set(Number(this.app.settings().defaultRate)));
-    afterRenderEffect(() => {
-      const opened = this.opened();
-      if (!opened) return;
-      const menu = this.choiceMenu().nativeElement;
-      this.motion?.cancel();
-      this.motion = undefined;
-      menu.inert = false;
-      menu.style.maxHeight = '';
-      if (!menu.matches(':popover-open')) menu.showPopover();
-      this.positionMenu(menu, opened.trigger);
-      this.animateChoice(menu, [opened.start ?? this.foldedFrame(menu, .92, 0), { transform: 'none', opacity: 1 }],
-        165, 'cubic-bezier(.19,.88,.32,1.08)');
-      const option = menu.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? menu.querySelector('button');
-      if (option) {
-        option.focus({ preventScroll: true });
-        const body = this.choiceBody().nativeElement;
-        body.scrollTop = Math.max(0, option.offsetTop + option.offsetHeight - body.clientHeight);
-      }
-    });
   }
 
   protected selectedLabel(key: ChoiceKey): string {
@@ -207,125 +172,13 @@ export class SettingsView {
   }
 
   protected openChoice(key: ChoiceKey, event: MouseEvent): void {
-    if (this.openKey() === key) {
-      this.closeChoice(true);
-      return;
-    }
-    const start = this.closing() && this.opened()?.key === key ? this.currentFrame(this.choiceMenu().nativeElement) : undefined;
-    this.closing.set(false);
-    this.opened.set({ key, trigger: event.currentTarget as HTMLButtonElement, start });
-  }
-
-  protected closeChoice(restoreFocus = false): void {
-    const opened = this.opened();
-    if (!opened || this.closing()) return;
-    const menu = this.choiceMenu().nativeElement;
-    this.closing.set(true);
-    if (restoreFocus) opened.trigger.focus({ preventScroll: true });
-    if (!menu.matches(':popover-open')) {
-      this.resetChoice();
-      return;
-    }
-    menu.inert = true;
-    this.animateChoice(menu, [this.currentFrame(menu), this.foldedFrame(menu, .95, 0)],
-      100, 'cubic-bezier(.4,0,.65,1)', () => this.resetChoice());
-  }
-
-  protected resetChoice(): void {
-    if (!this.opened()) return;
-    const menu = this.choiceMenu().nativeElement;
-    this.motion?.cancel();
-    this.motion = undefined;
-    this.opened.set(null);
-    this.closing.set(false);
-    if (menu.matches(':popover-open')) menu.hidePopover();
-    menu.inert = false;
-  }
-
-  protected dismissOutside(event: PointerEvent): void {
-    const opened = this.opened();
-    if (!opened) return;
-    const path = event.composedPath();
-    if (!path.includes(opened.trigger) && !path.includes(this.choiceMenu().nativeElement)) this.closeChoice();
-  }
-
-  protected menuKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case 'Escape':
-      case 'Tab':
-        if (event.key === 'Escape') event.preventDefault();
-        this.closeChoice(true);
-        return;
-      case 'ArrowDown':
-      case 'ArrowUp':
-      case 'Home':
-      case 'End': {
-        event.preventDefault();
-        const buttons = [...this.choiceBody().nativeElement.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
-        const index = buttons.findIndex(button => button === event.target);
-        if (event.key === 'Home') buttons.at(0)?.focus();
-        else if (event.key === 'End') buttons.at(-1)?.focus();
-        else buttons[(index + buttons.length + (event.key === 'ArrowDown' ? 1 : -1)) % buttons.length]?.focus();
-      }
-    }
-  }
-
-  protected choose(value: ChoiceValue): void {
-    const key = this.openKey();
-    if (!key) return;
-    this.save(key, value);
-    this.closeChoice(true);
-  }
-
-  private positionMenu(menu: HTMLElement, trigger: HTMLButtonElement): void {
-    const margin = 8;
-    const gap = 6;
-    const viewport = window.visualViewport;
-    const left = (viewport?.offsetLeft ?? 0) + margin;
-    const top = (viewport?.offsetTop ?? 0) + margin;
-    const right = left + (viewport?.width ?? document.documentElement.clientWidth) - 2 * margin;
-    const bottom = top + (viewport?.height ?? document.documentElement.clientHeight) - 2 * margin;
-    menu.style.maxWidth = Math.max(0, right - left) + 'px';
-
-    const anchor = trigger.getBoundingClientRect();
-    const size = menu.getBoundingClientRect();
-    const belowEdge = Math.max(top, anchor.bottom + gap);
-    const aboveEdge = Math.min(bottom, anchor.top - gap);
-    const below = Math.max(0, bottom - belowEdge);
-    const above = Math.max(0, aboveEdge - top);
-    const placeBelow = size.height <= below || below >= above;
-    const height = Math.min(size.height, placeBelow ? below : above);
-
-    menu.style.maxHeight = height + 'px';
-    menu.style.left = Math.max(left, Math.min(anchor.right - size.width, right - size.width)) + 'px';
-    menu.style.top = (placeBelow ? belowEdge : aboveEdge - height) + 'px';
-    menu.classList.toggle('opens-above', !placeBelow);
-  }
-
-  private foldedFrame(menu: HTMLElement, scale: number, opacity: number): Keyframe {
-    const offset = menu.classList.contains('opens-above') ? 6 : -6;
-    return { transform: `translateY(${offset}px) scale(${scale})`, opacity };
-  }
-
-  private currentFrame(menu: HTMLElement): Keyframe {
-    const { transform, opacity } = getComputedStyle(menu);
-    return { transform, opacity };
-  }
-
-  private animateChoice(menu: HTMLElement, frames: Keyframe[], duration: number, easing: string, finished?: () => void): void {
-    this.motion?.cancel();
-    if (this.reduceMotion.matches) {
-      finished?.();
-      return;
-    }
-    const motion = menu.animate(frames, { duration: duration * untracked(this.app.scale), easing, fill: 'both' });
-    this.motion = motion;
-    motion.onfinish = () => {
-      if (this.motion !== motion) return;
-      this.motion = undefined;
-      motion.cancel();
-      finished?.();
-    };
+    this.choiceMenu().toggle({
+      ...choices[key],
+      key,
+      trigger: event.currentTarget as HTMLButtonElement,
+      value: () => this.app.settings()[key],
+      select: value => this.save(key, value)
+    });
   }
 
   save<K extends keyof Settings>(name: K, value: Settings[K]): void {

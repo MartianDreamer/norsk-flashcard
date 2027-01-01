@@ -32,9 +32,11 @@ const savedPosition = page => page.evaluate(() => new Promise((resolve, reject) 
 const waitForPagination = page => expect.poll(() => page.locator('#read-paragraph-scroll').evaluate(surface => {
   const viewport = surface.querySelector('#read-page-viewport');
   const paragraph = surface.querySelector('#read-paragraph');
+  const pageCount = document.getElementById('read-page-count');
+  if (!viewport || !paragraph || !pageCount) return false;
   const width = parseFloat(paragraph.style.getPropertyValue('--read-page-width'));
   const height = parseFloat(paragraph.style.getPropertyValue('--read-page-height'));
-  const count = Number(document.getElementById('read-page-count').textContent.match(/of (\d+)/)?.[1]);
+  const count = Number(pageCount.textContent.match(/of (\d+)/)?.[1]);
   // Resizing applies column dimensions and the restored page in separate animation frames.
   return width === viewport.clientWidth && height === viewport.clientHeight &&
     count === Math.max(1, 1 + Math.round((paragraph.scrollWidth - width) / (width + 32)));

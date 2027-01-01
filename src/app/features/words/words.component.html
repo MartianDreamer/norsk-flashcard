@@ -187,6 +187,6 @@
              [revealed]="true" (speedChange)="updateSpeed($event)"></div>
       </div>
       }
-      @if (editing(); as card) { <app-word-editor [card]="card" (canceled)="finishEdit()" (saved)="finishEdit($event)" /> }
+      @if (editing(); as card) { <app-word-editor [card]="card" (canceled)="finishEdit()" (saved)="finishEdit()" /> }
     </div>
     @if (addWord.drafts().words) { <app-add-word class="add-word-overlay" addTab="words" /> }

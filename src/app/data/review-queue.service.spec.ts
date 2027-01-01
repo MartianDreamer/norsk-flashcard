@@ -58,4 +58,26 @@ describe('ReviewQueue', () => {
     expect(review.mock.calls[1]).toEqual([[expect.objectContaining({ score: 4 })], '10']);
     expect(badge).toHaveBeenCalledWith('study', 'saved', 'Saved');
   });
+
+  it('drains queued reviews before moving a card and blocks new ratings for its old key during the move', async () => {
+    const transaction = new Subject<{ reviewedCards: Card[]; nextCards: Card[] | null }>();
+    const disposition = new Subject<Card>();
+    const move = vi.fn(() => disposition);
+    review.mockReturnValueOnce(transaction);
+    queue.add(card, 3, 'study');
+
+    const result = firstValueFrom(queue.moveCard(card, move));
+    expect(move).not.toHaveBeenCalled();
+    expect(queue.add(card, 4, 'read')).toBe(false);
+    transaction.next({ reviewedCards: [card], nextCards: null });
+    transaction.complete();
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(queue.add(card, 4, 'read')).toBe(false);
+
+    const moved: Card = { ...card, sheet: 'misc' };
+    disposition.next(moved);
+    disposition.complete();
+    expect(await result).toEqual(moved);
+    expect(queue.add(moved, 4, 'read')).toBe(true);
+  });
 });

@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, firstValueFrom, forkJoin, fromEvent, map, merge, of, switchMap, timer, type Subscription } from 'rxjs';
 import { defaultTitle } from '../../../backend/reading.ts';
+import { wordId } from '../../../backend/cards';
 import { firstMarkdownHeading } from '../../../backend/markdown.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
@@ -180,6 +181,16 @@ export class Reading {
 
   constructor() {
     this.loadList();
+    this.study.wordMoves.pipe(takeUntilDestroyed()).subscribe(({ previousId, card }) => {
+      if (this.occurrence()?.entries.some(entry => entry.key === previousId)) this.finishReview();
+      this.deleteCandidates.update(cards => cards.map(candidate => wordId(candidate) === previousId ? card : candidate));
+      this.lookup.update(lookup => {
+        if (!lookup.cards[previousId]) return lookup;
+        const cards = { ...lookup.cards };
+        delete cards[previousId];
+        return { ...lookup, cards };
+      });
+    });
     effect(() => {
       const item = this.active();
       const content = this.content();
@@ -433,6 +444,8 @@ export class Reading {
   }
 
   private openReview(index: number): void {
+    const key = this.occurrence()?.entries[index]?.key;
+    if (!key || !this.lookup().cards[key]) return;
     this.closePicker();
     this.closing.set(false);
     this.selectedIndex.set(index);
@@ -480,11 +493,7 @@ export class Reading {
   }
 
   finishWordEdit(card?: Card): void {
-    if (card) {
-      this.study.wordEdited(card);
-      this.app.vocabularyRevision.update(n => n + 1);
-      this.notify(`Updated "${card.norsk}".`, 'ok');
-    }
+    if (card) this.notify(`Updated "${card.norsk}".`, 'ok');
     this.editingWord.set(null);
     this.app.setSheet('read', this.active() ? 'reader' : null);
   }
@@ -503,10 +512,10 @@ export class Reading {
   rate(score: Score): void {
     const card = this.reviewCard();
     if (!card || !this.revealed() || this.exit() || this.picker()) return;
+    if (!this.reviews.add(card, score, 'read')) return;
     this.audio.stop();
     this.exit.set(score);
     this.revealed.set(false);
-    this.reviews.add(card, score, 'read');
     this.reviews.flush().subscribe();
     const key = `${card.sheet}:${card.row}`;
     this.lookup.update(old => ({ ...old, cards: { ...old.cards, [key]: {

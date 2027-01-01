@@ -1,46 +1,10 @@
 :host(.add-word-overlay) { z-index: 30; }
 
-.word-type {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 13px;
+.word-type-choice {
   border-bottom: 1px solid var(--separator);
+  border-radius: 16px 16px 0 0;
 }
-.word-type-value {
-  color: var(--secondary);
-  font-size: 16px;
-}
-.word-type-picker { position: relative; }
-.word-type-picker::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border: solid var(--blue);
-  border-width: 0 1.6px 1.6px 0;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-.word-type-picker select {
-  appearance: none;
-  min-height: 44px;
-  padding: 0 20px 0 8px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--blue);
-  cursor: pointer;
-}
-.word-type-picker select:disabled {
-  color: var(--secondary);
-  cursor: not-allowed;
-}
-.word-type-picker select option { color: var(--ink); background: var(--surface); }
+.word-type-choice .editor-label { margin-inline-end: auto; }
 .editor-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

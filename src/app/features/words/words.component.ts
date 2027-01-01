@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, finalize, of, timer, type Subscription } from 'rxjs';
 import { AppState, type WordsFilter } from '../../data/app-state.service';
+import { wordId } from '../../../backend/cards';
 import type { DuplicatePair } from '../../../backend/vocabulary';
 import type { Card, VocabularyPage } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
@@ -76,6 +77,9 @@ export class Words {
   private editTrigger?: HTMLElement;
 
   constructor() {
+    this.study.wordMoves.pipe(takeUntilDestroyed()).subscribe(({ previousId, card }) => {
+      this.detail.update(detail => detail && wordId(detail) === previousId ? card : detail);
+    });
     this.query.valueChanges.pipe(debounceTime(280), takeUntilDestroyed()).subscribe(query => {
       if (this.app.wordsView().query !== query) this.search(this.category(), query);
     });
@@ -216,11 +220,7 @@ export class Words {
     });
   }
 
-  finishEdit(card?: Card): void {
-    if (card) {
-      this.study.wordEdited(card);
-      this.app.vocabularyRevision.update(n => n + 1);
-    }
+  finishEdit(): void {
     this.editing.set(null);
     this.app.setSheet('words', null);
     afterNextRender(() => {

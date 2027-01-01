@@ -42,6 +42,7 @@ test('covers the workspace with add and edit forms on a phone', async ({ page })
     await page.getByRole('button', { name: open, exact: true }).click();
     const form = page.getByRole('form', { name, exact: true });
     await expect(form).toBeVisible();
+    await expect(form.getByRole('button', { name: /^Save/ }).locator('svg')).toBeVisible();
     await expect(form).toHaveCSS('border-radius', '25px');
     await expect(form).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('.editor-backdrop')).toHaveCount(0);
@@ -64,17 +65,32 @@ test('opens the add word form and saves a new word', async ({ page }) => {
   await page.getByRole('tab', { name: 'Words' }).click();
   await page.getByRole('button', { name: 'Add new word' }).click();
   await expect(page.getByRole('form', { name: 'Add word' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear', exact: true }).locator('svg')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fill', exact: true }).locator('svg')).toBeVisible();
   // Inputs without a type attribute default to text and must not trigger iOS focus zoom.
   await expect(page.locator('#f-ex-no')).toHaveCSS('font-size', '16px');
   await expect(page.locator('#f-ex-no')).toHaveCSS('transform', 'none');
   await expect(page.locator('#add-sheet-body > section').first().getByLabel('AI Quick Fill')).toBeVisible();
   await expect(page.locator('#similar-word-box')).toBeHidden();
   await page.getByRole('textbox', { name: 'English', exact: true }).fill('hedgehog');
-  const wordType = page.getByRole('combobox', { name: 'Word type' });
-  await wordType.selectOption('verb');
+  const wordType = page.getByRole('button', { name: 'Word type', exact: true });
+  const wordTypeMenu = page.getByRole('menu', { name: 'Word type' });
+  await expect(wordType).toHaveAccessibleDescription('Noun');
+  await wordType.click();
+  await expect(wordTypeMenu.getByRole('menuitemradio', { name: 'Noun' })).toBeFocused();
+  await wordTypeMenu.getByRole('menuitemradio', { name: 'Noun' }).press('ArrowDown');
+  await wordTypeMenu.getByRole('menuitemradio', { name: 'Verb' }).press('Enter');
+  await expect(wordType).toHaveAccessibleDescription('Verb');
+  await expect(wordType).toBeFocused();
   await expect(page.getByRole('textbox', { name: 'Infinitive', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('hedgehog');
-  await wordType.selectOption('noun');
+  await wordType.click();
+  await expect(wordTypeMenu.getByRole('menuitemradio', { name: 'Verb' })).toHaveAttribute('aria-checked', 'true');
+  await wordTypeMenu.getByRole('menuitemradio', { name: 'Verb' }).press('Escape');
+  await expect(wordTypeMenu).toBeHidden();
+  await expect(page.getByRole('form', { name: 'Add word' })).toBeVisible();
+  await wordType.click();
+  await wordTypeMenu.getByRole('menuitemradio', { name: 'Noun' }).click();
   await page.getByRole('textbox', { name: 'Indefinite Singular', exact: true }).fill('et pinnsvin');
   await page.getByRole('button', { name: 'Save Word' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Added' })).toBeVisible();
@@ -126,6 +142,38 @@ test('edits a saved word and keeps its learning data', async ({ page }, testInfo
   expect(word.values[0]).toBe('town');
   expect(word.state.reps).toBe(0);
   expect(word.rate).toBe(0.85);
+});
+
+test('changes the category in Edit Word manually and with AI', async ({ page }) => {
+  await seed(page);
+  await mockQuickFill(page, {
+    category: 'verb',
+    fields: ['to live', 'å bo', 'bor', 'bodde', 'har bodd', '/buː/', 'Jeg bor her.\nI live here.']
+  });
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('button', { name: 'Edit en by', exact: true }).click();
+  const type = page.getByRole('button', { name: 'Word type', exact: true });
+  await type.click();
+  await page.getByRole('menuitemradio', { name: 'Misc', exact: true }).click();
+  await expect(type).toHaveAccessibleDescription('Misc');
+  await expect(page.getByRole('textbox', { name: 'Norwegian', exact: true })).toHaveValue('en by');
+  await expect(page.getByRole('textbox', { name: 'Pronunciation (IPA)' })).toHaveValue('/byː/');
+  await expect(page.getByRole('textbox', { name: 'Norwegian example' })).toHaveValue('Oslo er en stor by.');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Edit en by', exact: true }).click();
+  await expect(type).toHaveAccessibleDescription('Misc');
+
+  await page.getByRole('textbox', { name: 'AI Quick Fill' }).fill('å bo');
+  await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await expect(type).toHaveAccessibleDescription('Verb');
+  await expect(page.getByRole('textbox', { name: 'Infinitive', exact: true })).toHaveValue('å bo');
+  await expect(page.getByRole('textbox', { name: 'Present', exact: true })).toHaveValue('bor');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('#all-words-list .word-row-card')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Edit en by', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit å bo', exact: true }).click();
+  await expect(type).toHaveAccessibleDescription('Verb');
+  await expect(page.getByRole('textbox', { name: 'Present', exact: true })).toHaveValue('bor');
 });
 
 test('edits imported words with custom columns using the shared form', async ({ page }) => {

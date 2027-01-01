@@ -1,7 +1,7 @@
 import type { Card, Category, Word, WordKey } from './models.ts';
 import { categories, fields, isCategory } from './config.ts';
 import { FsrsScheduler } from './scheduler.ts';
-import { read, write, type Store } from './db.ts';
+import { read, write, type Store, type Stores } from './db.ts';
 import { localDay, recordDailyActivity } from './achievements.ts';
 import { imperativeColumn, matchesCalculatedImperative } from './imperative.ts';
 
@@ -73,9 +73,20 @@ export function deleteWord(sheet: Category, row: number) {
   });
 }
 
-export function updateWord(sheet: Category, row: number, input: readonly string[], imperative?: string) {
-  if (!isCategory(sheet)) throw new Error('Unknown category.');
+export interface WordDestination {
+  category: Category;
+  sourceValues?: readonly string[];
+}
+
+export function updateWord(sheet: Category, row: number, input: readonly string[], imperative?: string, destination?: WordDestination) {
+  if (!isCategory(sheet) || (destination && !isCategory(destination.category))) throw new Error('Unknown category.');
   if (!input[0]?.trim() || !input[1]?.trim()) throw new Error('Enter both English and Norwegian.');
+  if (destination && destination.category !== sheet) {
+    return write(['words', 'archives', 'choices', 'dailyChallenges'], async db => {
+      const word = await getWord(db.words, [sheet, row]);
+      return moveWord(db, word, destination, input, imperative);
+    });
+  }
   return write(['words'], async ({ words }) => {
     const word = await getWord(words, [sheet, row]);
     const values = [...word.values];
@@ -89,6 +100,80 @@ export function updateWord(sheet: Category, row: number, input: readonly string[
     await words.put(word);
     return asCard(word);
   });
+}
+
+async function moveWord(
+  db: Stores<'words' | 'archives' | 'choices' | 'dailyChallenges'>,
+  word: Word, { category, sourceValues = word.values }: WordDestination, input: readonly string[], imperative?: string
+): Promise<Card> {
+  const [last, archives, choices, challenges] = await Promise.all([
+    db.words.openKeyCursor(categoryRange(category), 'prev'),
+    db.archives.getAll(),
+    db.choices.getAll(),
+    db.dailyChallenges.getAll()
+  ]);
+  // Avoid reusing an ID still referenced by old progress or reading links.
+  let lastRow = last?.key[1] ?? 1;
+  const reserveRow = (id: string) => {
+    const [sheet, row] = id.replace(/^link:/, '').split(':');
+    const number = Number(row);
+    if (sheet === category && Number.isSafeInteger(number)) lastRow = Math.max(lastRow, number);
+  };
+  for (const archive of archives) {
+    for (const entry of archive.entries) reserveRow(wordId(entry));
+  }
+  for (const choice of choices) reserveRow(choice.cardKey);
+  for (const challenge of challenges) {
+    for (const id of challenge.reviewed) reserveRow(id);
+  }
+  if (lastRow >= Number.MAX_SAFE_INTEGER) throw new Error('No room to move this card to the selected category.');
+
+  const labels = [...fields[category]];
+  const values = labels.map((_, index) => input[index] ?? '');
+  const sourceLabels = fields[word.sheet].map(label => label.toLowerCase());
+  const imperativeIndex = imperativeColumn(word);
+  for (let index = 2; index < Math.max(sourceValues.length, word.labels?.length ?? 0); index++) {
+    const label = word.labels?.[index] || fields[word.sheet][index] || `Field ${index + 1}`;
+    const normalized = label.trim().toLowerCase();
+    if (index === imperativeIndex || sourceLabels.includes(normalized)) continue;
+    const targetIndex = labels.findIndex(candidate => candidate.trim().toLowerCase() === normalized);
+    const value = sourceValues[index] ?? '';
+    if (targetIndex >= 2 && !values[targetIndex]) values[targetIndex] = value;
+    else {
+      labels.push(label);
+      values.push(value);
+    }
+  }
+  const key = { sheet: category, row: lastRow + 1 };
+  const moved: Word = { ...key, values, state: word.state, rate: word.rate };
+  if (labels.length > fields[category].length) moved.labels = labels;
+  if (category === 'verb' && imperative?.trim()) moved.imperative = imperative.trim();
+  await db.words.add(moved);
+  await db.words.delete(wordKey(word));
+
+  const oldId = wordId(word);
+  const newId = wordId(key);
+  const changes: Promise<unknown>[] = [];
+  for (const archive of archives) {
+    if (archive.entries.some(entry => wordId(entry) === oldId)) {
+      const entries = archive.entries.map(entry => wordId(entry) === oldId ? { ...entry, ...key } : entry);
+      changes.push(db.archives.put({ ...archive, entries }));
+    }
+  }
+  for (const choice of choices) {
+    if (choice.cardKey === oldId) changes.push(db.choices.put({ ...choice, cardKey: newId }));
+    else if (choice.cardKey === `link:${oldId}` || choice.cardKey.startsWith(`link:${oldId}:`)) {
+      changes.push(db.choices.put({ ...choice, cardKey: `link:${newId}${choice.cardKey.slice(5 + oldId.length)}` }));
+    }
+  }
+  for (const challenge of challenges) {
+    if (challenge.reviewed.includes(oldId)) {
+      const reviewed = challenge.reviewed.map(id => id === oldId ? newId : id);
+      changes.push(db.dailyChallenges.put({ ...challenge, reviewed }));
+    }
+  }
+  await Promise.all(changes);
+  return asCard(moved);
 }
 
 export function saveRate(sheet: Category, row: number, rate: number | null) {

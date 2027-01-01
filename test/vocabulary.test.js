@@ -37,6 +37,44 @@ test('editing preserves review data, pronunciation settings, and imported fields
   await assert.rejects(updateWord('verb', 999, ['missing', 'mangler']), /no longer exists/);
 });
 
+test('moving a word keeps its reviews, reading links, custom fields, and daily progress', async () => {
+  const state = { ...FsrsScheduler.emptyState(), reps: 3, avgScore: 2.5 };
+  const day = '2026-01-01';
+  await restoreData({
+    format: 'norsk-flashkort', version: 1, settings: {}, texts: [],
+    words: [
+      { sheet: 'noun', row: 2, values: ['city', 'en by', 'byen', 'Keep this note'],
+        labels: ['English', 'Indefinite Singular', 'Definite Singular', 'Usage note'], rate: 0.85, state },
+      { sheet: 'misc', row: 2, values: ['today', 'i dag'], rate: null, state: FsrsScheduler.emptyState() }
+    ],
+    archives: [{ sheetName: 'archive_test', label: 'Saved progress', entries: [{ sheet: 'noun', row: 2, state }] }],
+    choices: [
+      { choiceKey: 'choice', cardKey: 'noun:2', updatedAtMs: 12 },
+      { choiceKey: 'deleted', cardKey: 'link:misc:12', updatedAtMs: 12 },
+      { choiceKey: 'linked', cardKey: 'link:noun:2:4', updatedAtMs: 12 }
+    ],
+    dailyChallenges: [{ day, dailyWordGoal: 3, dailyReviewGoal: 10, added: 1, reviewed: ['noun:2', 'misc:2'], completed: false }]
+  });
+  const moved = await updateWord('noun', 2, ['city', 'en by', 'Place'], undefined, {
+    category: 'misc',
+    sourceValues: ['city', 'en by', 'byen', 'Updated custom note']
+  });
+  assert.equal(moved.sheet, 'misc');
+  assert.equal(moved.row, 13);
+  assert.equal(moved.customRate, 0.85);
+  assert.deepEqual(moved.details, [
+    { label: 'Category / Usage', value: 'Place' },
+    { label: 'Usage note', value: 'Updated custom note' }
+  ]);
+  assert.deepEqual((await readWord('misc', 13)).state, state);
+  assert.deepEqual((await readWord('misc', 2)).values, ['today', 'i dag']);
+  await assert.rejects(readWord('noun', 2), /no longer exists/);
+  const backup = await exportData();
+  assert.deepEqual(backup.archives[0].entries, [{ sheet: 'misc', row: 13, state }]);
+  assert.deepEqual(backup.choices.map(choice => choice.cardKey), ['misc:13', 'link:misc:12', 'link:misc:13:4']);
+  assert.deepEqual(backup.dailyChallenges[0].reviewed, ['misc:13', 'misc:2']);
+});
+
 test('uses explicit verb overrides for reading and keeps imperative forms out of card details', async () => {
   const values = ['to write', 'å skrive', 'skriver', 'skrev', 'har skrevet', '/skriːvə/', 'Hun skriver.'];
   await restoreData({

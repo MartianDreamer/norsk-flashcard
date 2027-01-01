@@ -1,5 +1,5 @@
 <div [appScroll]="scrollBody">
-    <div #scrollBody class="panel-container" (scroll)="resetChoice()">
+    <div #scrollBody class="panel-container" (scroll)="choiceMenu().reset()">
       <h1 class="page-title">Settings</h1>
 
       <!-- General Section -->
@@ -313,22 +313,4 @@
     </div>
   </div>
 
-<div [appScroll]="choiceBody" #choiceMenu popover="manual" id="settings-choice-menu" class="choice-menu" role="menu"
-     [attr.aria-label]="activeChoice()?.title" aria-describedby="settings-choice-description"
-     (keydown)="menuKeydown($event)">
-  <div #choiceBody class="choice-menu-body">
-    @if (activeChoice(); as choice) {
-      @for (option of choice.options; track option.value) {
-        <button type="button" role="menuitemradio" class="choice-option" tabindex="-1"
-                [attr.aria-checked]="option.value === choice.value" [style.font-family]="option.fontFamily"
-                (click)="choose(option.value)">
-          <span>{{ option.label }}</span>
-          @if (option.value === choice.value) {
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
-          }
-        </button>
-      }
-      <div class="choice-description" id="settings-choice-description">{{ choice.description }}</div>
-    }
-  </div>
-</div>
+<div appChoiceMenu id="settings-choice-menu"></div>

@@ -1,10 +1,11 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap, timer, type Subscription } from 'rxjs';
+import { Subject, switchMap, timer, type Subscription } from 'rxjs';
+import { wordId } from '../../../backend/cards';
 import { shuffle } from '../../../backend/config.ts';
 import { AppState } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
-import type { Card, Score } from '../../../backend/models';
+import type { Card, Score, WordKey } from '../../../backend/models';
 import { errorMessage } from '../../shared/errors';
 
 @Injectable({ providedIn: 'root' })
@@ -12,6 +13,8 @@ export class StudySession {
   private readonly destroy = inject(DestroyRef);
   private readonly app = inject(AppState);
   readonly reviews = inject(ReviewQueue);
+  private readonly moved = new Subject<{ previousId: string; card: Card }>();
+  readonly wordMoves = this.moved.asObservable();
   readonly deck = signal<Card[]>([]);
   readonly index = signal(0);
   readonly started = signal(false);
@@ -83,9 +86,11 @@ export class StudySession {
     if (!this.started() || !this.deck().length) this.refreshQueue();
   }
 
-  wordEdited(updated: Card): void {
-    this.deck.update(cards => cards.map(card => card.sheet === updated.sheet && card.row === updated.row
-      ? { ...card, english: updated.english, norsk: updated.norsk, details: updated.details } : card));
+  wordEdited(original: WordKey, updated: Card): void {
+    const previousId = wordId(original);
+    this.deck.update(cards => cards.map(card => wordId(card) === previousId
+      ? { ...card, sheet: updated.sheet, row: updated.row, english: updated.english, norsk: updated.norsk, details: updated.details } : card));
+    if (previousId !== wordId(updated)) this.moved.next({ previousId, card: updated });
     this.vocabularyChanged();
   }
 
@@ -129,7 +134,7 @@ export class StudySession {
   rate(score: Score): void {
     const card = this.card();
     if (!card || !this.revealed() || this.exit()) return;
-    this.reviews.add(card, score, 'study');
+    if (!this.reviews.add(card, score, 'study')) return;
     this.exit.set(score);
     this.revealed.set(false);
     this.exitTimer = timer(Math.round(150 * this.app.scale())).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {

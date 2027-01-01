@@ -3,34 +3,7 @@
   margin-inline: auto;
   gap: 24px;
 }
-.choice-link {
-  position: relative;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 16px 8px 14px;
-  border: 0;
-  text-align: start;
-  cursor: pointer;
-  touch-action: manipulation;
-}
 .choice-link .setting-title { margin-inline-end: auto; }
-.choice-value {
-  flex: none;
-  color: var(--secondary);
-  font-size: 15px;
-  line-height: 1.25;
-}
-.choice-link::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  flex: none;
-  color: var(--secondary);
-  opacity: .7;
-  border: solid currentColor;
-  border-width: 0 1.7px 1.7px 0;
-  transform: rotate(45deg);
-}
 .setting-item + :is(.choice-link, .setting-item-switch) { border-top: 0; }
 .setting-item + :is(.choice-link, .setting-item-switch)::before {
   content: '';
@@ -38,78 +11,12 @@
   inset: 0 0 auto 56px;
   border-top: 1px solid var(--separator);
 }
-.choice-link:focus-visible { outline-offset: -3px; }
-@media (hover: hover) and (pointer: fine) {
-  .choice-link:hover { background: var(--page); }
-}
-.choice-link:active { background: var(--fill); }
 .choice-link .setting-icon,
 .setting-item-switch .setting-icon { width: 30px; height: 30px; border-radius: 8px; }
 .setting-item-switch {
   position: relative;
   min-height: 52px;
   padding-block: 6px;
-}
-.choice-link[aria-expanded='true'] { background: var(--fill); }
-.choice-link[aria-expanded='true']::after { transform: translateY(2px) rotate(225deg); }
-.choice-menu {
-  position: fixed;
-  inset: auto;
-  width: 248px;
-  margin: 0;
-  padding: 4px 0 0;
-  overflow: hidden;
-  border: 1px solid var(--separator);
-  border-radius: 15px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 8px 32px #0003, 0 1px 5px #0002;
-  transform-origin: top right;
-}
-.choice-menu.opens-above { transform-origin: bottom right; }
-.choice-menu:not(:popover-open) { display: none; }
-.choice-menu-body {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.choice-menu[inert] { pointer-events: none; }
-.choice-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 16px;
-  text-align: start;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.choice-option + .choice-option { border-top: 1px solid var(--separator); }
-.choice-option:focus-visible, .choice-option:active {
-  background: var(--blue-fill);
-  outline-offset: -2px;
-}
-.choice-option svg { flex: none; color: var(--blue); }
-@media (hover: hover) and (pointer: fine) {
-  .choice-option:hover { background: var(--fill); }
-}
-.choice-description {
-  padding: 9px 14px 11px;
-  border-top: 1px solid var(--separator);
-  color: var(--secondary);
-  font-size: 12px;
-  line-height: 1.35;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .choice-link::after { transition: transform calc(100ms * var(--anim-scale)) cubic-bezier(.2,.8,.3,1); }
-  .choice-option { transition: background-color calc(85ms * var(--anim-scale)) ease-out; }
 }
 .setting-switch {
   position: relative;
