@@ -33,10 +33,8 @@ export class Flashcard {
   readonly revealed = input(false);
   readonly exit = input<Score | null>(null);
   readonly remaining = input(0);
-  readonly holdMs = input(0);
   readonly reveal = output<void>();
   readonly rating = output<Score>();
-  readonly held = output<void>();
   readonly speedChange = output<number | null>();
   private readonly injector = inject(Injector);
   readonly app = inject(AppState);

@@ -167,6 +167,9 @@ test('studies with swipes, rates a reading card by touch, and extends a held sel
   const matchedWord = page.locator('.read-word.is-phrase-start', { hasText: /^I$/ });
   const readingCard = page.locator('#read-study-card');
   await matchedWord.tap();
+  await page.getByRole('button', { name: 'Close reading card' }).tap();
+  await expect(readingCard).toBeHidden();
+  await matchedWord.tap();
   await readingCard.tap();
   await readingCard.getByRole('button', { name: 'Good (3)' }).tap();
   await expect(readingCard).toBeHidden();

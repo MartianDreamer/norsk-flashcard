@@ -1,4 +1,4 @@
-:host, .views-host {
+:host, .views-host, .route-content {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6,15 +6,17 @@
   min-width: 0;
   min-height: 0;
 }
+.views-host { isolation: isolate; }
 .app-brand { display: none; }
 app-add-word { position: absolute; inset: 0; z-index: 30; }
 .bottom-dock {
+  position: relative;
+  z-index: 1;
   flex: none;
   width: min(100%, 520px);
   align-self: center;
   padding-top: 8px;
 }
-:host(.sheet-open) .bottom-dock { display: none; }
 .bottom-nav {
   position: relative;
   display: grid;
@@ -126,5 +128,4 @@ app-add-word { position: absolute; inset: 0; z-index: 30; }
   .bottom-nav { border-radius: 28px; }
   .nav-tab { min-height: 38px; flex-direction: row; gap: 7px; font-size: 13px; }
   .nav-tab-icon { width: 18px; height: 18px; }
-  :host(.sheet-open) .bottom-dock { display: block; visibility: hidden; }
 }

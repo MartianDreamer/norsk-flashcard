@@ -1,4 +1,5 @@
 import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
+import { ScrollHint } from '../../../shared/scroll-hint/scroll-hint.component';
 import type { PassageSelection } from '../passage-text/passage-text.component';
 
 export type WordAction = 'add' | 'edit' | 'link' | 'rechoose' | 'context' | 'delete' | 'speak-selection' | 'speak' | 'translate';
@@ -9,6 +10,7 @@ export type WordAction = 'add' | 'edit' | 'link' | 'rechoose' | 'context' | 'del
     './word-actions.component.css'
   ],
   selector: 'dialog[appWordActions]',
+  imports: [ScrollHint],
   templateUrl: './word-actions.component.html',
   host: {
     id: 'read-word-menu',
@@ -33,7 +35,7 @@ export class WordActions {
   protected readonly closing = signal(false);
   protected readonly position = signal({ x: 8, y: 8, width: 300, height: 500 });
   protected pressed = false;
-  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly panel = viewChild.required<ScrollHint, ElementRef<HTMLElement>>('panel', { read: ElementRef });
   private readonly dialog = inject<ElementRef<HTMLDialogElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private dismissal?: { action?: WordAction; pointer: boolean };

@@ -7,7 +7,7 @@
   to { opacity: 1; }
 }
 .editor-backdrop {
-  position: fixed;
+  position: absolute;
   z-index: 19;
   inset: 0;
   background: #10162b45;
@@ -17,7 +17,7 @@
   --editor-gutter: 16px;
   --editor-inset-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --editor-inset-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
-  position: fixed;
+  position: absolute;
   z-index: 20;
   inset: 0;
   width: min(calc(100% - 2 * var(--editor-inset-x)), 690px);

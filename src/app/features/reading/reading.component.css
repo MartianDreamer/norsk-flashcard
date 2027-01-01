@@ -252,6 +252,12 @@
   border: 1px solid #fecdd3;
 }
 .read-delete-error { color: #b91c1c; text-align: center; }
+.read-review-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
 .read-study-context {
   font-size: 11px;
   font-weight: 700;
@@ -260,6 +266,8 @@
   padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .read-study-switcher {
   display: inline-flex;
@@ -494,6 +502,7 @@
   white-space: nowrap;
 }
 .read-match-picker-list {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -788,7 +797,6 @@
   }
   .read-paragraph-scroll { padding: 28px 32px 36px; }
   .read-paragraph-scroll.is-paginated { padding-bottom: 28px; }
-  .read-review-actions { display: flex; align-items: center; gap: 8px; }
 }
 @media (min-width: 1280px) {
   .read-saved-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }

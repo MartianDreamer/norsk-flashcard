@@ -24,15 +24,19 @@
 .read-word-actions {
   position: absolute;
   width: max-content;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 5px;
-  display: grid;
+  overflow: hidden;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
   background: var(--scroll-fade-card);
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
   animation: readWordMenuIn calc(120ms * var(--anim-scale)) ease-out both;
+}
+.read-word-actions-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  display: grid;
 }
 :host(.is-closing) .read-word-actions {
   animation: readWordMenuOut calc(90ms * var(--anim-scale)) ease-in both;
@@ -55,7 +59,7 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-.read-word-actions svg {
+.read-word-actions-body svg {
   width: 17px;
   height: 17px;
   flex-shrink: 0;

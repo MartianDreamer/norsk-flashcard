@@ -1,4 +1,6 @@
-<div class="editor-backdrop" aria-hidden="true"></div>
+@if (!item()) {
+  <div class="editor-backdrop" aria-hidden="true"></div>
+}
 <form #editor id="read-editor" class="add-sheet" [formGroup]="form" (ngSubmit)="save()"
       [style.transform]="drag.transform()" [style.transition]="drag.transition()"
       [attr.aria-label]="item() ? 'Edit text' : 'Add text'" tabindex="-1">
@@ -7,17 +9,21 @@
     <span id="read-editor-heading">{{ item() ? 'Edit Text' : 'Add Text' }}</span>
   </header>
 
-  <div id="read-editor-body" class="add-sheet-body">
-    <div class="editor-group text-composer">
-      <div class="composer-field composer-title">
-        <label class="editor-label" for="read-editor-title">Title <span class="editor-optional">(optional)</span></label>
-        <input id="read-editor-title" class="editor-input" formControlName="title" [readOnly]="saving()"
-               type="text" placeholder="Give your text a name" autocomplete="off">
-      </div>
-      <div class="composer-field composer-content">
-        <label class="editor-label" for="read-editor-text">{{ markdown() ? 'Markdown' : 'Text' }}</label>
-        <textarea id="read-editor-text" class="editor-input" [class.is-markdown]="markdown()" formControlName="text"
-                  [readOnly]="saving()" (paste)="pasteText($event)" placeholder="Write or paste your text here…" required></textarea>
+  <div [appScroll]="editorBody">
+    <div #editorBody id="read-editor-body" class="add-sheet-body">
+      <div class="editor-group text-composer">
+        <div class="composer-field composer-title">
+          <label class="editor-label" for="read-editor-title">Title <span class="editor-optional">(optional)</span></label>
+          <input id="read-editor-title" class="editor-input" formControlName="title" [readOnly]="saving()"
+                 type="text" placeholder="Give your text a name" autocomplete="off">
+        </div>
+        <div class="composer-field composer-content">
+          <label class="editor-label" for="read-editor-text">{{ markdown() ? 'Markdown' : 'Text' }}</label>
+          <div [appScroll]="textInput" class="composer-text-scroll scroll-rounded">
+            <textarea #textInput id="read-editor-text" class="editor-input" [class.is-markdown]="markdown()" formControlName="text"
+                      [readOnly]="saving()" (paste)="pasteText($event)" placeholder="Write or paste your text here…" required></textarea>
+          </div>
+        </div>
       </div>
     </div>
   </div>

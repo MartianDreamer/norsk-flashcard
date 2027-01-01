@@ -1,7 +1,6 @@
 @if (word(); as item) {
   <app-add-word [editWord]="item" (edited)="saved.emit($event)" (canceled)="canceled.emit()" />
 } @else {
-  <div class="editor-backdrop" aria-hidden="true"></div>
   <div class="add-sheet" role="dialog" aria-label="Edit word" (document:keydown.escape)="canceled.emit()">
     <header appEditorSheetHeader closeLabel="Close word editor" (dismissed)="canceled.emit()">Edit Word</header>
     <div class="add-sheet-body">

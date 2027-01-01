@@ -1,6 +1,6 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fromEvent, timer, type Subscription } from 'rxjs';
+import { fromEvent } from 'rxjs';
 import type { Score } from '../../backend/models';
 import { AudioPlayer } from './audio.service';
 
@@ -33,11 +33,9 @@ export class CardSwipe {
   readonly scrollTarget = input.required<HTMLElement>();
   readonly unfolded = input.required<boolean>();
   readonly canRate = input(true);
-  readonly holdMs = input(0);
   readonly disabled = input(false);
   readonly unfold = output<void>();
   readonly swipeRating = output<Score>();
-  readonly held = output<void>();
   readonly drag = signal<Drag | null>(null);
   readonly scrollable = signal(false);
   readonly tint = computed(() => {
@@ -55,7 +53,6 @@ export class CardSwipe {
   private readonly destroy = inject(DestroyRef);
   private readonly audio = inject(AudioPlayer);
   private pointer?: { id: number; x: number; y: number; started: number; unfolded: boolean };
-  private hold?: Subscription;
   private blockClickUntil = 0;
   private haptic = false;
 
@@ -84,16 +81,8 @@ export class CardSwipe {
   start(event: PointerEvent): void {
     if (this.disabled() || !event.isPrimary || event.button !== 0 ||
         (event.target instanceof Element && event.target.closest('input, button, select, textarea, a'))) return;
-    this.hold?.unsubscribe();
     this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, started: performance.now(), unfolded: this.unfolded() };
     this.haptic = false;
-    const delay = this.holdMs();
-    if (delay) this.hold = timer(delay).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
-      this.pointer = undefined;
-      this.blockClickUntil = performance.now() + 260;
-      navigator.vibrate?.(16);
-      this.held.emit();
-    });
   }
 
   move(event: PointerEvent): void {
@@ -102,7 +91,6 @@ export class CardSwipe {
     const x = event.clientX - pointer.x;
     const y = event.clientY - pointer.y;
     const distance = Math.hypot(x, y);
-    if (distance > 10) this.hold?.unsubscribe();
     if (!this.appCardSwipe() || (pointer.unfolded && !this.canRate())) return;
     if (!this.drag()) {
       if (Math.max(Math.abs(x), Math.abs(y)) < 10) return;
@@ -129,7 +117,6 @@ export class CardSwipe {
   finish(event: PointerEvent, canceled = false): void {
     const pointer = this.pointer;
     if (!pointer || event.pointerId !== pointer.id) return;
-    this.hold?.unsubscribe();
     this.pointer = undefined;
     if (this.element.hasPointerCapture(event.pointerId)) this.element.releasePointerCapture(event.pointerId);
     const drag = this.drag();

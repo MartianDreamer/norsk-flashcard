@@ -12,6 +12,7 @@ import { errorMessage } from '../../shared/errors';
 import { RatingLabelPipe } from '../../shared/rating-label.pipe';
 import { StatusMessages, type StatusMessage } from '../../shared/status-message.service';
 import { CloseButton } from '../../shared/close-button/close-button.component';
+import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { AddButton } from '../../shared/add-button/add-button.component';
 import { Flashcard } from '../../shared/flashcard/flashcard.component';
 import { emptyLookup, findOccurrences, type Occurrence, ratings, sentenceAt, spansSentences } from '../../../backend/passage';
@@ -37,7 +38,7 @@ import { StudySession } from '../study/study-session.service';
   ],
   selector: 'app-reading',
   providers: [StatusMessages],
-  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview],
+  imports: [AddButton, CloseButton, Flashcard, PassageText, ReadingPages, ScrollHint, TextEditor, WordActions, WordEditor, RatingLabelPipe, AiReview],
   templateUrl: './reading.component.html',
   host: { id: 'view-read', class: 'app-view', '(document:keydown)': 'shortcut($event)',
     '(document:click)': 'dismissFormatChoices($event)', '(window:resize)': 'pageChanged()' }

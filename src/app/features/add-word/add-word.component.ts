@@ -4,12 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, finalize, of, switchMap, timer, type ObservedValueOf, type Subscription } from 'rxjs';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { categories, fields as categoryFields, isCategory } from '../../../backend/config.ts';
+import type { GeneratedWord } from '../../../backend/gemini.ts';
 import { bokmalImperatives, imperativeColumn } from '../../../backend/imperative.ts';
 import { AppState } from '../../data/app-state.service';
 import type { Card, Category, Word } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
 import { EditorSheetHeader } from '../../shared/editor-sheet-header/editor-sheet-header.component';
+import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { Speaker } from '../../shared/speaker/speaker.component';
 import { StudySession } from '../study/study-session.service';
 import { AddWordSheet } from './add-word-sheet.service';
@@ -25,7 +27,7 @@ const control = () => new FormControl('', { nonNullable: true });
     './add-word.component.css'
   ],
   selector: 'app-add-word',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, EditorSheetHeader, Speaker],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, EditorSheetHeader, ScrollHint, Speaker],
   templateUrl: './add-word.component.html',
   host: { '(document:keydown.escape)': 'close()' }
 })
@@ -88,6 +90,7 @@ export class AddWord implements OnInit {
     const word = this.editWord();
     if (word) {
       this.category.set(word.sheet);
+      this.query.setValue(word.values[1] ?? '');
       const labels = word.labels ?? categoryFields[word.sheet];
       const standard = word.values.length <= categoryFields[word.sheet].length && labels.length <= categoryFields[word.sheet].length &&
         labels.every((label, i) => !label || label.trim().toLowerCase() === categoryFields[word.sheet][i]?.toLowerCase());
@@ -170,23 +173,14 @@ export class AddWord implements OnInit {
       finalize(() => this.filling.set(false))
     ).subscribe({
       next: word => {
-        if (this.editWord() && word.category !== this.category()) {
+        const original = this.editWord();
+        if (original && word.category !== original.sheet) {
           this.success.set(false);
           this.feedback.set('The suggested category differs from this word’s category.');
           return;
         }
-        this.category.set(word.category);
-        this.resetFields();
-        const config = this.layout();
-        for (const [index, value] of word.fields.entries()) {
-          if (index === config.exampleIndex) {
-            const [norsk, ...english] = value.split(/\r?\n/);
-            this.exampleNo.setValue(norsk);
-            this.exampleEn.setValue(english.join(' '));
-          } else this.fields[index]?.setValue(value);
-        }
-        this.imperative.setValue(word.imperative ?? '');
-        this.updateImperative(1);
+        if (original && this.legacy()) this.fillLegacyFields(original, word);
+        else this.fillStandardFields(word);
         this.autofilled.set(true);
         this.filledTimer?.unsubscribe();
         this.filledTimer = timer(900).pipe(takeUntilDestroyed(this.destroy)).subscribe(() => this.autofilled.set(false));
@@ -198,6 +192,35 @@ export class AddWord implements OnInit {
         this.feedback.set(errorMessage(error, 'Could not fill the word.'));
       }
     });
+  }
+
+  private fillStandardFields(word: GeneratedWord): void {
+    this.category.set(word.category);
+    this.resetFields();
+    const config = this.layout();
+    for (const [index, value] of word.fields.entries()) {
+      if (index === config.exampleIndex) {
+        const [norsk, ...english] = value.split(/\r?\n/);
+        this.exampleNo.setValue(norsk);
+        this.exampleEn.setValue(english.join(' '));
+      } else this.fields[index]?.setValue(value);
+    }
+    this.imperative.setValue(word.imperative ?? '');
+    this.updateImperative(1);
+  }
+
+  private fillLegacyFields(original: Word, word: GeneratedWord): void {
+    const labels = categoryFields[word.category].map(label => label.toLowerCase());
+    const imperativeIndex = imperativeColumn(original);
+    this.legacyFields.controls.forEach((field, index) => {
+      const label = this.legacyLabels()[index].trim().toLowerCase();
+      const sourceIndex = index < 2 ? index : labels.indexOf(label);
+      const value = index === imperativeIndex
+        ? word.imperative || bokmalImperatives(word.fields[1]).join(' / ')
+        : word.fields[sourceIndex];
+      if (value?.trim()) field.setValue(value);
+    });
+    if (this.legacyImperative() && word.imperative?.trim()) this.imperative.setValue(word.imperative);
   }
 
   save(force = false): void {

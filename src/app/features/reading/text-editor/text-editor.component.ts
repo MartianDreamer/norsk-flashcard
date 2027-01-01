@@ -5,6 +5,7 @@ import { AppState } from '../../../data/app-state.service';
 import type { SavedText } from '../../../../backend/models';
 import { errorMessage } from '../../../shared/errors';
 import { EditorSheetHeader } from '../../../shared/editor-sheet-header/editor-sheet-header.component';
+import { ScrollHint } from '../../../shared/scroll-hint/scroll-hint.component';
 import { emptyLookup, findOccurrences } from '../../../../backend/passage';
 import { ReadingContent, usesMarkdown } from '../reading-content.service';
 
@@ -15,7 +16,7 @@ import { ReadingContent, usesMarkdown } from '../reading-content.service';
     './text-editor.component.css'
   ],
   selector: 'app-text-editor',
-  imports: [ReactiveFormsModule, EditorSheetHeader],
+  imports: [ReactiveFormsModule, EditorSheetHeader, ScrollHint],
   templateUrl: './text-editor.component.html'
 })
 export class TextEditor implements OnInit {

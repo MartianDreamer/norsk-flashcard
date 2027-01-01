@@ -9,7 +9,7 @@
 <div #face [id]="id()" class="card" [class]="className()" [class.is-revealed]="revealed() || !!exit()"
      [class.swipe-ready]="revealed() && app.settings().swipeEnabled && mode() !== 'word'"
      [appCardSwipe]="app.settings().swipeEnabled" [scrollTarget]="content" [unfolded]="revealed()" [canRate]="mode() !== 'word'"
-     [disabled]="exit() !== null" [holdMs]="holdMs()" (held)="held.emit()"
+     [disabled]="exit() !== null"
      (unfold)="revealCard()" (swipeRating)="rating.emit($event)" (click)="revealCard()"
      [appCountdown]="countdown()" [counting]="!revealed() && !exit()" #timer="countdown" (elapsed)="revealCard()">
   <div [appScroll]="content" class="scroll-rounded">
@@ -32,7 +32,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>
           </svg>
-          <span>{{ mode() === 'read' ? 'Tap or swipe down · Hold to close' : 'Tap card to reveal' }}</span>
+          <span>{{ mode() === 'read' && app.settings().swipeEnabled ? 'Tap or swipe down to reveal' : 'Tap card to reveal' }}</span>
         </div>
       }
       <div [id]="answerBoxId()" class="answer-section" [class.hidden]="!revealed() && !exit()">

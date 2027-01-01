@@ -6,13 +6,14 @@ import type { Category } from '../../../../backend/models';
 import { AppState } from '../../../data/app-state.service';
 import { errorMessage } from '../../../shared/errors';
 import { CloseButton } from '../../../shared/close-button/close-button.component';
+import { ScrollHint } from '../../../shared/scroll-hint/scroll-hint.component';
 
 type SimilarWord = { norsk: string; english: string; reason: string };
 interface Suggestion extends GeneratedWord { id: number; selected: boolean; checking: boolean; checkFailed: boolean; expanded: boolean; matches: SimilarWord[] }
 
 @Component({
   selector: 'app-ai-review',
-  imports: [CloseButton],
+  imports: [CloseButton, ScrollHint],
   templateUrl: './ai-review.component.html',
   styleUrls: ['../../../../app/shared/primary-button.css', './ai-review.component.css']
 })

@@ -51,10 +51,30 @@ test.describe('responsive workspace', () => {
       await expect(page.locator('#words-page-info')).toHaveText('2 / 2');
       await page.locator('.word-row-card').first().click();
       await fitsViewport(page, page.locator('#word-detail-card'));
-      if (width >= 768) await page.getByRole('button', { name: 'Close word details' }).click();
-      else await page.keyboard.press('Escape');
+      await fitsViewport(page, navigation);
+      await page.getByRole('tab', { name: 'Study', exact: true }).click();
+      await expect(studyCard).toBeVisible();
       await expect(page.locator('#word-detail-sheet')).toBeHidden();
+      await page.getByRole('tab', { name: 'Words', exact: true }).click();
       await page.getByRole('button', { name: 'Add new word' }).click();
+      await fitsViewport(page, navigation);
+      const editorBody = page.locator('#add-sheet-body');
+      await expect(editorBody).toHaveCSS('scrollbar-width', 'none');
+      if (height === 390) {
+        const editor = page.getByRole('form', { name: 'Add word' });
+        const up = editor.getByRole('button', { name: 'Scroll up' });
+        const down = editor.getByRole('button', { name: 'Scroll down' });
+        await expect(up).toBeHidden();
+        await down.click();
+        await expect(up).toBeVisible();
+        await up.click();
+        await expect(up).toBeHidden();
+        await editorBody.hover();
+        await page.mouse.wheel(0, 160);
+        await expect(up).toBeVisible();
+        await editorBody.evaluate(element => element.scrollTop = element.scrollHeight);
+        await expect(down).toBeHidden();
+      }
       await fitsViewport(page, page.getByRole('button', { name: 'Save Word' }));
       await page.locator('#f-0').fill('Sample with spaces');
       await expect(page.locator('#f-0')).toHaveValue('Sample with spaces');
@@ -68,13 +88,13 @@ test.describe('responsive workspace', () => {
       await fitsViewport(page, page.locator('#read-paragraph-scroll'));
       await fitsViewport(page, navigation);
       await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
-      await expect(page.locator('#read-study-sheet')).toBeVisible();
-      if (width >= 768) {
-        await fitsViewport(page, page.getByRole('button', { name: 'Close reading card' }));
-        await page.getByRole('button', { name: 'Close reading card' }).click();
-        await expect(page.locator('#read-study-sheet')).toBeHidden();
-        await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
-      }
+      const readingSheet = page.locator('#read-study-sheet');
+      await expect(readingSheet).toHaveCSS('background-color', await page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor));
+      const closeReadingCard = page.getByRole('button', { name: 'Close reading card' });
+      await fitsViewport(page, closeReadingCard);
+      await closeReadingCard.click();
+      await expect(readingSheet).toBeHidden();
+      await page.locator('.read-word.is-phrase-start', { hasText: /^I$/ }).click();
       const readingCard = page.locator('#read-study-card');
       const readingRatings = readingCard.locator('#read-rating-buttons');
       await expect(readingRatings).toBeHidden();
@@ -92,6 +112,7 @@ test.describe('responsive workspace', () => {
       await expect(page.locator('#read-study-sheet')).toBeHidden();
       await page.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Add new text' }).click();
+      await fitsViewport(page, navigation);
       await fitsViewport(page, page.getByRole('button', { name: 'Save', exact: true }));
       await page.getByRole('button', { name: 'Close text editor' }).click();
 
@@ -159,6 +180,9 @@ test.describe('responsive workspace', () => {
       await fitsViewport(page, page.getByRole('button', { name: 'Save Word' }));
       await page.getByRole('button', { name: 'Save Word' }).tap();
       await expect(page.locator('#add-toast')).toHaveText('Added "window → et vindu" to noun!');
+      await page.getByRole('tab', { name: 'Study', exact: true }).tap();
+      await expect(page.locator('#add-word-sheet')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Start study session' })).toBeVisible();
     });
   });
 });

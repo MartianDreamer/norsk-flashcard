@@ -151,27 +151,3 @@ body:has(> app-root[data-theme="dark"]) {
     transition: none !important;
   }
 }
-
-@media (hover: hover) and (pointer: fine) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-  *::-webkit-scrollbar {
-    display: block;
-    width: 8px;
-    height: 8px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-  }
-  app-root[data-theme="dark"] * {
-    scrollbar-color: #475569 transparent;
-  }
-  app-root[data-theme="dark"] *::-webkit-scrollbar-thumb {
-    background-color: #475569;
-  }
-}

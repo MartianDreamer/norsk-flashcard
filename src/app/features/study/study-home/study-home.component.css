@@ -1,5 +1,11 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.study-home-content {
+  flex: 1;
   min-height: 0;
   overflow: auto;
   padding: 2px 1px 16px;

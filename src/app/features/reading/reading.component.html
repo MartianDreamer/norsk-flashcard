@@ -11,42 +11,45 @@
               (click)="edit()" aria-label="Add new text" title="Add text"
             ></button>
           </header>
-          <div id="read-saved-list" class="read-saved-list">
-            @for (item of items(); track item.id) {
-              <article class="read-saved-card" [class.is-updated]="item.id === changedId()">
-                <div class="read-saved-card-header">
-                  <button type="button" class="read-saved-open" [attr.data-id]="item.id" [attr.aria-label]="'Read ' + title(item)" (click)="open(item, $event)">{{ title(item) }}</button>
-                  <div class="read-saved-actions">
-                    <button type="button" class="card-action read-saved-ai" title="Find words with AI" [attr.aria-label]="'Find words with AI in ' + title(item)" (click)="openAiReview(item, $event)">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 15v4m-2-2h4M5 3v3M3.5 4.5h3"></path></svg>
-                    </button>
-                    <button type="button" class="card-action" title="Edit saved text" [attr.aria-label]="'Edit ' + title(item)" (click)="edit(item)">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
-                    </button>
-                    <button type="button" class="card-action read-saved-del-btn" title="Delete saved text" [attr.aria-label]="'Delete ' + title(item)" (click)="remove(item)">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path></svg>
-                    </button>
+          <div [appScroll]="savedList">
+            <div #savedList id="read-saved-list" class="read-saved-list">
+              @for (item of items(); track item.id) {
+                <article class="read-saved-card" [class.is-updated]="item.id === changedId()">
+                  <div class="read-saved-card-header">
+                    <button type="button" class="read-saved-open" [attr.data-id]="item.id" [attr.aria-label]="'Read ' + title(item)" (click)="open(item, $event)">{{ title(item) }}</button>
+                    <div class="read-saved-actions">
+                      <button type="button" class="card-action read-saved-ai" title="Find words with AI" [attr.aria-label]="'Find words with AI in ' + title(item)" (click)="openAiReview(item, $event)">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 15v4m-2-2h4M5 3v3M3.5 4.5h3"></path></svg>
+                      </button>
+                      <button type="button" class="card-action" title="Edit saved text" [attr.aria-label]="'Edit ' + title(item)" (click)="edit(item)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"></path></svg>
+                      </button>
+                      <button type="button" class="card-action read-saved-del-btn" title="Delete saved text" [attr.aria-label]="'Delete ' + title(item)" (click)="remove(item)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"></path></svg>
+                      </button>
+                    </div>
                   </div>
+                  @let percent = coverage(item);
+                  <div class="read-saved-progress">
+                    <div class="read-saved-progress-row"><span>{{ item.matchedWords }} of {{ item.uniqueWords }} unique words matched</span><span class="read-saved-progress-pct">{{ percent }}%</span></div>
+                    <div class="read-saved-progress-track" aria-hidden="true"><div class="read-saved-progress-fill" [style.width.%]="percent"></div></div>
+                  </div>
+                  <div class="read-saved-meta"><span>Visited {{ relative(item.lastVisitedAtMs) }}</span><span>Created {{ formatDate(item.createdAtMs) }}</span></div>
+                </article>
+              } @empty {
+                <div class="read-saved-empty">
+                  @if (loading()) { Loading saved texts… }
+                  @else if (loaded()) { No texts yet.<span>Tap Add to save something to read.</span> }
+                  @else { Texts couldn’t be loaded. }
                 </div>
-                @let percent = coverage(item);
-                <div class="read-saved-progress">
-                  <div class="read-saved-progress-row"><span>{{ item.matchedWords }} of {{ item.uniqueWords }} unique words matched</span><span class="read-saved-progress-pct">{{ percent }}%</span></div>
-                  <div class="read-saved-progress-track" aria-hidden="true"><div class="read-saved-progress-fill" [style.width.%]="percent"></div></div>
-                </div>
-                <div class="read-saved-meta"><span>Visited {{ relative(item.lastVisitedAtMs) }}</span><span>Created {{ formatDate(item.createdAtMs) }}</span></div>
-              </article>
-            } @empty {
-              <div class="read-saved-empty">
-                @if (loading()) { Loading saved texts… }
-                @else if (loaded()) { No texts yet.<span>Tap Add to save something to read.</span> }
-                @else { Texts couldn’t be loaded. }
-              </div>
-            }
+              }
+            </div>
           </div>
         </section>
 
         @if (active(); as item) {
-        <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)" [inert]="!!reviewCard() && !closing()" tabindex="-1" #readerPanel>
+        <section id="read-reader-panel" class="read-pane is-visible" [attr.aria-label]="title(item)"
+                 [inert]="!!editingWord() || (!!reviewCard() && !closing())" tabindex="-1" #readerPanel>
           <header class="read-toolbar">
             <span id="read-stats-pill" class="read-stats-pill" [class.is-loading]="lookingUp()">
               <span class="read-stats-dot" aria-hidden="true"></span>
@@ -68,8 +71,8 @@
               <button appCloseButton id="read-close-btn" (click)="closeReader(); $event.stopPropagation()" aria-label="Close"></button>
             </div>
           </header>
-          <div class="read-surface">
-          <div id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
+          <div [appScroll]="readingScroll" [scrollHints]="!paginated()" class="read-surface scroll-rounded">
+          <div #readingScroll id="read-paragraph-scroll" class="read-paragraph-scroll" tabindex="0" aria-label="Reading text"
                [class.is-paginated]="paginated()" [appReadingPages]="paginated()" [markdown]="markdownView()"
                [initialPosition]="(markdownView() ? item.markdownReadingPosition : item.readingPosition) ?? 0"
                [viewport]="pageViewport" [paragraph]="pageParagraph.element" [anchors]="pageParagraph.anchors()"
@@ -117,14 +120,16 @@
         <div class="read-match-picker-modal" role="dialog" aria-modal="true" aria-labelledby="read-delete-title">
           <div class="read-match-picker-dialog">
             <div class="read-save-dialog-head"><div id="read-delete-title" class="read-save-dialog-title">Choose a word to delete</div></div>
-            <div class="read-match-picker-list">
-              @for (card of deleteCandidates(); track card.sheet + ':' + card.row) {
-                <button type="button" class="read-match-picker-item" [disabled]="deletingWord()" (click)="deleteWord(card)">
-                  <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
-                  <div class="read-match-picker-primary">{{ card.norsk }}</div>
-                  <div class="read-match-picker-secondary">{{ card.english }}</div>
-                </button>
-              }
+            <div [appScroll]="deleteList" class="scroll-rounded scroll-compact">
+              <div #deleteList class="read-match-picker-list">
+                @for (card of deleteCandidates(); track card.sheet + ':' + card.row) {
+                  <button type="button" class="read-match-picker-item" [disabled]="deletingWord()" (click)="deleteWord(card)">
+                    <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+                    <div class="read-match-picker-primary">{{ card.norsk }}</div>
+                    <div class="read-match-picker-secondary">{{ card.english }}</div>
+                  </button>
+                }
+              </div>
             </div>
             @if (deleteWordError(); as message) { <p class="read-delete-error" role="alert">{{ message }}</p> }
             <div class="read-save-actions"><button type="button" class="btn-read-modal btn-read-modal-cancel" [disabled]="deletingWord()" (click)="deleteCandidates.set([])">Cancel</button></div>
@@ -146,20 +151,22 @@
               <svg class="read-link-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
               <input class="read-link-search" type="search" aria-label="Search existing words" placeholder="Search words..." autocomplete="off" autocorrect="off" spellcheck="false" [value]="linkQuery()" (input)="linkQuery.set($any($event.target).value)">
             </div>
-            <div class="read-match-picker-list">
-              @for (card of filteredLinkCards(); track card.sheet + ':' + card.row) {
-                <button type="button" class="read-match-picker-item" (click)="linkCard(card)">
-                  <div class="read-match-picker-item-top">
-                    <div class="read-match-picker-badges"><span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>@if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }</div>
-                    @if (card.lastScore | ratingLabel; as label) { <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span> }
-                  </div>
-                  <div class="read-match-picker-primary">{{ norwegian() ? card.norsk : card.english }}</div>
-                  <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
-                  @if (example(card); as example) {
-                    <div class="read-match-picker-example"><div class="read-match-picker-example-no">{{ example.norsk }}</div><div class="read-match-picker-example-en">{{ example.english }}</div></div>
-                  }
-                </button>
-              } @empty { <p class="read-link-empty">No words found. Try a different search.</p> }
+            <div [appScroll]="linkList" class="scroll-rounded scroll-compact">
+              <div #linkList class="read-match-picker-list">
+                @for (card of filteredLinkCards(); track card.sheet + ':' + card.row) {
+                  <button type="button" class="read-match-picker-item" (click)="linkCard(card)">
+                    <div class="read-match-picker-item-top">
+                      <div class="read-match-picker-badges"><span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>@if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }</div>
+                      @if (card.lastScore | ratingLabel; as label) { <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span> }
+                    </div>
+                    <div class="read-match-picker-primary">{{ norwegian() ? card.norsk : card.english }}</div>
+                    <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
+                    @if (example(card); as example) {
+                      <div class="read-match-picker-example"><div class="read-match-picker-example-no">{{ example.norsk }}</div><div class="read-match-picker-example-en">{{ example.english }}</div></div>
+                    }
+                  </button>
+                } @empty { <p class="read-link-empty">No words found. Try a different search.</p> }
+              </div>
             </div>
             <div class="read-save-actions">
               @if (linkKey()) {
@@ -176,28 +183,30 @@
              (click)="$event.target === translationBox && closeTranslation()">
           <div class="read-match-picker-dialog">
             <div id="read-translation-title" class="read-save-dialog-title">Translation</div>
-            <div class="read-translation-body">
-              <div class="read-translation-label">Selected text</div>
-              <p class="read-translation-text">{{ translation.source }}</p>
-              <div class="read-translation-label">{{ translation.target }}</div>
-              @if (translation.loading) {
-                <p class="read-translation-message" role="status">Translating…</p>
-              } @else if (translation.error) {
-                <p class="read-translation-message" role="alert">{{ translation.error }}</p>
-                <button type="button" class="read-translation-link" (click)="openGoogleTranslation(translation.url)">Open in Google Translate</button>
-              } @else {
-                <p class="read-translation-text read-translation-result" role="status">{{ translation.result }}</p>
-              }
-              @if (translation.aiLoading || translation.aiResult || translation.aiError) {
-                <div class="read-translation-label">Gemini</div>
-                @if (translation.aiLoading) {
-                  <p class="read-translation-message" role="status">Asking AI…</p>
-                } @else if (translation.aiError) {
-                  <p class="read-translation-message" role="alert">{{ translation.aiError }}</p>
+            <div [appScroll]="translationBody" class="scroll-rounded scroll-compact">
+              <div #translationBody class="read-translation-body">
+                <div class="read-translation-label">Selected text</div>
+                <p class="read-translation-text">{{ translation.source }}</p>
+                <div class="read-translation-label">{{ translation.target }}</div>
+                @if (translation.loading) {
+                  <p class="read-translation-message" role="status">Translating…</p>
+                } @else if (translation.error) {
+                  <p class="read-translation-message" role="alert">{{ translation.error }}</p>
+                  <button type="button" class="read-translation-link" (click)="openGoogleTranslation(translation.url)">Open in Google Translate</button>
                 } @else {
-                  <p class="read-translation-text read-translation-result read-translation-ai-result" role="status">{{ translation.aiResult }}</p>
+                  <p class="read-translation-text read-translation-result" role="status">{{ translation.result }}</p>
                 }
-              }
+                @if (translation.aiLoading || translation.aiResult || translation.aiError) {
+                  <div class="read-translation-label">Gemini</div>
+                  @if (translation.aiLoading) {
+                    <p class="read-translation-message" role="status">Asking AI…</p>
+                  } @else if (translation.aiError) {
+                    <p class="read-translation-message" role="alert">{{ translation.aiError }}</p>
+                  } @else {
+                    <p class="read-translation-text read-translation-result read-translation-ai-result" role="status">{{ translation.aiResult }}</p>
+                  }
+                }
+              </div>
             </div>
             <div class="read-save-actions">
               <button type="button" class="btn-read-modal read-translation-ai-btn" (click)="askAiTranslation()" [disabled]="translation.aiLoading" title="Translate with Gemini">
@@ -222,36 +231,38 @@
             </div>
             <span id="read-match-picker-count" class="read-word-count-pill">{{ occurrence()?.entries?.length }} matches</span>
           </div>
-          <div id="read-match-picker-list" class="read-match-picker-list" role="listbox" aria-label="Matching cards">
-            @for (entry of occurrence()?.entries ?? []; track entry.key; let i = $index) {
-              @if (lookup().cards[entry.key]; as card) {
-                @let current = selectedIndex() === i || (selectedIndex() === null && choices()[occurrence()?.key ?? ''] === entry.key);
-                @let primary = norwegian() ? card.norsk : card.english;
-                <button type="button" class="read-match-picker-item" role="option" [class.is-current]="current"
-                        [attr.aria-selected]="current" (click)="choose(i)">
-                  <div class="read-match-picker-item-top">
-                    <div class="read-match-picker-badges">
-                      <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
-                      @if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }
+          <div [appScroll]="matchList" class="scroll-rounded scroll-compact">
+            <div #matchList id="read-match-picker-list" class="read-match-picker-list" role="listbox" aria-label="Matching cards">
+              @for (entry of occurrence()?.entries ?? []; track entry.key; let i = $index) {
+                @if (lookup().cards[entry.key]; as card) {
+                  @let current = selectedIndex() === i || (selectedIndex() === null && choices()[occurrence()?.key ?? ''] === entry.key);
+                  @let primary = norwegian() ? card.norsk : card.english;
+                  <button type="button" class="read-match-picker-item" role="option" [class.is-current]="current"
+                          [attr.aria-selected]="current" (click)="choose(i)">
+                    <div class="read-match-picker-item-top">
+                      <div class="read-match-picker-badges">
+                        <span class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
+                        @if (card.isOverdue) { <span class="badge badge-overdue">Overdue</span> }
+                      </div>
+                      @if (card.lastScore | ratingLabel; as label) {
+                        <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span>
+                      }
                     </div>
-                    @if (card.lastScore | ratingLabel; as label) {
-                      <span class="read-match-picker-rated" [class]="'is-rated-' + card.lastScore">{{ label }}</span>
+                    <div class="read-match-picker-primary">{{ primary }}</div>
+                    <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
+                    @if (entry.matchedForm && entry.matchedForm.toLowerCase() !== primary.toLowerCase()) {
+                      <div class="read-match-picker-form">Matched form: {{ entry.matchedForm }}</div>
                     }
-                  </div>
-                  <div class="read-match-picker-primary">{{ primary }}</div>
-                  <div class="read-match-picker-secondary">{{ norwegian() ? card.english : card.norsk }}</div>
-                  @if (entry.matchedForm && entry.matchedForm.toLowerCase() !== primary.toLowerCase()) {
-                    <div class="read-match-picker-form">Matched form: {{ entry.matchedForm }}</div>
-                  }
-                  @if (example(card); as example) {
-                    <div class="read-match-picker-example">
-                      <div class="read-match-picker-example-no">{{ example.norsk }}</div>
-                      <div class="read-match-picker-example-en">{{ example.english }}</div>
-                    </div>
-                  }
-                </button>
+                    @if (example(card); as example) {
+                      <div class="read-match-picker-example">
+                        <div class="read-match-picker-example-no">{{ example.norsk }}</div>
+                        <div class="read-match-picker-example-en">{{ example.english }}</div>
+                      </div>
+                    }
+                  </button>
+                }
               }
-            }
+            </div>
           </div>
           <div class="read-save-actions">
             <button type="button" class="btn-read-modal btn-read-modal-cancel" (click)="closePicker()">Cancel</button>
@@ -272,14 +283,13 @@
             </div>
             <div class="read-review-actions">
               @if (reviewContext(); as context) { <div id="read-study-context" class="read-study-context">{{ context }}</div> }
-              <button appCloseButton class="wide-close" (click)="closeReview()" aria-label="Close reading card" title="Close (Esc)"></button>
+              <button appCloseButton class="review-close" (click)="closeReview()" aria-label="Close reading card" title="Close (Esc)"></button>
             </div>
           </div>
           @for (i of [selectedIndex()]; track i) {
             <div id="read-card-stage" appFlashcard mode="read" [card]="card" [prompt]="reviewPrompt()"
                  [answer]="norwegian() ? card.english : card.norsk" [revealed]="revealed()" [exit]="exit()"
-                 [holdMs]="holdDelay() + 100" (reveal)="revealed.set(true)" (rating)="rate($event)"
-                 (held)="closeReview()" (speedChange)="updateSpeed($event)"></div>
+                 (reveal)="revealed.set(true)" (rating)="rate($event)" (speedChange)="updateSpeed($event)"></div>
           }
         </div>
       }

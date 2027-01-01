@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { chooseReadingLayout, seed } from './fixtures.js';
 
+async function mockQuickFill(page, word) {
+  await page.evaluate(generated => {
+    localStorage.setItem('norsk_flashkort_gemini_key', 'test-key');
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, options) => {
+      if (String(input).startsWith('https://generativelanguage.googleapis.com/') && options?.method === 'POST') {
+        return Promise.resolve(Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(generated) }] } }] }));
+      }
+      return fetch(input, options);
+    };
+  }, word);
+}
+
 test('uses matching icon-only Add buttons on Words and Read', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Words' }).click();
@@ -16,15 +29,16 @@ test('uses matching icon-only Add buttons on Words and Read', async ({ page }) =
   await expect(readAdd).toHaveCSS('height', '42px');
 });
 
-test('centers both editors in a tall, narrow window', async ({ page }) => {
+test('centers both editors in the space above the tab bar', async ({ page }) => {
   const viewport = { width: 528, height: 1320 };
   await page.setViewportSize(viewport);
   await page.goto('./#/words');
   for (const [name, close] of [['word', 'Close add word sheet'], ['text', 'Close text editor']]) {
     await page.getByRole('button', { name: 'Add new ' + name }).click();
     const bounds = await page.getByRole('form', { name: 'Add ' + name }).boundingBox();
-    expect(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2)).toBeLessThan(1);
-    expect(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2)).toBeLessThan(1);
+    const content = await page.locator('.views-host').boundingBox();
+    expect(Math.abs(bounds.x + bounds.width / 2 - content.x - content.width / 2)).toBeLessThan(1);
+    expect(Math.abs(bounds.y + bounds.height / 2 - content.y - content.height / 2)).toBeLessThan(1);
     await page.getByRole('button', { name: close }).click();
     if (name === 'word') await page.getByRole('tab', { name: 'Read', exact: true }).click();
   }
@@ -38,7 +52,7 @@ test('opens the add word form and saves a new word', async ({ page }) => {
   // Inputs without a type attribute default to text and must not trigger iOS focus zoom.
   await expect(page.locator('#f-ex-no')).toHaveCSS('font-size', '16px');
   await expect(page.locator('#f-ex-no')).toHaveCSS('transform', 'none');
-  await expect(page.getByText('AI Quick Fill')).toBeVisible();
+  await expect(page.locator('#add-sheet-body > section').first().getByLabel('AI Quick Fill')).toBeVisible();
   await expect(page.locator('#similar-word-box')).toBeHidden();
   await page.getByRole('textbox', { name: 'English', exact: true }).fill('hedgehog');
   const wordType = page.getByRole('combobox', { name: 'Word type' });
@@ -54,15 +68,18 @@ test('opens the add word form and saves a new word', async ({ page }) => {
 test('edits a saved word and keeps its learning data', async ({ page }, testInfo) => {
   const activate = locator => testInfo.project.name === 'mobile' ? locator.tap() : locator.click();
   await seed(page);
+  await mockQuickFill(page, { category: 'noun', fields: ['town', 'en småby', 'småbyen'] });
   await activate(page.getByRole('tab', { name: 'Words' }));
   await activate(page.getByRole('button', { name: 'Add new word' }));
   await page.locator('#f-0').fill('unfinished draft');
   await activate(page.getByRole('button', { name: 'Close add word sheet' }));
   await activate(page.getByRole('button', { name: 'Edit en by', exact: true }));
   await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
-  await expect(page.getByText('AI Quick Fill')).toBeVisible();
+  await expect(page.locator('.editor-backdrop')).toHaveCount(0);
+  await expect(page.locator('#add-sheet-body > section').first().getByLabel('AI Quick Fill')).toHaveValue('en by');
   await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('city');
-  await page.getByRole('textbox', { name: 'English', exact: true }).fill('town');
+  await activate(page.getByRole('button', { name: 'Fill', exact: true }));
+  await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('town');
   await activate(page.getByRole('button', { name: 'Cancel' }));
   await expect(page.getByRole('button', { name: 'Edit en by', exact: true })).toBeFocused();
   if (testInfo.project.name === 'mobile') await activate(page.getByRole('button', { name: 'Edit en by', exact: true }));
@@ -102,14 +119,24 @@ test('edits imported words with custom columns using the shared form', async ({ 
     labels: ['English', 'Infinitive', 'Usage note', 'Example', 'Imperative'],
     values: ['to write', 'å skrive', 'old note', 'Skriv!\nWrite!', 'skriv']
   }]);
+  await mockQuickFill(page, {
+    category: 'verb',
+    fields: ['to write', 'å skrive', 'skriver', 'skrev', 'har skrevet', '/skriːvə/', 'Jeg skriver.\nI write.']
+  });
   await page.getByRole('tab', { name: 'Words' }).click();
   await page.getByRole('button', { name: 'Edit å skrive', exact: true }).click();
   await expect(page.getByRole('form', { name: 'Edit word' })).toBeVisible();
+  const exampleField = page.locator('.field-group').filter({ has: page.getByRole('textbox', { name: 'Example' }) });
+  await expect(exampleField.locator('button')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Usage note' }).fill('updated note');
+  await expect(page.locator('#add-sheet-body > section').first().getByLabel('AI Quick Fill')).toHaveValue('å skrive');
+  await page.getByRole('button', { name: 'Fill', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Example' })).toHaveValue('Jeg skriver.\nI write.');
+  await expect(page.getByRole('textbox', { name: 'Usage note' })).toHaveValue('updated note');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByRole('button', { name: 'Edit å skrive', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Usage note' })).toHaveValue('updated note');
-  await expect(page.getByRole('textbox', { name: 'Example' })).toHaveValue('Skriv!\nWrite!');
+  await expect(page.getByRole('textbox', { name: 'Example' })).toHaveValue('Jeg skriver.\nI write.');
   await expect(page.getByRole('textbox', { name: 'Imperative', exact: true })).toHaveValue('skriv');
 });
 
@@ -145,7 +172,7 @@ test('reviews persisted cards and archives or restores the result', async ({ pag
   await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('reads phrases, uses word actions and adds and finds vocabulary', async ({ page }) => {
+test('reads phrases, uses word actions and adds and finds vocabulary', async ({ page }, testInfo) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Eksempel' }).click();
@@ -160,6 +187,8 @@ test('reads phrases, uses word actions and adds and finds vocabulary', async ({ 
   await expect(page.getByText('Rated "i dag" · Good')).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Edit Eksempel' }).click();
+  await expect(page.getByRole('form', { name: 'Edit text' })).toBeVisible();
+  await expect(page.locator('.editor-backdrop')).toHaveCount(0);
   await page.locator('#read-editor-title').fill('Oppdatert');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Read Oppdatert' })).toBeVisible();
@@ -175,6 +204,11 @@ test('reads phrases, uses word actions and adds and finds vocabulary', async ({ 
   await expect(page.locator('.word-row-card')).toHaveCount(1);
   await page.getByText('et vindu', { exact: true }).click();
   await expect(page.locator('#word-detail-no')).toHaveText('et vindu');
+  const closeWord = page.getByRole('button', { name: 'Close word details' });
+  if (testInfo.project.name === 'mobile') await closeWord.tap();
+  else await closeWord.click();
+  await expect(page.locator('#word-detail-sheet')).toBeHidden();
+  await page.getByText('et vindu', { exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#word-detail-sheet')).toBeHidden();
 });

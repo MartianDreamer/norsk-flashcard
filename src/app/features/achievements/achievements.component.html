@@ -83,53 +83,61 @@
         </div>
       </div>
       <dialog id="achievement-calendar" #calendar appDismissBackdrop class="achievement-calendar" aria-labelledby="achievement-calendar-title">
-        <div class="achievement-calendar-header">
-          <h2 id="achievement-calendar-title">Streak calendar</h2>
-          <form method="dialog">
-            <button type="submit" class="achievement-calendar-button" aria-label="Close calendar" autofocus>×</button>
-          </form>
-        </div>
-        <div class="achievement-calendar-stats">
-          <div><span>Current streak</span><strong id="calendar-current-streak">{{ streak(data()?.currentStreak ?? 0) }}</strong></div>
-          <div><span>Longest streak</span><strong id="calendar-longest-streak">{{ streak(data()?.longestStreak ?? 0) }}</strong></div>
-        </div>
-        <div class="achievement-calendar-controls">
-          <button id="achievement-calendar-prev" (click)="moveMonth(-1)" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
-          <h3 id="achievement-calendar-month" aria-live="polite">{{ calendarMonth() | calendarDate: 'month' }}</h3>
-          <button id="achievement-calendar-next" (click)="moveMonth(1)" [disabled]="calendarMonth() >= currentMonth()" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
-        </div>
-        <table #calendarGrid id="achievement-calendar-grid" class="achievement-calendar-grid achievement-streak-grid" aria-labelledby="achievement-calendar-month" appCalendarGrid [month]="calendarMonth()" [today]="today()" [selected]="selectedDay()" [ranges]="data()?.streaks ?? []" (picked)="selectedDay.set($event)" (moved)="moveMonth($event)"></table>
-        <div id="achievement-calendar-selection" class="achievement-calendar-selection" role="status">
-          <time id="calendar-study-date" [attr.datetime]="selectedDay()">{{ selectedDay() | calendarDate }}</time>
-          <dl class="achievement-calendar-counts">
-            <div><dt>Learned</dt><dd id="calendar-learned-count">{{ dayActivity()?.added ?? 0 }}</dd></div>
-            <div><dt>Reviewed</dt><dd id="calendar-reviewed-count">{{ dayActivity()?.reviewed ?? 0 }}</dd></div>
-          </dl>
-          <p id="calendar-study-note">{{ calendarNote() }}</p>
+        <div [appScroll]="calendarBody" class="scroll-rounded">
+          <div #calendarBody class="achievement-calendar-body">
+            <div class="achievement-calendar-header">
+              <h2 id="achievement-calendar-title">Streak calendar</h2>
+              <form method="dialog">
+                <button type="submit" class="achievement-calendar-button" aria-label="Close calendar" autofocus>×</button>
+              </form>
+            </div>
+            <div class="achievement-calendar-stats">
+              <div><span>Current streak</span><strong id="calendar-current-streak">{{ streak(data()?.currentStreak ?? 0) }}</strong></div>
+              <div><span>Longest streak</span><strong id="calendar-longest-streak">{{ streak(data()?.longestStreak ?? 0) }}</strong></div>
+            </div>
+            <div class="achievement-calendar-controls">
+              <button id="achievement-calendar-prev" (click)="moveMonth(-1)" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
+              <h3 id="achievement-calendar-month" aria-live="polite">{{ calendarMonth() | calendarDate: 'month' }}</h3>
+              <button id="achievement-calendar-next" (click)="moveMonth(1)" [disabled]="calendarMonth() >= currentMonth()" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
+            </div>
+            <table #calendarGrid id="achievement-calendar-grid" class="achievement-calendar-grid achievement-streak-grid" aria-labelledby="achievement-calendar-month" appCalendarGrid [month]="calendarMonth()" [today]="today()" [selected]="selectedDay()" [ranges]="data()?.streaks ?? []" (picked)="selectedDay.set($event)" (moved)="moveMonth($event)"></table>
+            <div id="achievement-calendar-selection" class="achievement-calendar-selection" role="status">
+              <time id="calendar-study-date" [attr.datetime]="selectedDay()">{{ selectedDay() | calendarDate }}</time>
+              <dl class="achievement-calendar-counts">
+                <div><dt>Learned</dt><dd id="calendar-learned-count">{{ dayActivity()?.added ?? 0 }}</dd></div>
+                <div><dt>Reviewed</dt><dd id="calendar-reviewed-count">{{ dayActivity()?.reviewed ?? 0 }}</dd></div>
+              </dl>
+              <p id="calendar-study-note">{{ calendarNote() }}</p>
+            </div>
+          </div>
         </div>
       </dialog>
       <dialog id="achievement-statistics-custom" #custom appDismissBackdrop class="achievement-calendar achievement-date-picker" aria-labelledby="achievement-date-picker-title">
-        <div class="achievement-calendar-header">
-          <h2 id="achievement-date-picker-title">Custom range</h2>
-          <form method="dialog">
-            <button type="submit" class="achievement-calendar-button" aria-label="Close date picker">×</button>
-          </form>
+        <div [appScroll]="datePickerBody" class="scroll-rounded">
+          <div #datePickerBody class="achievement-calendar-body">
+            <div class="achievement-calendar-header">
+              <h2 id="achievement-date-picker-title">Custom range</h2>
+              <form method="dialog">
+                <button type="submit" class="achievement-calendar-button" aria-label="Close date picker">×</button>
+              </form>
+            </div>
+            <div id="achievement-date-picker-endpoints" class="achievement-date-picker-endpoints" role="group" aria-label="Date range endpoints">
+              <button type="button" data-endpoint="start" [attr.aria-pressed]="endpoint() === 'start'" (click)="selectEndpoint('start')" autofocus>
+                <span>Start date</span><strong>{{ draft().start | calendarDate: 'short' }}</strong>
+              </button>
+              <button type="button" data-endpoint="end" [attr.aria-pressed]="endpoint() === 'end'" (click)="selectEndpoint('end')">
+                <span>End date</span><strong>{{ draft().end | calendarDate: 'short' }}</strong>
+              </button>
+            </div>
+            <div class="achievement-calendar-controls">
+              <button id="achievement-date-picker-prev" (click)="movePicker(-1)" [disabled]="pickerMonth() <= firstMonth(minimum())" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
+              <h3 id="achievement-date-picker-month" aria-live="polite">{{ pickerMonth() | calendarDate: 'month' }}</h3>
+              <button id="achievement-date-picker-next" (click)="movePicker(1)" [disabled]="pickerMonth() >= currentMonth()" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
+            </div>
+            <table #pickerGrid id="achievement-date-picker-grid" class="achievement-calendar-grid" aria-labelledby="achievement-date-picker-month" appCalendarGrid [month]="pickerMonth()" [today]="today()" [selected]="pickerDay()" [ranges]="[draft()]" [picker]="true" [minimum]="minimum()" (picked)="pickDate($event)" (moved)="movePicker($event)"></table>
+            <footer class="achievement-date-picker-footer">
+              <button id="achievement-date-picker-apply" (click)="applyRange()" type="button">Apply range</button>
+            </footer>
+          </div>
         </div>
-        <div id="achievement-date-picker-endpoints" class="achievement-date-picker-endpoints" role="group" aria-label="Date range endpoints">
-          <button type="button" data-endpoint="start" [attr.aria-pressed]="endpoint() === 'start'" (click)="selectEndpoint('start')" autofocus>
-            <span>Start date</span><strong>{{ draft().start | calendarDate: 'short' }}</strong>
-          </button>
-          <button type="button" data-endpoint="end" [attr.aria-pressed]="endpoint() === 'end'" (click)="selectEndpoint('end')">
-            <span>End date</span><strong>{{ draft().end | calendarDate: 'short' }}</strong>
-          </button>
-        </div>
-        <div class="achievement-calendar-controls">
-          <button id="achievement-date-picker-prev" (click)="movePicker(-1)" [disabled]="pickerMonth() <= firstMonth(minimum())" type="button" class="achievement-calendar-button" aria-label="Previous month">‹</button>
-          <h3 id="achievement-date-picker-month" aria-live="polite">{{ pickerMonth() | calendarDate: 'month' }}</h3>
-          <button id="achievement-date-picker-next" (click)="movePicker(1)" [disabled]="pickerMonth() >= currentMonth()" type="button" class="achievement-calendar-button" aria-label="Next month">›</button>
-        </div>
-        <table #pickerGrid id="achievement-date-picker-grid" class="achievement-calendar-grid" aria-labelledby="achievement-date-picker-month" appCalendarGrid [month]="pickerMonth()" [today]="today()" [selected]="pickerDay()" [ranges]="[draft()]" [picker]="true" [minimum]="minimum()" (picked)="pickDate($event)" (moved)="movePicker($event)"></table>
-        <footer class="achievement-date-picker-footer">
-          <button id="achievement-date-picker-apply" (click)="applyRange()" type="button">Apply range</button>
-        </footer>
       </dialog>

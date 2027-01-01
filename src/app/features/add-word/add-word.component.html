@@ -1,4 +1,6 @@
-<div class="editor-backdrop" aria-hidden="true"></div>
+@if (!editWord()) {
+  <div class="editor-backdrop" aria-hidden="true"></div>
+}
 <form #sheetForm id="add-word-sheet" class="add-sheet" tabindex="-1" [attr.aria-label]="editWord() ? 'Edit word' : 'Add word'"
       [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" novalidate>
   <header appEditorSheetHeader id="add-sheet-header" #drag="editorSheetHeader"
@@ -6,35 +8,8 @@
     {{ editWord() ? 'Edit Word' : 'Add Word' }}
   </header>
 
-  <div id="add-sheet-body" class="add-sheet-body">
-    @if (!legacy()) {
-      @let config = layout();
-      <section class="editor-section" aria-labelledby="word-fields-heading">
-        <h2 id="word-fields-heading" class="editor-section-heading">Word</h2>
-        <div class="editor-group">
-          <div class="word-type">
-            @if (editWord()) {
-              <span class="editor-label">Word type</span>
-              <span class="word-type-value">{{ categoryLabels[category()] }}</span>
-            } @else {
-              <label class="editor-label" for="word-type">Word type</label>
-              <div class="word-type-picker">
-                <select #typePicker id="word-type" (change)="selectCategory(typePicker.value)" [disabled]="busy()">
-                  @for (option of categories; track option) {
-                    <option [value]="option" [selected]="option === category()">{{ categoryLabels[option] }}</option>
-                  }
-                </select>
-              </div>
-            }
-          </div>
-          <div class="editor-fields core-fields">
-            @for (field of config.core; track field.index) {
-              <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
-            }
-          </div>
-        </div>
-      </section>
-
+  <div [appScroll]="editorBody">
+    <div #editorBody id="add-sheet-body" class="add-sheet-body">
       <section class="editor-section" aria-labelledby="word-ai-heading">
         <div class="editor-group ai-fill-card">
           <div class="ai-fill-heading">
@@ -64,98 +39,127 @@
         </div>
       </section>
 
-      <section class="editor-section" aria-labelledby="word-forms-heading">
-        <h2 id="word-forms-heading" class="editor-section-heading">{{ config.formsTitle }}</h2>
-        <div class="editor-group editor-fields form-grid-2">
-          @for (field of config.forms; track field.index) {
-            <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
-          }
-          @if (category() === 'verb') {
-            <div class="field-group field-span-2">
-              <label class="editor-label" for="f-imperative">Imperative</label>
-              <input id="f-imperative" class="editor-input" type="text" placeholder="e.g. utvikle" autocomplete="off" [formControl]="imperative" />
-            </div>
-          }
-        </div>
-      </section>
-
-      <section class="editor-section" aria-labelledby="word-examples-heading">
-        <h2 id="word-examples-heading" class="editor-section-heading">Pronunciation &amp; Examples</h2>
-        <div class="editor-group editor-fields example-fields">
-          <div class="field-group field-span-2">
-            <label class="editor-label" [attr.for]="'f-' + config.ipaIndex">Pronunciation (IPA)</label>
-            <input class="editor-input" [id]="'f-' + config.ipaIndex" [formControl]="fields[config.ipaIndex]"
-                   [placeholder]="config.ipaPlaceholder" autocomplete="off" />
-          </div>
-          <div class="field-group">
-            <label class="editor-label" for="f-ex-no">Norwegian example</label>
-            <input id="f-ex-no" class="editor-input" [formControl]="exampleNo" [placeholder]="config.exampleNoPlaceholder" autocomplete="off" />
-          </div>
-          <div class="field-group">
-            <label class="editor-label" for="f-ex-en">English translation</label>
-            <input id="f-ex-en" class="editor-input" [formControl]="exampleEn" [placeholder]="config.exampleEnPlaceholder" autocomplete="off" />
-          </div>
-        </div>
-      </section>
-
-      <ng-template #fieldInput let-field>
-        <div class="field-group" [class.field-span-2]="field.span2">
-          <label class="editor-label" [attr.for]="'f-' + field.index">{{ field.label }}</label>
-          <div class="field-input-wrap">
-            <input [id]="'f-' + field.index" class="editor-input" type="text" [formControl]="fields[field.index]"
-                   [class.has-trailing-btn]="field.audioPreview" [class.field-just-filled]="autofilled()"
-                   [attr.aria-invalid]="field.required && attempted() && !fields[field.index].value.trim() ? 'true' : null"
-                   [placeholder]="field.placeholder" autocomplete="off" [required]="field.required"
-                   (change)="updateImperative(field.index)" />
-            @if (field.audioPreview) {
-              <button type="button" id="preview-speak-btn" class="editor-field-button" (click)="audio.speak(fields[1].value, 'preview')"
-                      title="Listen to pronunciation" aria-label="Listen to pronunciation" [disabled]="!fields[1].value">
-                <span [appSpeaker]="'preview'"></span>
-              </button>
-            }
-          </div>
-        </div>
-      </ng-template>
-    } @else {
-      <section class="editor-section" aria-labelledby="legacy-word-heading">
-        <h2 id="legacy-word-heading" class="editor-section-heading">Word Details</h2>
-        <div class="editor-group editor-fields">
-          @for (field of legacyFields.controls; track $index) {
-            <div class="field-group">
-              <label class="editor-label" [attr.for]="'legacy-field-' + $index">{{ legacyLabels()[$index] }}</label>
-              @if (legacyLabels()[$index].toLowerCase().includes('example')) {
-                <textarea class="editor-input legacy-example" [id]="'legacy-field-' + $index" [formControl]="field" rows="3"></textarea>
+      @if (!legacy()) {
+        @let config = layout();
+        <section class="editor-section" aria-labelledby="word-fields-heading">
+          <h2 id="word-fields-heading" class="editor-section-heading">Word</h2>
+          <div class="editor-group">
+            <div class="word-type">
+              @if (editWord()) {
+                <span class="editor-label">Word type</span>
+                <span class="word-type-value">{{ categoryLabels[category()] }}</span>
               } @else {
-                <input class="editor-input" [id]="'legacy-field-' + $index" [formControl]="field" [required]="$index < 2" autocomplete="off">
+                <label class="editor-label" for="word-type">Word type</label>
+                <div class="word-type-picker">
+                  <select #typePicker id="word-type" (change)="selectCategory(typePicker.value)" [disabled]="busy()">
+                    @for (option of categories; track option) {
+                      <option [value]="option" [selected]="option === category()">{{ categoryLabels[option] }}</option>
+                    }
+                  </select>
+                </div>
               }
             </div>
-          }
-          @if (legacyImperative()) {
+            <div class="editor-fields core-fields">
+              @for (field of config.core; track field.index) {
+                <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="editor-section" aria-labelledby="word-forms-heading">
+          <h2 id="word-forms-heading" class="editor-section-heading">{{ config.formsTitle }}</h2>
+          <div class="editor-group editor-fields form-grid-2">
+            @for (field of config.forms; track field.index) {
+              <ng-container [ngTemplateOutlet]="fieldInput" [ngTemplateOutletContext]="{ $implicit: field }" />
+            }
+            @if (category() === 'verb') {
+              <div class="field-group field-span-2">
+                <label class="editor-label" for="f-imperative">Imperative</label>
+                <input id="f-imperative" class="editor-input" type="text" placeholder="e.g. utvikle" autocomplete="off" [formControl]="imperative" />
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="editor-section" aria-labelledby="word-examples-heading">
+          <h2 id="word-examples-heading" class="editor-section-heading">Pronunciation &amp; Examples</h2>
+          <div class="editor-group editor-fields example-fields">
+            <div class="field-group field-span-2">
+              <label class="editor-label" [attr.for]="'f-' + config.ipaIndex">Pronunciation (IPA)</label>
+              <input class="editor-input" [id]="'f-' + config.ipaIndex" [formControl]="fields[config.ipaIndex]"
+                     [placeholder]="config.ipaPlaceholder" autocomplete="off" />
+            </div>
             <div class="field-group">
-              <label class="editor-label" for="legacy-imperative">Imperative (optional override)</label>
-              <input id="legacy-imperative" class="editor-input" [formControl]="imperative" placeholder="Calculated automatically when empty" autocomplete="off">
+              <label class="editor-label" for="f-ex-no">Norwegian example</label>
+              <input id="f-ex-no" class="editor-input" [formControl]="exampleNo" [placeholder]="config.exampleNoPlaceholder" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="editor-label" for="f-ex-en">English translation</label>
+              <input id="f-ex-en" class="editor-input" [formControl]="exampleEn" [placeholder]="config.exampleEnPlaceholder" autocomplete="off" />
+            </div>
+          </div>
+        </section>
+
+        <ng-template #fieldInput let-field>
+          <div class="field-group" [class.field-span-2]="field.span2">
+            <label class="editor-label" [attr.for]="'f-' + field.index">{{ field.label }}</label>
+            <div class="field-input-wrap">
+              <input [id]="'f-' + field.index" class="editor-input" type="text" [formControl]="fields[field.index]"
+                     [class.has-trailing-btn]="field.audioPreview" [class.field-just-filled]="autofilled()"
+                     [attr.aria-invalid]="field.required && attempted() && !fields[field.index].value.trim() ? 'true' : null"
+                     [placeholder]="field.placeholder" autocomplete="off" [required]="field.required"
+                     (change)="updateImperative(field.index)" />
+              @if (field.audioPreview) {
+                <button type="button" id="preview-speak-btn" class="editor-field-button" (click)="audio.speak(fields[1].value, 'preview')"
+                        title="Listen to pronunciation" aria-label="Listen to pronunciation" [disabled]="!fields[1].value">
+                  <span [appSpeaker]="'preview'"></span>
+                </button>
+              }
+            </div>
+          </div>
+        </ng-template>
+      } @else {
+        <section class="editor-section" aria-labelledby="legacy-word-heading">
+          <h2 id="legacy-word-heading" class="editor-section-heading">Word Details</h2>
+          <div class="editor-group editor-fields">
+            @for (field of legacyFields.controls; track $index) {
+              <div class="field-group">
+                <label class="editor-label" [attr.for]="'legacy-field-' + $index">{{ legacyLabels()[$index] }}</label>
+                @if (legacyLabels()[$index].toLowerCase().includes('example')) {
+                  <textarea class="editor-input legacy-example" [id]="'legacy-field-' + $index" [formControl]="field" rows="3"></textarea>
+                } @else {
+                  <input class="editor-input" [id]="'legacy-field-' + $index" [formControl]="field" [required]="$index < 2" autocomplete="off">
+                }
+              </div>
+            }
+            @if (legacyImperative()) {
+              <div class="field-group">
+                <label class="editor-label" for="legacy-imperative">Imperative (optional override)</label>
+                <input id="legacy-imperative" class="editor-input" [formControl]="imperative" placeholder="Calculated automatically when empty" autocomplete="off">
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <section id="similar-word-box" class="editor-group similar-alert" [class.hidden]="!similar().length" #similarBox
+               aria-labelledby="similar-alert-heading">
+        <h2 id="similar-alert-heading" class="editor-label similar-alert-head" role="alert">Similar words already saved</h2>
+        <div id="similar-word-list" class="similar-list">
+          @for (word of similar(); track word.row) {
+            <div class="similar-item">
+              <div>{{ word.english }} <span>→ {{ word.norsk }}</span></div>
+              <div class="similar-item-meta"><span class="badge" [class]="'badge-' + word.sheet">{{ word.sheet }}</span><span>Row {{ word.row }} · {{ word.reason }}</span></div>
             </div>
           }
         </div>
+        <div class="similar-actions">
+          <button type="button" class="editor-action editor-neutral" (click)="similar.set([])">Edit</button>
+          <button type="button" id="force-save-word-btn" class="editor-action" (click)="save(true)" [disabled]="busy()">Save Anyway</button>
+        </div>
       </section>
-    }
-
-    <section id="similar-word-box" class="editor-group similar-alert" [class.hidden]="!similar().length" #similarBox
-             aria-labelledby="similar-alert-heading">
-      <h2 id="similar-alert-heading" class="editor-label similar-alert-head" role="alert">Similar words already saved</h2>
-      <div id="similar-word-list" class="similar-list">
-        @for (word of similar(); track word.row) {
-          <div class="similar-item">
-            <div>{{ word.english }} <span>→ {{ word.norsk }}</span></div>
-            <div class="similar-item-meta"><span class="badge" [class]="'badge-' + word.sheet">{{ word.sheet }}</span><span>Row {{ word.row }} · {{ word.reason }}</span></div>
-          </div>
-        }
-      </div>
-      <div class="similar-actions">
-        <button type="button" class="editor-action editor-neutral" (click)="similar.set([])">Edit</button>
-        <button type="button" id="force-save-word-btn" class="editor-action" (click)="save(true)" [disabled]="busy()">Save Anyway</button>
-      </div>
-    </section>
+    </div>
   </div>
 
   <div id="add-toast" class="add-toast" [class.hidden]="!feedback()" [class.toast-ok]="success()" [class.toast-err]="!success()"

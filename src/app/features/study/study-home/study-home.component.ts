@@ -5,11 +5,12 @@ import { localDay } from '../../../../backend/achievements.ts';
 import type { AchievementData } from '../../../../backend/models.ts';
 import { AppState } from '../../../data/app-state.service';
 import { PageVisibility } from '../../../shared/page-visibility.service';
+import { ScrollHint } from '../../../shared/scroll-hint/scroll-hint.component';
 import { StudySession } from '../study-session.service';
 
 @Component({
   selector: 'app-study-home',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ScrollHint],
   templateUrl: './study-home.component.html',
   styleUrl: './study-home.component.css',
   host: { '(window:focus)': 'refreshDay()' }

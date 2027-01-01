@@ -13,8 +13,10 @@
   </span>
   <span>Norsk Flashkort</span>
 </div>
-<div class="views-host" [inert]="!!addWord.draft()"><router-outlet /></div>
-@if (addWord.draft()) { <app-add-word /> }
+<div class="views-host">
+  <div class="route-content" [inert]="!!addWord.draft()"><router-outlet /></div>
+  @if (addWord.draft()) { <app-add-word /> }
+</div>
 <div id="bottom-dock" class="bottom-dock">
   <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [style.--active-tab-index]="tabIndex()">
     <div class="nav-tab-indicator" aria-hidden="true"></div>

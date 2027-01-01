@@ -54,7 +54,12 @@ test('keeps the text and reading position when switching tabs', async ({ page })
   const reader = page.getByRole('region', { name: 'Lang tekst', exact: true });
   const surface = page.locator('#read-paragraph-scroll');
   await expect(page.locator('#read-paragraph')).toBeVisible();
+  const scrollDown = reader.getByRole('button', { name: 'Scroll down' });
+  const scrollUp = reader.getByRole('button', { name: 'Scroll up' });
+  await expect(scrollUp).toBeHidden();
+  await expect(scrollDown).toBeVisible();
   await surface.evaluate(element => { element.scrollTop = element.scrollHeight * .45; });
+  await expect(scrollUp).toBeVisible();
   await expect.poll(() => firstVisible(page)).toBeGreaterThan(100);
   const anchor = await firstVisible(page);
 
@@ -67,6 +72,8 @@ test('keeps the text and reading position when switching tabs', async ({ page })
   await chooseReadingLayout(page, 'Paginated');
   await read.click();
   await waitForPagination(page);
+  await expect(scrollUp).toBeHidden();
+  await expect(scrollDown).toBeHidden();
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
   const pageCount = page.locator('#read-page-count');
   const previous = await pageCount.textContent();

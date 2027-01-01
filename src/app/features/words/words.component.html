@@ -174,24 +174,17 @@
 
       <!-- Full-height word detail overlay -->
       @if (detail(); as card) {
-      <div id="word-detail-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-modal="true" aria-labelledby="word-detail-en">
+      <div id="word-detail-sheet" class="study-card-overlay" [class.is-closing]="closing()" role="dialog" aria-labelledby="word-detail-en">
         <div class="header">
           <div class="header-badges">
             <span id="word-detail-type" class="badge" [class]="'badge-' + card.sheet">{{ card.sheet }}</span>
             <span id="word-detail-overdue" class="badge badge-overdue" [class.hidden]="!card.isOverdue">Overdue</span>
           </div>
-          <span class="word-detail-close-hint" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle>
-            </svg>
-            <span>Hold to close</span>
-          </span>
-          <button appCloseButton class="wide-close" (click)="close()" aria-label="Close word details" title="Close (Esc)"></button>
+          <button appCloseButton class="review-close" (click)="close()" aria-label="Close word details" title="Close (Esc)"></button>
         </div>
 
         <div id="word-detail-stage" appFlashcard mode="word" [card]="card" [prompt]="card.english" [answer]="card.norsk"
-             [revealed]="true" [holdMs]="480" (held)="close()" (speedChange)="updateSpeed($event)"></div>
+             [revealed]="true" (speedChange)="updateSpeed($event)"></div>
       </div>
       }
       @if (editing(); as card) { <app-word-editor [card]="card" (canceled)="finishEdit()" (saved)="finishEdit($event)" /> }

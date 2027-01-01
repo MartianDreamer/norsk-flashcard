@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #f8fafc;
+  background: var(--page);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -19,14 +19,13 @@
   pointer-events: none;
   animation: cardOverlayClose calc(0.15s * var(--anim-scale, 1.55)) cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
-:host-context([data-theme="dark"]) .study-card-overlay { background: var(--dark-page); }
-
 .study-card-overlay .header {
   margin-bottom: 8px;
 }
 
-.wide-close {
-  display: none;
+.review-close {
+  width: 44px;
+  height: 44px;
 }
 
 @media (min-width: 768px) {
@@ -35,10 +34,5 @@
   }
   .study-card-overlay .header {
     min-height: 44px;
-  }
-  .wide-close {
-    display: inline-flex;
-    width: 44px;
-    height: 44px;
   }
 }

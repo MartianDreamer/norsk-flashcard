@@ -243,18 +243,24 @@
   font-variant-numeric: tabular-nums;
 }
 .achievement-calendar {
+  --calendar-max-height: calc(100dvh - 28px);
   box-sizing: border-box;
   width: min(390px, calc(100% - 28px));
   max-width: none;
-  max-height: calc(100dvh - 28px);
-  padding: 18px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  max-height: var(--calendar-max-height);
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--achievement-track);
   border-radius: 23px;
   background: var(--achievement-surface);
   color: inherit;
   box-shadow: 0 16px 54px #0f172a40;
+}
+.achievement-calendar-body {
+  max-height: calc(var(--calendar-max-height) - 2px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
 }
 .achievement-calendar::backdrop {
   background: #0f172a70;

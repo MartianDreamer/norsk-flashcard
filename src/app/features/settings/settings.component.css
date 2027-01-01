@@ -58,8 +58,7 @@
   width: 248px;
   margin: 0;
   padding: 4px 0 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border: 1px solid var(--separator);
   border-radius: 15px;
   background: var(--surface);
@@ -68,6 +67,12 @@
   transform-origin: top right;
 }
 .choice-menu.opens-above { transform-origin: bottom right; }
+.choice-menu:not(:popover-open) { display: none; }
+.choice-menu-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .choice-menu[inert] { pointer-events: none; }
 .choice-option {
   position: relative;

@@ -156,7 +156,8 @@ type ChoiceValue = Settings[ChoiceKey];
 export class SettingsView {
   readonly app = inject(AppState);
   private readonly study = inject(StudySession);
-  private readonly choiceMenu = viewChild.required<ElementRef<HTMLElement>>('choiceMenu');
+  private readonly choiceMenu = viewChild.required<ScrollHint, ElementRef<HTMLElement>>('choiceMenu', { read: ElementRef });
+  private readonly choiceBody = viewChild.required<ElementRef<HTMLElement>>('choiceBody');
   private readonly opened = signal<{ key: ChoiceKey; trigger: HTMLButtonElement; start?: Keyframe } | null>(null);
   private readonly closing = signal(false);
   private readonly reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -194,7 +195,8 @@ export class SettingsView {
       const option = menu.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? menu.querySelector('button');
       if (option) {
         option.focus({ preventScroll: true });
-        menu.scrollTop = Math.max(0, option.offsetTop + option.offsetHeight - menu.clientHeight);
+        const body = this.choiceBody().nativeElement;
+        body.scrollTop = Math.max(0, option.offsetTop + option.offsetHeight - body.clientHeight);
       }
     });
   }
@@ -259,7 +261,7 @@ export class SettingsView {
       case 'Home':
       case 'End': {
         event.preventDefault();
-        const buttons = [...this.choiceMenu().nativeElement.querySelectorAll('button')];
+        const buttons = [...this.choiceBody().nativeElement.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
         const index = buttons.findIndex(button => button === event.target);
         if (event.key === 'Home') buttons.at(0)?.focus();
         else if (event.key === 'End') buttons.at(-1)?.focus();
