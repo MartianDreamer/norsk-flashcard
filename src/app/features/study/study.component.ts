@@ -1,4 +1,4 @@
-import { Component, computed, inject, viewChild } from '@angular/core';
+import { Component, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { defer } from 'rxjs';
 import { AppState } from '../../data/app-state.service';
@@ -6,6 +6,7 @@ import type { Score } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
 import { Flashcard } from '../../shared/flashcard/flashcard.component';
 import { AddWordSheet } from '../add-word/add-word-sheet.service';
+import { StudyHome } from './study-home/study-home.component';
 import { StudySession } from './study-session.service';
 
 @Component({
@@ -17,7 +18,7 @@ import { StudySession } from './study-session.service';
     './study.component.css'
   ],
   selector: 'app-study',
-  imports: [Flashcard],
+  imports: [Flashcard, StudyHome],
   templateUrl: './study.component.html',
   host: { id: 'view-study', class: 'app-view', '(document:keydown)': 'shortcut($event)' }
 })
@@ -28,11 +29,6 @@ export class Study {
   private readonly router = inject(Router);
   private readonly addWord = inject(AddWordSheet);
   private readonly card = viewChild(Flashcard);
-  readonly startMessage = computed(() => {
-    const deck = this.session.deck();
-    const overdue = deck.filter(card => card.isOverdue).length;
-    return `${deck.length} ${deck.length === 1 ? 'card' : 'cards'} ready${overdue ? ' · ' + overdue + ' overdue' : ''}`;
-  });
 
   startStudySession(): void {
     this.audio.unlock();

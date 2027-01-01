@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importReadingMarkdown, seed } from './fixtures.js';
+import { chooseReadingLayout, importReadingMarkdown, seed } from './fixtures.js';
 
 const center = async locator => {
   const rect = await locator.boundingBox();
@@ -35,7 +35,7 @@ test('selects formatted Markdown words by touch and uses their sentence as conte
 test('swipes through paginated Markdown and still selects words with a hold', async ({ page, context }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).tap();
-  await page.getByRole('radio', { name: 'Paginated' }).tap();
+  await chooseReadingLayout(page, 'Paginated', control => control.tap());
   await importReadingMarkdown(page, '# En fortelling\n\n' + 'Norske **mennesker** leser hver dag.\n\n'.repeat(80));
   const pages = page.locator('#read-page-count');
   await expect(pages).toHaveText(/^Page 1 of (?:[2-9]|\d{2,})$/);
@@ -175,7 +175,8 @@ test('studies with swipes, rates a reading card by touch, and extends a held sel
   await page.getByRole('tab', { name: 'Study', exact: true }).tap();
   await expect(page.locator('#progress')).toHaveText('2 / 3');
   await page.getByRole('tab', { name: 'Read' }).tap();
-  await page.getByRole('button', { name: 'Read Eksempel' }).tap();
+  await expect(page.locator('#read-reader-panel')).toBeVisible();
+  await expect(readingCard).toBeHidden();
   const first = await center(page.locator('.read-word[data-word="Jeg"]'));
   const last = await center(page.locator('.read-word[data-word="bor"]'));
   await drag(touch, first, last, 275);
@@ -209,7 +210,7 @@ test('selects a phrase after a hold and turns the page on a quick swipe in pagin
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }));
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).tap();
-  await page.getByRole('radio', { name: 'Paginated' }).tap();
+  await chooseReadingLayout(page, 'Paginated', control => control.tap());
   await page.getByRole('tab', { name: 'Read' }).tap();
   await page.getByRole('button', { name: 'Add new text' }).tap();
   await page.locator('#read-editor-title').fill('Lang tekst');

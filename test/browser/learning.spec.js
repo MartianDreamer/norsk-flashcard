@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seed } from './fixtures.js';
+import { chooseReadingLayout, seed } from './fixtures.js';
 
 test('uses matching icon-only Add buttons on Words and Read', async ({ page }) => {
   await seed(page);
@@ -16,6 +16,20 @@ test('uses matching icon-only Add buttons on Words and Read', async ({ page }) =
   await expect(readAdd).toHaveCSS('height', '42px');
 });
 
+test('centers both editors in a tall, narrow window', async ({ page }) => {
+  const viewport = { width: 528, height: 1320 };
+  await page.setViewportSize(viewport);
+  await page.goto('./#/words');
+  for (const [name, close] of [['word', 'Close add word sheet'], ['text', 'Close text editor']]) {
+    await page.getByRole('button', { name: 'Add new ' + name }).click();
+    const bounds = await page.getByRole('form', { name: 'Add ' + name }).boundingBox();
+    expect(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2)).toBeLessThan(1);
+    expect(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2)).toBeLessThan(1);
+    await page.getByRole('button', { name: close }).click();
+    if (name === 'word') await page.getByRole('tab', { name: 'Read', exact: true }).click();
+  }
+});
+
 test('opens the add word form and saves a new word', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Words' }).click();
@@ -23,10 +37,15 @@ test('opens the add word form and saves a new word', async ({ page }) => {
   await expect(page.getByRole('form', { name: 'Add word' })).toBeVisible();
   // Inputs without a type attribute default to text and must not trigger iOS focus zoom.
   await expect(page.locator('#f-ex-no')).toHaveCSS('font-size', '16px');
-  await expect(page.locator('#f-ex-no')).toHaveCSS('transform', 'matrix(0.875, 0, 0, 0.875, 0, 0)');
+  await expect(page.locator('#f-ex-no')).toHaveCSS('transform', 'none');
   await expect(page.getByText('AI Quick Fill')).toBeVisible();
   await expect(page.locator('#similar-word-box')).toBeHidden();
   await page.getByRole('textbox', { name: 'English', exact: true }).fill('hedgehog');
+  const wordType = page.getByRole('combobox', { name: 'Word type' });
+  await wordType.selectOption('verb');
+  await expect(page.getByRole('textbox', { name: 'Infinitive', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'English', exact: true })).toHaveValue('hedgehog');
+  await wordType.selectOption('noun');
   await page.getByRole('textbox', { name: 'Indefinite Singular', exact: true }).fill('et pinnsvin');
   await page.getByRole('button', { name: 'Save Word' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Added' })).toBeVisible();
@@ -104,9 +123,9 @@ test('reviews persisted cards and archives or restores the result', async ({ pag
   await page.getByRole('button', { name: 'Good (3)' }).click();
   await expect(page.locator('#progress')).toHaveText('2 / 3');
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await expect(page.getByRole('radio', { name: '100%' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: 'Card front' })).toHaveAccessibleDescription('100%');
   await expect(page.getByText('Active progress: 1 review')).toBeVisible();
-  await page.getByPlaceholder('Optional label (e.g. Week 1)').fill('Before Angular');
+  await page.getByRole('textbox', { name: 'Archive label' }).fill('Before Angular');
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(page.getByText('Active progress: 0 reviews')).toBeVisible();
   await expect(page.locator('.archive-name')).toHaveText('Before Angular');
@@ -164,7 +183,7 @@ for (const layout of ['Continuous', 'Paginated']) {
   test(`preserves line breaks and blank lines in ${layout.toLowerCase()} reading`, async ({ page }) => {
     await seed(page);
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: layout }).click();
+    await chooseReadingLayout(page, layout);
     await page.getByRole('tab', { name: 'Read' }).click();
     await page.getByRole('button', { name: 'Add new text' }).click();
     await page.locator('#read-editor-title').fill('Linjeskift');
@@ -219,7 +238,7 @@ test('loads every tab from an installed build while offline', async ({ page, con
   await page.getByRole('tab', { name: 'Streak' }).click();
   await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await expect(page.getByRole('radio', { name: '100%' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: 'Card front' })).toHaveAccessibleDescription('100%');
 });
 
 test('tracks the system theme and persists an explicit theme', async ({ page }) => {
@@ -229,24 +248,95 @@ test('tracks the system theme and persists an explicit theme', async ({ page }) 
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(app).toHaveAttribute('data-theme', 'dark');
 
-  const theme = page.getByRole('radiogroup', { name: 'Theme' });
-  await theme.getByRole('radio', { name: 'System' }).press('ArrowRight');
-  const light = theme.getByRole('radio', { name: 'Light' });
+  const themeRow = page.getByRole('button', { name: 'Theme', exact: true });
+  const theme = page.getByRole('menu', { name: 'Theme' });
+  const system = theme.getByRole('menuitemradio', { name: 'System' });
+  const light = theme.getByRole('menuitemradio', { name: 'Light' });
+  await expect(themeRow).toHaveAccessibleDescription('System');
+  await themeRow.press('Enter');
+  await expect(system).toBeFocused();
+  await system.press('ArrowDown');
   await expect(light).toBeFocused();
-  await expect(light).toHaveAttribute('aria-checked', 'true');
-  await expect(theme.getByRole('radio', { name: 'System' })).toHaveAttribute('tabindex', '-1');
+  await expect(system).toBeChecked();
+  await light.press('Enter');
+  await expect(theme).toBeHidden();
+  await expect(themeRow).toBeFocused();
+  await expect(themeRow).toHaveAccessibleDescription('Light');
+  await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('title', 'Saved');
   await page.reload();
   await expect(app).toHaveAttribute('data-theme-mode', 'light');
   await expect(app).toHaveAttribute('data-theme', 'light');
+  await themeRow.click();
+  await expect(light).toBeChecked();
+  await light.press('Escape');
+  await expect(themeRow).toBeFocused();
+  await themeRow.click();
+  await page.getByRole('heading', { name: 'Settings', exact: true }).click();
+  await expect(theme).toBeHidden();
+  await expect(themeRow).toHaveAttribute('aria-expanded', 'false');
+  await themeRow.click();
+  await expect(theme).toBeVisible();
+  await themeRow.click();
+  await expect(theme).toBeHidden();
+});
+
+test('opens a settings menu above a low row and preserves the scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 660 });
+  await page.goto('./#/settings');
+  const row = page.getByRole('button', { name: 'Words to review' });
+  const scrollTop = await row.evaluate(element => {
+    const panel = element.closest('.panel-container');
+    panel.scrollTop += element.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 20;
+    return panel.scrollTop;
+  });
+  await row.click();
+  const menu = page.getByRole('menu', { name: 'Words to review' });
+  await expect(menu).toBeVisible();
+  const menuBounds = await menu.boundingBox();
+  const rowBounds = await row.boundingBox();
+  expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(rowBounds.y);
+  await menu.getByRole('menuitemradio', { name: '15' }).click();
+  await expect(menu).toBeHidden();
+  await expect(row).toHaveAccessibleDescription('15');
+  expect(await row.evaluate(element => element.closest('.panel-container').scrollTop)).toBe(scrollTop);
+});
+
+test('animates settings menus, reopens during dismissal, and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./#/settings');
+  const row = page.getByRole('button', { name: 'Theme', exact: true });
+  const option = page.getByRole('menuitemradio', { name: 'System' });
+  const menu = page.locator('#settings-choice-menu');
+  const running = () => menu.evaluate(element => element.getAnimations().some(animation => animation.playState === 'running'));
+
+  await row.press('Enter');
+  await expect.poll(running).toBe(true);
+  await expect.poll(running).toBe(false);
+  await option.press('Escape');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(running).toBe(true);
+  await row.press('Enter');
+  await expect(option).toBeFocused();
+  await expect.poll(running).toBe(false);
+  await expect(menu).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await option.press('Escape');
+  await expect(menu).toBeHidden();
+  await row.press('Enter');
+  await expect(menu).toBeVisible();
+  expect(await running()).toBe(false);
 });
 
 test('exports a backup and restores it after subsequent local edits', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).click();
+  const backupActions = page.getByRole('region', { name: 'Backup & sync' }).getByRole('group', { name: 'Backup and sync actions' });
+  await expect(backupActions.getByRole('button')).toHaveText(['Export', 'Import', 'Sync']);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export', exact: true }).click()
+    backupActions.getByRole('button', { name: 'Export', exact: true }).click()
   ]);
   const { readFile } = await import('node:fs/promises');
   const backup = await readFile(await download.path());
@@ -264,4 +354,47 @@ test('exports a backup and restores it after subsequent local edits', async ({ p
   ]);
   await page.getByRole('tab', { name: 'Read' }).click();
   await expect(page.getByRole('button', { name: 'Read Eksempel' })).toBeVisible();
+});
+
+test('builds a first deck from Study and reflects the daily review', async ({ page }) => {
+  await page.goto('./#/study');
+  await page.getByRole('button', { name: 'Add a word' }).click();
+  await page.getByRole('textbox', { name: 'English', exact: true }).fill('mountain');
+  await page.getByRole('textbox', { name: 'Indefinite Singular', exact: true }).fill('et fjell');
+  await page.getByRole('button', { name: 'Save Word' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Added' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close add word sheet' }).click();
+  await page.getByRole('tab', { name: 'Study' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Words learned' })).toHaveAttribute('value', '1');
+  await page.getByRole('button', { name: 'Start study session' }).click();
+  await page.locator('#flashcard').click();
+  await page.getByRole('button', { name: 'Good (3)' }).click();
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Words reviewed' })).toHaveAttribute('value', '1');
+  await page.getByRole('link', { name: 'View streak' }).click();
+  await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
+});
+
+test('uses accessible switches and saves audio speed from Settings', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  const swipe = page.getByRole('switch', { name: 'Swipe to rate' });
+  const breeze = page.getByRole('switch', { name: 'Breeze sound' });
+  await expect(swipe).toBeChecked();
+  await swipe.click();
+  await expect(breeze).toBeDisabled();
+  await swipe.press('Space');
+  await expect(breeze).toBeEnabled();
+  await breeze.click();
+  await expect(breeze).toBeChecked();
+
+  const speed = page.getByRole('slider', { name: 'Default audio speed' });
+  await page.getByRole('radio', { name: '1.25x' }).click();
+  await expect(speed).toHaveValue('1.25');
+  await speed.press('ArrowRight');
+  await expect(speed).toHaveValue('1.3');
+  await expect(page.locator('#default-rate-badge')).toHaveText('1.30x');
+  await page.reload();
+  await expect(speed).toHaveValue('1.3');
+  await expect(breeze).toBeChecked();
 });

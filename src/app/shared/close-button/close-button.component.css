@@ -2,10 +2,10 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #e2e8f0;
+  border: 0;
   border-radius: 50%;
-  background: #f8fafc;
-  color: #475569;
+  background: var(--fill);
+  color: var(--secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -14,18 +14,9 @@
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 :host(:hover) {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--fill);
+  color: var(--ink);
 }
 :host(:active) {
   transform: scale(0.92);
-}
-:host-context([data-theme="dark"]) {
-  background: var(--dark-raised);
-  border-color: #334155;
-  color: #cbd5e1;
-}
-:host-context([data-theme="dark"]):hover {
-  background: #273549;
-  color: #f8fafc;
 }

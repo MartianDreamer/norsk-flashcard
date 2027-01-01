@@ -1,12 +1,6 @@
 .settings-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: 19px;
   overflow: hidden;
-}
-:host-context([data-theme="dark"]) .settings-card {
-  background: var(--dark-surface);
-  border-color: #1f2937;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }

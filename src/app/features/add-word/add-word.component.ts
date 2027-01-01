@@ -3,13 +3,12 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, finalize, of, switchMap, timer, type ObservedValueOf, type Subscription } from 'rxjs';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { fields as categoryFields } from '../../../backend/config.ts';
+import { categories, fields as categoryFields, isCategory } from '../../../backend/config.ts';
 import { bokmalImperatives, imperativeColumn } from '../../../backend/imperative.ts';
 import { AppState } from '../../data/app-state.service';
 import type { Card, Category, Word } from '../../../backend/models';
 import { AudioPlayer } from '../../shared/audio.service';
 import { errorMessage } from '../../shared/errors';
-import { ScrollHint } from '../../shared/scroll-hint/scroll-hint.component';
 import { EditorSheetHeader } from '../../shared/editor-sheet-header/editor-sheet-header.component';
 import { Speaker } from '../../shared/speaker/speaker.component';
 import { StudySession } from '../study/study-session.service';
@@ -26,7 +25,7 @@ const control = () => new FormControl('', { nonNullable: true });
     './add-word.component.css'
   ],
   selector: 'app-add-word',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, ScrollHint, EditorSheetHeader, Speaker],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, EditorSheetHeader, Speaker],
   templateUrl: './add-word.component.html',
   host: { '(document:keydown.escape)': 'close()' }
 })
@@ -41,6 +40,8 @@ export class AddWord implements OnInit {
   private readonly study = inject(StudySession);
   readonly audio = inject(AudioPlayer);
   readonly category = signal<Category>('noun');
+  protected readonly categories = categories;
+  protected readonly categoryLabels: Record<Category, string> = { noun: 'Noun', verb: 'Verb', adjective: 'Adjective', misc: 'Misc' };
   readonly layout = computed(() => CATEGORY_LAYOUTS[this.category()]);
   readonly query = control();
   readonly fields = Array.from({ length: 7 }, control);
@@ -66,7 +67,6 @@ export class AddWord implements OnInit {
   readonly feedback = signal('');
   readonly success = signal(false);
   readonly autofilled = signal(false);
-  private readonly queryBox = viewChild<ElementRef<HTMLInputElement>>('queryBox');
   private readonly sheetForm = viewChild<ElementRef<HTMLFormElement>>('sheetForm');
   private readonly similarBox = viewChild<ElementRef<HTMLElement>>('similarBox');
   private calculated = '';
@@ -84,6 +84,7 @@ export class AddWord implements OnInit {
   }
 
   ngOnInit(): void {
+    afterNextRender(() => this.sheetForm()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
     const word = this.editWord();
     if (word) {
       this.category.set(word.sheet);
@@ -106,7 +107,6 @@ export class AddWord implements OnInit {
       this.exampleNo.setValue(this.initialExampleNo);
       this.exampleEn.setValue(this.initialExampleEn);
       this.imperative.setValue(word.imperative ?? '');
-      afterNextRender(() => this.sheetForm()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
       return;
     }
     const draft = this.sheet.draft();
@@ -122,9 +122,6 @@ export class AddWord implements OnInit {
         exampleNo: saved.exampleNo, exampleEn: saved.exampleEn });
       this.calculated = saved.calculated;
     }
-    afterNextRender(() => {
-      if (matchMedia('(hover: hover) and (pointer: fine)').matches) this.queryBox()?.nativeElement.focus();
-    }, { injector: this.injector });
   }
 
   close(): void {
@@ -147,9 +144,8 @@ export class AddWord implements OnInit {
     this.similar.set([]);
   }
 
-  selectCategory(category: Category): void {
-    if (this.editWord()) return;
-    if (this.category() === category) return;
+  selectCategory(category: string): void {
+    if (this.busy() || this.editWord() || !isCategory(category) || this.category() === category) return;
     const [english, norsk] = this.fields.map(field => field.value);
     this.resetFields();
     this.category.set(category);

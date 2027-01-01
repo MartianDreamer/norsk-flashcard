@@ -12,7 +12,6 @@ import { SheetDrag } from '../sheet-drag';
   host: { class: 'add-sheet-header' }
 })
 export class EditorSheetHeader {
-  readonly subtitle = input.required<string>();
   readonly closeLabel = input.required<string>();
   readonly closeId = input<string>();
   readonly dismissed = output<void>();

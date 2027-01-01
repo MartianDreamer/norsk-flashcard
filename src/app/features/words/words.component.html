@@ -1,12 +1,13 @@
     <div class="words-shell">
       <div class="words-container" [inert]="!!detail() || !!editing()">
+        <h1 class="page-title">Words</h1>
         <div class="words-toolbar">
           <div class="words-search-wrap">
             <svg class="words-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input id="words-search-input" type="search" placeholder="Search words..."
+            <input id="words-search-input" type="search" aria-label="Search words" placeholder="Search words"
                    autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
                    [formControl]="query" #search />
             <button type="button" id="words-search-clear" class="words-search-clear" [class.hidden]="!query.value"

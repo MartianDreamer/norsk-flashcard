@@ -10,7 +10,7 @@ const words = [
 export async function seed(page, additionalWords = []) {
   const data = [...words, ...additionalWords].map(word => ({ ...word, state: FsrsScheduler.emptyState() }));
   await page.goto('./#/study');
-  await expect(page.getByText('No cards found.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a word' })).toBeVisible();
   await page.evaluate(records => new Promise((resolve, reject) => {
     const request = indexedDB.open('norsk-flashkort', 3);
     request.onerror = () => reject(request.error);
@@ -38,4 +38,11 @@ export async function importReadingMarkdown(page, text) {
   });
   await expect(page.locator('#read-editor-text')).toHaveValue(text);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+}
+
+export async function chooseReadingLayout(page, layout, activate = control => control.click()) {
+  const row = page.getByRole('button', { name: 'Reading layout', exact: true });
+  await activate(row);
+  await activate(page.getByRole('menuitemradio', { name: layout, exact: true }));
+  await expect(row).toHaveAccessibleDescription(layout);
 }

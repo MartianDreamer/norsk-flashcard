@@ -12,17 +12,6 @@
   flex-direction: column;
   min-height: 0;
 }
-.achievements-panel {
-  padding-top: 12px;
-}
-.achievements-panel h1 {
-  margin: 0;
-  padding: 0 4px;
-  font-size: 26px;
-  line-height: 1.15;
-  font-weight: 750;
-  letter-spacing: -0.035em;
-}
 .achievement-status {
   margin: 0 4px;
   color: var(--achievement-muted);

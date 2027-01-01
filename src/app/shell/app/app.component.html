@@ -5,63 +5,53 @@
   </aside>
 }
 <div class="app-brand">
-  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="3" y="5" width="14" height="16" rx="3"></rect>
-    <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
-  </svg>
+  <span class="brand-icon">
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="14" height="16" rx="3"></rect>
+      <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
+    </svg>
+  </span>
   <span>Norsk Flashkort</span>
 </div>
 <div class="views-host" [inert]="!!addWord.draft()"><router-outlet /></div>
 @if (addWord.draft()) { <app-add-word /> }
-  <div id="bottom-dock" class="bottom-dock">
-    <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [style.--active-tab-index]="tabIndex()">
-      <div class="nav-tab-indicator" aria-hidden="true"></div>
-      <button id="tab-study" type="button" class="nav-tab" role="tab" [routerLink]="'/study'" [class.active]="app.tab() === 'study'" [attr.aria-selected]="app.tab() === 'study'" [attr.title]="app.status().study?.message">
-        <span class="tab-sync-dot" [class]="'is-' + (app.status().study?.state ?? 'idle')" aria-hidden="true"></span>
-        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="5" width="14" height="16" rx="3"></rect>
-          <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
-        </svg>
-        <span class="nav-tab-label">Study</span>
-      </button>
-      <button id="tab-read" type="button" class="nav-tab" role="tab" [routerLink]="'/read'" [class.active]="app.tab() === 'read'" [attr.aria-selected]="app.tab() === 'read'" [attr.title]="app.status().read?.message">
-        <span class="tab-sync-dot" [class]="'is-' + (app.status().read?.state ?? 'idle')" aria-hidden="true"></span>
-        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-          <line x1="8" y1="13" x2="16" y2="13"></line>
-          <line x1="8" y1="17" x2="13" y2="17"></line>
-        </svg>
-        <span class="nav-tab-label">Read</span>
-      </button>
-      <button id="tab-words" type="button" class="nav-tab" role="tab" [routerLink]="'/words'" [class.active]="app.tab() === 'words'" [attr.aria-selected]="app.tab() === 'words'" [attr.title]="app.status().words?.message">
-        <span class="tab-sync-dot" [class]="'is-' + (app.status().words?.state ?? 'idle')" aria-hidden="true"></span>
-        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
-        </svg>
-        <span class="nav-tab-label">Words</span>
-      </button>
-      <button id="tab-achievements" type="button" class="nav-tab" role="tab" aria-controls="view-achievements" [routerLink]="'/achievements'" [class.active]="app.tab() === 'achievements'" [attr.aria-selected]="app.tab() === 'achievements'" [attr.title]="app.status().achievements?.message">
-        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"></path>
-        </svg>
-        <span class="nav-tab-label">Streak</span>
-      </button>
-      <button id="tab-settings" type="button" class="nav-tab" role="tab" [routerLink]="'/settings'" [class.active]="app.tab() === 'settings'" [attr.aria-selected]="app.tab() === 'settings'" [attr.title]="app.status().settings?.message">
-        <span class="tab-sync-dot" [class]="'is-' + (app.status().settings?.state ?? 'idle')" aria-hidden="true"></span>
-        <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" y1="21" x2="4" y2="14"></line>
-          <line x1="4" y1="10" x2="4" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="12"></line>
-          <line x1="12" y1="8" x2="12" y2="3"></line>
-          <line x1="20" y1="21" x2="20" y2="16"></line>
-          <line x1="20" y1="12" x2="20" y2="3"></line>
-          <line x1="1" y1="14" x2="7" y2="14"></line>
-          <line x1="9" y1="8" x2="15" y2="8"></line>
-          <line x1="17" y1="16" x2="23" y2="16"></line>
-        </svg>
-        <span class="nav-tab-label">Settings</span>
-      </button>
-    </nav>
-
-  </div>
+<div id="bottom-dock" class="bottom-dock">
+  <nav id="bottom-nav" class="bottom-nav" role="tablist" aria-label="Main navigation" [style.--active-tab-index]="tabIndex()">
+    <div class="nav-tab-indicator" aria-hidden="true"></div>
+    <button id="tab-study" type="button" class="nav-tab" role="tab" [routerLink]="'/study'" [class.active]="app.tab() === 'study'" [attr.aria-selected]="app.tab() === 'study'" [attr.title]="app.status().study?.message">
+      <span class="tab-sync-dot" [class]="'is-' + (app.status().study?.state ?? 'idle')" aria-hidden="true"></span>
+      <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="14" height="16" rx="3"></rect>
+        <path d="M7 5V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
+      </svg>
+      <span class="nav-tab-label">Study</span>
+    </button>
+    <button id="tab-read" type="button" class="nav-tab" role="tab" [routerLink]="'/read'" [class.active]="app.tab() === 'read'" [attr.aria-selected]="app.tab() === 'read'" [attr.title]="app.status().read?.message">
+      <span class="tab-sync-dot" [class]="'is-' + (app.status().read?.state ?? 'idle')" aria-hidden="true"></span>
+      <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 6.5C9.4 4.5 5.7 4 2.5 5v14c3.4-1 6.9-.5 9.5 1.5 2.6-2 6.1-2.5 9.5-1.5V5c-3.2-1-6.9-.5-9.5 1.5Zm0 0v14"></path>
+      </svg>
+      <span class="nav-tab-label">Read</span>
+    </button>
+    <button id="tab-words" type="button" class="nav-tab" role="tab" [routerLink]="'/words'" [class.active]="app.tab() === 'words'" [attr.aria-selected]="app.tab() === 'words'" [attr.title]="app.status().words?.message">
+      <span class="tab-sync-dot" [class]="'is-' + (app.status().words?.state ?? 'idle')" aria-hidden="true"></span>
+      <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8m-8 4h6m-6 4h4"></path>
+      </svg>
+      <span class="nav-tab-label">Words</span>
+    </button>
+    <button id="tab-achievements" type="button" class="nav-tab" role="tab" aria-controls="view-achievements" [routerLink]="'/achievements'" [class.active]="app.tab() === 'achievements'" [attr.aria-selected]="app.tab() === 'achievements'" [attr.title]="app.status().achievements?.message">
+      <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M13.5 2c.7 4.8-3.2 5.9-2 9.2 1.8-.4 3.1-2 3.6-3.7 3.4 3.2 4.9 5.6 4.4 8.6-.5 3.3-3.6 5.7-7.4 5.7-4.4 0-7.8-2.7-7.8-6.9 0-3.7 2.2-6.2 4.6-8.2-.1 1.7.1 2.7.7 3.4C9.3 6 12.9 5.3 13.5 2Z"></path>
+      </svg>
+      <span class="nav-tab-label">Streak</span>
+    </button>
+    <button id="tab-settings" type="button" class="nav-tab" role="tab" [routerLink]="'/settings'" [class.active]="app.tab() === 'settings'" [attr.aria-selected]="app.tab() === 'settings'" [attr.title]="app.status().settings?.message">
+      <span class="tab-sync-dot" [class]="'is-' + (app.status().settings?.state ?? 'idle')" aria-hidden="true"></span>
+      <svg class="nav-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m9 4 .7-1.5h4.6L15 4l.4 1.5 1.7 1 1.6-.4 1.6.4 2 3.5-1 1.4-1.2 1v1.3l1.2 1 1 1.4-2 3.5-1.6.4-1.6-.4-1.7 1-.4 1.3h-6l-.4-1.3-1.7-1-1.6.4-1.6-.4-2-3.5 1-1.4 1.2-1v-1.3l-1.2-1-1-1.4 2-3.5 1.6-.4 1.6.4 1.7-1Z"></path><circle cx="12" cy="12.5" r="3.2"></circle>
+      </svg>
+      <span class="nav-tab-label">Settings</span>
+    </button>
+  </nav>
+</div>

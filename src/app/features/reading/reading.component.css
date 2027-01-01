@@ -39,12 +39,6 @@
   align-items: flex-start;
   gap: 4px;
 }
-.read-toolbar-heading h2 {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
 #read-reader-panel:focus { outline: none; }
 :host button {
   touch-action: manipulation;
@@ -302,9 +296,9 @@
 }
 .read-saved-empty {
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  border: 1px solid var(--separator);
   border-radius: 18px;
-  padding: 26px 16px;
+  padding: 40px 20px;
   text-align: center;
   color: #64748b;
   font-size: 13px;
@@ -351,8 +345,8 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 15px;
-  font-weight: 750;
+  font-size: 17px;
+  font-weight: 650;
   line-height: 1.35;
   text-align: left;
   overflow-wrap: anywhere;

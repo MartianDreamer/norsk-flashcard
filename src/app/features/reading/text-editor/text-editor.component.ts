@@ -1,4 +1,4 @@
-import { Component, type OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, type OnInit, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { finalize, of, switchMap } from 'rxjs';
 import { AppState } from '../../../data/app-state.service';
@@ -31,6 +31,11 @@ export class TextEditor implements OnInit {
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly markdown = signal(false);
+  private readonly editor = viewChild.required<ElementRef<HTMLFormElement>>('editor');
+
+  constructor() {
+    afterNextRender(() => this.editor().nativeElement.focus({ preventScroll: true }));
+  }
 
   protected pasteText(event: ClipboardEvent): void {
     const text = event.clipboardData?.getData('text/plain') ?? '';

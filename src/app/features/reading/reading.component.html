@@ -3,7 +3,7 @@
         <section id="read-home-panel" class="read-pane read-saved-panel" [class.is-visible]="!active()" [inert]="!!active() || !!editing() || !!aiReview()" aria-labelledby="read-saved-heading">
           <header class="read-toolbar">
             <div class="read-toolbar-heading">
-              <h2 id="read-saved-heading">Texts</h2>
+              <h1 class="page-title" id="read-saved-heading">Reading</h1>
               <p id="read-saved-count" class="read-saved-sub" aria-live="polite">{{ loaded() ? items().length + (items().length === 1 ? ' text' : ' texts') : '' }}</p>
             </div>
             <button

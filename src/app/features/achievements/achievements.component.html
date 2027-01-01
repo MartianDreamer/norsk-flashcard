@@ -1,6 +1,6 @@
       <div [appScroll]="scrollBody">
         <div #scrollBody class="panel-container achievements-panel">
-          <h1>Achievements</h1>
+          <h1 class="page-title">Achievements</h1>
           <p id="achievements-status" class="achievement-status" [class.hidden]="!!data() && !error()" role="status">{{ error() || 'Loading progress…' }}</p>
           @if (data(); as view) {
           <div id="achievements-content" class="achievement-content">

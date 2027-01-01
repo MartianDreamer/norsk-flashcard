@@ -21,6 +21,7 @@ export class AppState {
   private readonly reloadBlockers = signal<Record<string, string>>({});
   readonly reloadMessage = computed(() => Object.values(this.reloadBlockers()).find(Boolean) ?? '');
   readonly tab = signal<Tab>('study');
+  readonly openTextId = signal<string | null>(null);
   readonly wordsView = signal<{ query: string; category: WordsFilter; page: number }>({
     query: '', category: 'all', page: 1
   });

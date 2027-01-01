@@ -1,6 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { fromEvent, map } from 'rxjs';
+import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AppState, type Tab } from '../../data/app-state.service';
 import { ReviewQueue } from '../../data/review-queue.service';
@@ -52,6 +53,8 @@ export class App {
   readonly tabIndex = computed(() => tabs.indexOf(this.app.tab()));
 
   constructor() {
+    const meta = inject(Meta);
+    effect(() => meta.updateTag({ name: 'theme-color', content: this.theme() === 'dark' ? '#101114' : '#f5f5f8' }));
     inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
       const tab = tabs.find(tab => event.urlAfterRedirects.split(/[?;]/)[0] === '/' + tab) ?? 'study';

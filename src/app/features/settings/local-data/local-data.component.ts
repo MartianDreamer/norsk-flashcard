@@ -14,7 +14,6 @@ import { DriveSync } from '../drive-sync.service';
     '../../../shared/panel-card.css',
     '../settings-section.css',
     '../data-controls.css',
-    '../mini-button.css',
     './local-data.component.css'
   ],
   selector: 'section[appLocalData]',

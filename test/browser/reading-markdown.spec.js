@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importReadingMarkdown, seed } from './fixtures.js';
+import { chooseReadingLayout, importReadingMarkdown, seed } from './fixtures.js';
 
 test('checks and links words in formatted Markdown', async ({ page }, testInfo) => {
   await seed(page);
@@ -52,7 +52,7 @@ test('checks and links words in formatted Markdown', async ({ page }, testInfo) 
 test('paginates formatted Markdown and remembers its position across formats and reloads', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'Paginated' }).click();
+  await chooseReadingLayout(page, 'Paginated');
   await importReadingMarkdown(page, '# Lang Markdown\n\n' + Array.from({ length: 40 }, (_, index) => [
     `## Del ${index + 1}`, '', 'Jeg **bor** i en by. *I dag* skinner sola.', '', '- Et punkt', '- Et annet punkt', ''
   ].join('\n')).join('\n'));
@@ -92,7 +92,7 @@ test('paginates formatted Markdown and remembers its position across formats and
 
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'Continuous' }).click();
+  await chooseReadingLayout(page, 'Continuous');
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Lang Markdown' }).click();
   await expect(anchor).toBeInViewport();
@@ -101,7 +101,7 @@ test('paginates formatted Markdown and remembers its position across formats and
 test('restores a Markdown page with a scrollable code block', async ({ page }) => {
   await seed(page);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'Paginated' }).click();
+  await chooseReadingLayout(page, 'Paginated');
   await importReadingMarkdown(page, '# Kode\n\nEn kort innledning.\n\n~~~\n' +
     'console.log("En linje");\n'.repeat(100) + '~~~\n\nVidere til neste avsnitt.');
 

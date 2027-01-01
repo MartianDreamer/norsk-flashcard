@@ -217,6 +217,12 @@ export class Reading {
         this.items.set(items);
         this.loaded.set(true);
         this.app.badge('read', 'saved', 'Synced');
+        const openId = this.app.openTextId();
+        if (openId !== null) {
+          const item = items.find(saved => saved.id === openId);
+          if (item) this.open(item);
+          else this.app.openTextId.set(null);
+        }
       },
       error: error => this.notify(errorMessage(error, 'Failed to load saved texts.'), 'err')
     });
@@ -254,6 +260,7 @@ export class Reading {
     this.choices.set({});
     this.formatOpen.set(false);
     this.active.set(item);
+    this.app.openTextId.set(item.id);
     this.app.sheet.set('reader');
     afterNextRender(() => this.readerPanel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
@@ -266,6 +273,7 @@ export class Reading {
     this.closeTranslation();
     this.pageChanged();
     this.active.set(null);
+    this.app.openTextId.set(null);
     this.app.sheet.set(null);
     this.lookupRequest?.unsubscribe();
     this.feedback.clear();

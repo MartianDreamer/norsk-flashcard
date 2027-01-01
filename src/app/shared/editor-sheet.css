@@ -1,146 +1,150 @@
-@keyframes sheetSlideUp {
-  from { opacity: 0; transform: translateY(32px) scale(0.985); }
+@keyframes editor-sheet-in {
+  from { opacity: .48; transform: translateY(26px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.add-sheet {
-  position: absolute;
+@keyframes editor-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.editor-backdrop {
+  position: fixed;
+  z-index: 19;
   inset: 0;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 22px;
+  background: #10162b45;
+  animation: editor-backdrop-in calc(135ms * var(--anim-scale)) ease-out both;
+}
+.add-sheet {
+  --editor-gutter: 16px;
+  --editor-inset-x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --editor-inset-y: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  position: fixed;
   z-index: 20;
+  inset: 0;
+  width: min(calc(100% - 2 * var(--editor-inset-x)), 690px);
+  height: min(calc(100% - 2 * var(--editor-inset-y)), 790px);
+  margin: auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   overscroll-behavior: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
-  animation: sheetSlideUp calc(0.2s * var(--anim-scale, 1.55)) cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--page);
+  border: 1px solid var(--separator);
+  border-radius: 25px;
+  box-shadow: 0 12px 40px #10162b25;
+  animation: editor-sheet-in calc(160ms * var(--anim-scale)) cubic-bezier(.2,.85,.26,1.04);
 }
 .add-sheet input,
 .add-sheet textarea {
-  user-select: text;
-  -webkit-user-select: text;
   -webkit-touch-callout: default;
 }
 .add-sheet-body {
-  min-height: 0;
   flex: 1;
-  overflow-y: auto;
-  padding: 12px 13px 16px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  -webkit-overflow-scrolling: touch;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--editor-gutter) 20px;
+  gap: 18px;
 }
-:host-context([data-theme="dark"]) .add-sheet {
-  background: var(--dark-page);
-  border-color: #1f2937;
+.editor-section { min-width: 0; }
+.editor-section-heading {
+  margin: 0 0 7px;
+  padding-inline: 3px;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 690;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
+.editor-group {
+  min-width: 0;
+  border: 1px solid var(--separator);
+  border-radius: 17px;
+  background: var(--surface);
+}
+.editor-label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 590;
+  line-height: 1.3;
+}
+.editor-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--fill);
+  color: var(--ink);
+}
+.editor-input::placeholder { color: var(--secondary); }
+.editor-input:focus-visible { outline-offset: 1px; }
+
 .add-toast {
-  margin: 0 13px 8px;
+  flex: none;
+  margin: 0 var(--editor-gutter) 8px;
   padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 13px;
   line-height: 1.35;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  animation: revealIn calc(0.18s * var(--anim-scale, 1.55)) ease-out;
+  overflow-wrap: anywhere;
+  animation: revealIn calc(125ms * var(--anim-scale)) ease-out;
 }
-.add-toast.toast-ok {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-.add-toast.toast-err {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-.add-toast svg {
-  flex-shrink: 0;
-}
+.add-toast.toast-ok { background: #dcfce7; color: #166534; }
+.add-toast.toast-err { background: #fee2e2; color: #991b1b; }
+:host-context([data-theme="dark"]) .add-toast.toast-ok { background: #1b3c33; color: #a7f3d0; }
+:host-context([data-theme="dark"]) .add-toast.toast-err { background: #482633; color: #ffadb9; }
+
 .add-sheet-footer {
   display: flex;
-  gap: 9px;
-  padding: 10px 13px 12px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid #e2e8f0;
-  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 9px var(--editor-gutter) 11px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--separator);
 }
-.btn-sheet-clear {
-  min-height: 48px;
-  padding: 0 15px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 15px;
-  background: #f8fafc;
-  color: #475569;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
+.editor-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  flex-shrink: 0;
-  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue-fill);
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .15s ease, transform .14s ease;
 }
-.btn-sheet-clear:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-.btn-sheet-clear:active {
-  transform: scale(0.96);
-}
+.editor-action:disabled { color: var(--secondary); background: var(--fill); cursor: not-allowed; }
+.editor-action:not(:disabled):active { transform: scale(.95); }
+.editor-action svg { flex: none; pointer-events: none; }
+.editor-neutral { color: var(--ink); background: var(--fill); }
 .btn-sheet-save {
   flex: 1;
-  min-height: 48px;
-  padding: 12px 16px;
-  border-radius: 15px;
-  font-size: 14.5px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  touch-action: manipulation;
 }
-:host-context([data-theme="dark"]) .add-toast.toast-ok {
-  background: rgba(6, 95, 70, 0.35);
-  color: #a7f3d0;
-  border-color: rgba(52, 211, 153, 0.35);
+@media (hover: hover) {
+  .editor-action:not(:disabled):hover { filter: brightness(.94); }
 }
-:host-context([data-theme="dark"]) .add-toast.toast-err {
-  background: rgba(159, 18, 57, 0.35);
-  color: #fecdd3;
-  border-color: rgba(251, 113, 133, 0.35);
-}
-:host-context([data-theme="dark"]) .add-sheet-footer {
-  background: rgba(17, 24, 39, 0.96);
-  border-top-color: #1f2937;
-}
-:host-context([data-theme="dark"]) .btn-sheet-clear {
-  background: var(--dark-raised);
-  border-color: #334155;
-  color: #cbd5e1;
-}
-:host-context([data-theme="dark"]) .btn-sheet-clear:hover {
-  background: #273549;
-  color: #f8fafc;
-}
-
 @media (min-width: 768px) {
-  .add-sheet > * {
-    width: 100%;
-    max-width: 920px;
-    align-self: center;
-  }
-  .add-sheet-body {
-    padding: 20px 24px;
-    gap: 16px;
-  }
-  .add-sheet-footer {
-    padding-inline: 24px;
-  }
+  .add-sheet { --editor-gutter: 24px; }
+  .add-sheet-body { padding-block: 20px 24px; }
+  .btn-sheet-save { flex: 0 0 148px; margin-inline-start: auto; }
 }

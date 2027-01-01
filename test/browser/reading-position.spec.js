@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seed } from './fixtures.js';
+import { chooseReadingLayout, seed } from './fixtures.js';
 
 const firstVisible = page => page.locator('#read-paragraph-scroll').evaluate(surface => {
   const bounds = surface.getBoundingClientRect();
@@ -40,6 +40,50 @@ const waitForPagination = page => expect.poll(() => page.locator('#read-paragrap
     count === Math.max(1, 1 + Math.round((paragraph.scrollWidth - width) / (width + 32)));
 })).toBe(true);
 
+test('keeps the text and reading position when switching tabs', async ({ page }) => {
+  await seed(page);
+  const read = page.getByRole('tab', { name: 'Read', exact: true });
+  const words = page.getByRole('tab', { name: 'Words', exact: true });
+  await read.click();
+  await page.getByRole('button', { name: 'Add new text' }).click();
+  await page.locator('#read-editor-title').fill('Lang tekst');
+  await page.locator('#read-editor-text').fill(Array.from({ length: 300 }, (_, n) =>
+    `Linje ${n} inneholder flere norske ord.`).join('\n'));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  const reader = page.getByRole('region', { name: 'Lang tekst', exact: true });
+  const surface = page.locator('#read-paragraph-scroll');
+  await expect(page.locator('#read-paragraph')).toBeVisible();
+  await surface.evaluate(element => { element.scrollTop = element.scrollHeight * .45; });
+  await expect.poll(() => firstVisible(page)).toBeGreaterThan(100);
+  const anchor = await firstVisible(page);
+
+  await words.click();
+  await read.click();
+  await expect(reader).toBeVisible();
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await chooseReadingLayout(page, 'Paginated');
+  await read.click();
+  await waitForPagination(page);
+  await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
+  const pageCount = page.locator('#read-page-count');
+  const previous = await pageCount.textContent();
+  await surface.press('ArrowRight');
+  await expect(pageCount).not.toHaveText(previous);
+  const current = await pageCount.textContent();
+  await words.click();
+  await read.click();
+  await expect(reader).toBeVisible();
+  await expect(pageCount).toHaveText(current);
+
+  await reader.getByRole('button', { name: 'Close', exact: true }).click();
+  await words.click();
+  await read.click();
+  await expect(page.getByRole('button', { name: 'Read Lang tekst' })).toBeVisible();
+});
+
 test('restores each text across reloads, layouts and viewport changes', async ({ page }) => {
   await seed(page);
   await page.evaluate(() => new Promise((resolve, reject) => {
@@ -77,7 +121,7 @@ test('restores each text across reloads, layouts and viewport changes', async ({
   await expect.poll(() => visibleIndex(page, anchor)).toBe(true);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'Paginated' }).click();
+  await chooseReadingLayout(page, 'Paginated');
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Lang tekst' }).click();
   await waitForPagination(page);
@@ -99,7 +143,7 @@ test('restores each text across reloads, layouts and viewport changes', async ({
   await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByRole('radio', { name: 'Continuous' }).click();
+  await chooseReadingLayout(page, 'Continuous');
   await page.getByRole('tab', { name: 'Read' }).click();
   await page.getByRole('button', { name: 'Read Lang tekst' }).click();
   await expect.poll(() => visibleIndex(page, nextAnchor)).toBe(true);

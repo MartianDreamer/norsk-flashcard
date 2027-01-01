@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seed } from './fixtures.js';
+import { chooseReadingLayout, seed } from './fixtures.js';
 
 async function fitsViewport(page, locator) {
   const bounds = await locator.boundingBox();
@@ -88,6 +88,9 @@ test.describe('responsive workspace', () => {
       await page.getByRole('tab', { name: 'Study', exact: true }).press('Space');
       await expect(page.locator('#progress')).toHaveText('2 / 10');
       await page.getByRole('tab', { name: 'Read', exact: true }).click();
+      await expect(page.locator('#read-reader-panel')).toBeVisible();
+      await expect(page.locator('#read-study-sheet')).toBeHidden();
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Add new text' }).click();
       await fitsViewport(page, page.getByRole('button', { name: 'Save', exact: true }));
       await page.getByRole('button', { name: 'Close text editor' }).click();
@@ -128,7 +131,7 @@ test.describe('responsive workspace', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seed(page);
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Paginated', exact: true }).click();
+    await chooseReadingLayout(page, 'Paginated');
     await page.getByRole('tab', { name: 'Read', exact: true }).click();
     await page.getByRole('button', { name: 'Add new text' }).click();
     await page.locator('#read-editor-title').fill('Long text');

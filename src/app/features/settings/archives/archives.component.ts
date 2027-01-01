@@ -16,7 +16,6 @@ import { StudySession } from '../../study/study-session.service';
     '../../../shared/panel-card.css',
     '../settings-section.css',
     '../data-controls.css',
-    '../mini-button.css',
     './archives.component.css'
   ],
   selector: 'section[appArchives]',

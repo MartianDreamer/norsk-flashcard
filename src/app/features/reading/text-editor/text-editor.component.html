@@ -1,25 +1,39 @@
-<form id="read-editor" class="add-sheet" [formGroup]="form" (ngSubmit)="save()" [style.transform]="drag.transform()" [style.transition]="drag.transition()" [attr.aria-label]="item() ? 'Edit text' : 'Add text'" tabindex="-1">
-          <header appEditorSheetHeader #drag="editorSheetHeader" subtitle="Add a text to your reading library"
-                  closeId="read-editor-close" closeLabel="Close text editor" (dismissed)="cancel()">
-            <span id="read-editor-heading">{{ item() ? 'Edit Text' : 'Add Text' }}</span>
-          </header>
-          <div id="read-editor-body" class="read-editor-body add-sheet-body">
-            <div class="read-editor-fields">
-              <div class="read-editor-title-row">
-                <label for="read-editor-title">Title <span>(optional)</span></label>
-                <input id="read-editor-title" formControlName="title" [readOnly]="saving()" type="text" placeholder="Give your text a name" autocomplete="off">
-              </div>
-              <div class="read-editor-content">
-                <label for="read-editor-text">{{ markdown() ? 'Markdown' : 'Text' }}</label>
-                <textarea id="read-editor-text" formControlName="text" [readOnly]="saving()" (paste)="pasteText($event)" placeholder="Paste or start writing here…" required></textarea>
-              </div>
-            </div>
-          </div>
-          <p id="read-editor-error" class="add-toast toast-err" [class.hidden]="!error()" role="alert">{{ error() }}</p>
-          <footer class="read-editor-actions add-sheet-footer">
-            <button type="button" id="read-editor-cancel" (click)="cancel()" class="btn-sheet-clear">Cancel</button>
-            <button type="button" id="read-editor-import" (click)="markdownFile.click()" [disabled]="saving()" class="btn-sheet-clear">Import</button>
-            <input #markdownFile id="read-editor-file" type="file" accept=".md,.markdown,text/markdown" (change)="importMarkdown($event)" [disabled]="saving()" hidden>
-            <button type="submit" id="read-editor-save" [disabled]="saving()" class="btn-primary btn-sheet-save">{{ saving() ? 'Saving…' : 'Save' }}</button>
-          </footer>
-      </form>
+<div class="editor-backdrop" aria-hidden="true"></div>
+<form #editor id="read-editor" class="add-sheet" [formGroup]="form" (ngSubmit)="save()"
+      [style.transform]="drag.transform()" [style.transition]="drag.transition()"
+      [attr.aria-label]="item() ? 'Edit text' : 'Add text'" tabindex="-1">
+  <header appEditorSheetHeader #drag="editorSheetHeader" closeId="read-editor-close"
+          closeLabel="Close text editor" (dismissed)="cancel()">
+    <span id="read-editor-heading">{{ item() ? 'Edit Text' : 'Add Text' }}</span>
+  </header>
+
+  <div id="read-editor-body" class="add-sheet-body">
+    <div class="editor-group text-composer">
+      <div class="composer-field composer-title">
+        <label class="editor-label" for="read-editor-title">Title <span class="editor-optional">(optional)</span></label>
+        <input id="read-editor-title" class="editor-input" formControlName="title" [readOnly]="saving()"
+               type="text" placeholder="Give your text a name" autocomplete="off">
+      </div>
+      <div class="composer-field composer-content">
+        <label class="editor-label" for="read-editor-text">{{ markdown() ? 'Markdown' : 'Text' }}</label>
+        <textarea id="read-editor-text" class="editor-input" [class.is-markdown]="markdown()" formControlName="text"
+                  [readOnly]="saving()" (paste)="pasteText($event)" placeholder="Write or paste your text here…" required></textarea>
+      </div>
+    </div>
+  </div>
+
+  <p id="read-editor-error" class="add-toast toast-err" [class.hidden]="!error()" role="alert">{{ error() }}</p>
+  <footer class="add-sheet-footer">
+    <button type="button" id="read-editor-import" class="editor-action" (click)="markdownFile.click()" [disabled]="saving()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path>
+      </svg>
+      Import Markdown
+    </button>
+    <input #markdownFile id="read-editor-file" type="file" accept=".md,.markdown,text/markdown"
+           (change)="importMarkdown($event)" [disabled]="saving()" hidden>
+    <button type="submit" id="read-editor-save" [disabled]="saving()" class="btn-primary btn-sheet-save">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </footer>
+</form>
