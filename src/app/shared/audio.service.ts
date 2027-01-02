@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { defer, fromEvent, interval, merge, timer, type Subscription } from 'rxjs';
+import { defer, fromEvent, interval, timer, type Subscription } from 'rxjs';
 import { PageVisibility } from './page-visibility.service';
 import { AppState } from '../data/app-state.service';
 import type { Language, Score } from '../../backend/models';
@@ -18,7 +18,6 @@ export class AudioPlayer {
     (this.safari.standalone === false && navigator.maxTouchPoints > 0);
   private context?: AudioContext;
   private breeze?: HTMLAudioElement;
-  private breezeUnlocked = false;
   private media?: HTMLAudioElement;
   private request = 0;
   private watchdog?: Subscription;
@@ -26,21 +25,14 @@ export class AudioPlayer {
   readonly playback = signal<{ id: string; state: 'loading' | 'speaking' } | null>(null);
 
   constructor() {
-    const unlock = (event: Event) => {
-      if (event.isTrusted && this.clips && !this.breezeUnlocked && (!this.breeze || this.breeze.paused) &&
-          this.app.settings().swipeSound && this.app.settings().swipeEnabled) this.playClip('silent');
-    };
-    merge(fromEvent(window, 'click', { capture: true }), fromEvent(window, 'touchend', { capture: true, passive: true }))
-      .pipe(takeUntilDestroyed()).subscribe(unlock);
     const reset = () => {
       this.stop();
-      this.breezeUnlocked = false;
       if (this.breeze?.hasAttribute('src')) {
         this.breeze.pause();
         this.breeze.removeAttribute('src');
         this.breeze.load();
       }
-      if (this.safari.audioSession) this.safari.audioSession.type = 'auto';
+      this.setAudioSession('auto');
     };
     effect(() => {
       if (this.visibility.hidden()) untracked(reset);
@@ -49,8 +41,14 @@ export class AudioPlayer {
     this.destroy.onDestroy(reset);
   }
 
-  unlock(): AudioContext | undefined {
-    if (this.safari.audioSession) this.safari.audioSession.type = 'playback';
+  private setAudioSession(type: 'auto' | 'ambient'): void {
+    try {
+      if (this.safari.audioSession) this.safari.audioSession.type = type;
+    } catch { /* Audio Session API may be unavailable or reject the requested type. */ }
+  }
+
+  private unlock(): AudioContext | undefined {
+    this.setAudioSession('ambient');
     if (this.clips) return;
     const Context = window.AudioContext || (window as SafariWindow).webkitAudioContext;
     if (!Context) return;
@@ -62,15 +60,12 @@ export class AudioPlayer {
     return this.context;
   }
 
-  private playClip(clip: Score | 'silent'): void {
+  private playClip(clip: Score): void {
     this.unlock();
     this.breeze ??= new Audio();
     this.breeze.src = `audio/breeze-${clip}.m4a`;
     const audio = this.breeze;
-    defer(() => audio.play()).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: () => { this.breezeUnlocked = true; },
-      error: () => { this.breezeUnlocked = false; }
-    });
+    defer(() => audio.play()).pipe(takeUntilDestroyed(this.destroy)).subscribe({ error: () => {} });
   }
 
   swipe(score: Score): void {
@@ -100,7 +95,7 @@ export class AudioPlayer {
   speak(raw: string, id: string, language: Language = 'norsk', rate = Number(this.app.settings().defaultRate)): void {
     const text = raw.replace(/\s*\/\s*/g, ', ').trim();
     if (!text) return;
-    this.unlock();
+    this.setAudioSession('ambient');
     this.stop();
     const request = this.request;
     this.playback.set({ id, state: 'loading' });

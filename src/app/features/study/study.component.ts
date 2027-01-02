@@ -31,7 +31,6 @@ export class Study {
   private readonly card = viewChild(Flashcard);
 
   startStudySession(): void {
-    this.audio.unlock();
     this.session.started.set(true);
   }
 
